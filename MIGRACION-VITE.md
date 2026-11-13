@@ -9,11 +9,43 @@ Rama de trabajo: `migracion-vite`. Vue CLI y Vite conviven durante la migración
 
 `npm run serve` y `npm run dev:vite` usan el mismo puerto (8080), así que se ejecutan de a uno.
 
+## Estado de la migración por etapa
+
+Las etapas E0-E6 son el plan de ejecución aprobado sobre las Fases 1-13 del documento de trabajo.
+
+| Etapa | Contenido | Estado |
+|---|---|---|
+| E0 Línea base | Build de Vue CLI (790 s con caché vacía), `serve` (191 s), sha256 del CSS, browserslist, auditoría | Completada |
+| E1 Instalación | Vite 7.3.8, `@vitejs/plugin-vue2` 2.3.4, PostCSS 8 aislado en `tools/vite-postcss` | Completada |
+| E2 Configuración | `vite.config.mjs`, `index.html` en la raíz, scripts `dev:vite`, `build:vite` y `preview:vite` | Completada |
+| E3 Código | Archivos compatibles con los dos bundlers | Completada |
+| E4 Pruebas en navegador (desarrollo) | Ver abajo | Cerrada, con pendientes |
+| E5 Producción | Build y `preview` de Vite en navegador, comparado con Vue CLI | En curso |
+| E6 Informe parcial | — | Pendiente |
+| E7 Build por defecto | `npm run build` con Vite (`outDir: 'dist'`) y Vue CLI de respaldo | Requiere aprobación aparte |
+| E8 Retirar Vue CLI y webpack | Fase 12 | Requiere aprobación expresa |
+| E9 Optimización (opcional) | Fase 13 | — |
+
+**Cierre de E4:**
+- **Verificado:**
+  - Carga de los 2449 módulos en desarrollo (Chrome, Edge y Firefox).
+  - Login, responsive, acceso directo y recarga en las rutas probadas, imágenes, Excel, gráficos, MenuDescuentos y CSS del calendario.
+  - Correcciones B1, B2, P3a y pdfmake.
+  - Lotes 1 y 2 de rendimiento.
+  - Con sesión (HAR del 11-11, 12:31): login, GET autenticados, `POST /historico` y ausencia de 419.
+- **Aceptado sin verificar:** el lote 2 con sesión real.
+- **Sin probar:**
+  - Safari 14.0/14.1 (no hay dispositivo). Después se descartó del alcance por decisión del usuario (ver "Pendiente en E5").
+  - PDF en Firefox.
+  - PDF de capacitaciones con datos reales.
+  - Logout y formularios con sesión.
+- **Node en CI:** el workflow fija `node-version: [20.x]` con `actions/setup-node`, de modo que el job usa ese Node y no el instalado en el servidor (22.23.4). Para E7 hay que confirmar que la 20.x que resuelve el job es `>=20.19` (el mínimo de Vite 7), o bien cambiar la matriz, lo que supone modificar el despliegue. Esto bloquea E7, no E5.
+
 ## Decisiones
 
 - **Vite 7.3.8**, no 8.x: `@vitejs/plugin-vue2` 2.3.4 solo declara compatibilidad hasta `vite ^7`. Vite 7 requiere Node `^20.19 || >=22.12`.
 - **Navegadores (opción B):** `build.target = ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14']`, para no excluir tablets con iOS 14/15. Sin `@vitejs/plugin-legacy`.
-- **PostCSS en paralelo:** Vue CLI usa PostCSS 7 (`postcss` 7.0.39, `autoprefixer` 9.8.8 y `postcss-rtl` 1.7.3 en la raíz). Vite usa PostCSS 8 con los plugins de `tools/vite-postcss` (`autoprefixer` 10.6.2, `postcss-rtl` 2.0.0, `postcss` 8.5.32), cargados inline desde `vite.config.mjs`. No pueden estar los dos en la raíz porque `postcss-rtl@1.7.3` usa `postcss` sin declararlo y falla con PostCSS 8 (`Cannot read properties of undefined (reading 'unprefixed')`).
+- **PostCSS en paralelo:** Vue CLI usa PostCSS 7 (`postcss` 7.0.39, `autoprefixer` 9.8.8 y `postcss-rtl` 1.7.3 en la raíz). Vite usa PostCSS 8 con los plugins de `tools/vite-postcss` (`autoprefixer` 10.6.2, `postcss-rtl` 2.0.0, `postcss` 8.5.32), cargados inline desde `vite.config.mjs`. No pueden estar los dos en la raíz porque `postcss-rtl@1.7.3` usa `postcss` sin declararlo y falla con PostCSS 8 (`Cannot read properties of undefined (reading 'unprefixed')`). En Vite, `postcss-rtl` no procesa el CSS de `vuesax` ni de `vue-simple-calendar`, igual que en Vue CLI (ver "Reglas de vuesax que no se aplicaban: postcss-rtl").
 - **`package.json` referencia `file:tools/vite-postcss`:** `package.json` y la carpeta `tools/` deben commitearse juntos; si no, `npm install` falla.
 - **`index.html` de Vite en la raíz.** Vue CLI sigue usando `public/index.html`. Si se cambia uno, hay que cambiar el otro.
 
@@ -120,7 +152,7 @@ Las peticiones de 2-3 s con respuestas pequeñas no se deben a la red ni al bund
   - Lanzar en paralelo las peticiones de `Main.vue` que no dependen del mixin, conservando el manejo de errores.
   - Eliminar los duplicados y la petición con `id_pedido=undefined`.
 
-### Optimizaciones de frontend: lote 1 (O1 aplicado, O5 revertido)
+### Optimizaciones de frontend: lote 1 (O1 y O5 aplicados)
 
 Solo se cambió el frontend; el backend, las dependencias y el despliegue no se tocaron.
 
@@ -137,12 +169,525 @@ Verificación sin sesión (Vite en 8080, Chrome, antes y después):
 
 Queda pendiente verificar con sesión el login, los formularios reales, el logout y la ausencia de 419, usando los HAR por rol.
 
-**O5 (revertido).** En `screenNotificacion.vue`, cambiar `if (this.datosEnviar)` por `if (this.datosEnviar && this.datosEnviar.id_pedido)` elimina la petición `mostrarMensajesPedido?id_pedido=undefined`, pero duplicaba el contador de mensajes no leídos de los grupos 11, 22 y 23:
-- `NotificationDropDown.vue` escribe ese contador de dos formas: con `+=` en su propia petición (línea 621) y con `=` en el evento del hijo oculto (línea 535).
-- Con O5, la respuesta del hijo llega primero y el total queda en 2N. Con datos de prueba (N = 5) el contador marcaba 10.
-- Se revirtió: el archivo quedó idéntico al original y el contador vuelve a marcar 5.
+**O5 (aplicado y probado).** Se eliminan las peticiones `mostrarMensajesPedido?id_pedido=undefined` sin cambiar el comportamiento cuando hay un pedido seleccionado. Son tres cambios de una línea en dos archivos:
 
-La corrección propuesta añade un archivo (cambiar `+=` por `=` en `NotificationDropDown.vue:621`) y está pendiente de autorización.
+| Archivo | Cambio | Motivo |
+|---|---|---|
+| `src/views/pedidos/notificaciones/screenNotificacion.vue` (`mounted`) | `if (this.datosEnviar)` → `if (this.datosEnviar && this.datosEnviar.id_pedido)` | La prop vale `{}` por defecto. Las 7 instancias que no reciben un pedido pedían `id_pedido=undefined` y luego la lista |
+| `src/views/pedidos/notificaciones/screenNotificacion.vue` (`updatechat`) | `if (me.pedido)` → `if (me.pedido && me.pedido.id_pedido)` | En la vista de lista, `pedido` vale `{}`: una notificación de Pusher con el popup abierto pedía `id_pedido=undefined` |
+| `src/layouts/components/navbar/components/NotificationDropDown.vue:621` | `contadorNoLeidos += resultado` → `contadorNoLeidos = resultado` | El hijo oculto emite el mismo total (`ChangecantidadMensajes`, que asigna con `=`). Con `+=`, el resultado dependía del orden de llegada de las respuestas |
+
+**Por qué `=` es correcto en todos los usos de `contadorNoLeidos`** (solo existe en `NotificationDropDown.vue`):
+- Se escribe en el valor inicial (`0`), en el evento del hijo (`= e`), en `ejecutarNotificacion` (`= 0` antes de recargar) y en `getNotificaciones`.
+- La última siempre recibe el total completo del mismo endpoint (las proformas se suman aparte, en la plantilla).
+- Ningún flujo suma valores parciales.
+
+**Por qué el cambio en `updatechat` no altera el caso con pedido.** `pedido` solo toma tres valores:
+- `{}`: valor inicial, botón de volver a la lista y `watch` de `cambiarNotificacion`.
+- `datosEnviar`: solo cuando trae `id_pedido`.
+- La fila pulsada: las notificaciones de pedido siempre traen `id_pedido`.
+
+Con pedido seleccionado se sigue la misma rama que antes. Sin pedido se llama a `getNotificaciones()` directamente, cuando antes se llamaba después de la petición inútil.
+
+**Pruebas** (Vite en 8080, Chrome, sin sesión):
+- `NotificationDropDown` se montó con un usuario falso de los grupos 11, 22 y 23.
+- Las respuestas de `verNotificacionPedidos` y `mostrarMensajesPedido` fueron datos de prueba simulados en el navegador, con N conocido.
+- Pusher estuvo simulado y los POST se abortaron.
+- Para forzar el orden de llegada se retrasó 1,5 s la respuesta del padre o la del hijo.
+
+| Prueba (grupos 11, 22 y 23) | Código original | Con O5 |
+|---|---|---|
+| 5 sin leer, la respuesta del padre se retrasa 1,5 s | 10 | 5 |
+| 5 sin leer, la respuesta del hijo se retrasa 1,5 s | 5 | 5 |
+| Abrir una notificación | Pedido 1, 2 mensajes | Pedido 1, 2 mensajes |
+| Cerrar el popup (2 sin leer) | 2 | 2 |
+| Campana o Pusher (4 sin leer), una vez / dos seguidas | 4 / 8 | 4 / 4 |
+| `updatechat()` con pedido seleccionado (directo y vía `handleNotification`) | Mensajes del pedido 1 | Mensajes del pedido 1 |
+| `updatechat()` en la vista de lista | 1 petición `undefined` | 0; solo recarga la lista |
+| Peticiones `id_pedido=undefined` al montar | 1 (grupos 22 y 23) / 3 (grupo 11) | 0 |
+
+Los errores JS son idénticos antes y después, y la carga de los 2449 módulos no tiene fallos. Una versión intermedia que solo cambiaba `mounted` (sin el `=`) duplicaba el contador sin necesidad de forzar el orden, porque la respuesta del hijo pasaba a llegar primero; por eso se revirtió hasta incluir el cambio de `NotificationDropDown.vue`.
+
+Queda pendiente verificarlo con sesión real y eventos reales de Pusher mediante los HAR por rol.
+
+### Optimizaciones de frontend: lote 2 (O2, O3 y O4)
+
+Nomenclatura del lote: O2 = Home oculto, O3 = notificaciones y permisos, O4 = inicialización de `Main.vue`. Solo se cambió el frontend.
+
+| Cambio | Archivo | Efecto |
+|---|---|---|
+| O4: las peticiones de inicio salen en paralelo; `mixin_FormatoNewId(false)` ya no se espera | `src/layouts/main/Main.vue`, `src/mixins/FormatoNewmix.js` (parámetro `mostrarCarga = true`; `ListadoCombosxTemporada.vue` no cambia) | Ninguna petición posterior dependía del formato: solo lo leen pantallas de pedidos desde localStorage, y Vue monta los hijos antes de `Main.mounted` |
+| O4: overlay de carga inicial protegido | `Main.vue` (`iniciarCargaProtegida`, `terminarCargaProtegida`, `finCargaProtegida`) | Ver detalle abajo |
+| O3: `userRoot` se lee de la store; se elimina la petición `permisos/{id}` de la campana y su overlay | `src/layouts/components/navbar/components/NotificationDropDown.vue` | Solo `Main.getUserRoot` escribe `userRoot` (`setRoot`), y `limpiarValues` lo pone en `false` en login y logout. Antes, la campana conservaba `true` tras `limpiarValues` |
+| O3: se elimina la instancia oculta de `screenNotificacion` de la campana; `RecargarNotificaciones()` llama a `getNotificaciones()` | `NotificationDropDown.vue` | Esa instancia solo refrescaba el contador al cerrar el chat; su evento `rechargeVerificaciones` solo se emitía desde código comentado |
+| O3: la instancia del chat del popup se monta solo al abrirlo (`v-if="popupNotificaciones"`) | `src/views/home/asesorHome.vue` | Al cerrar el popup ya se reiniciaba a la lista; no hay cambio visible |
+| O2: se elimina `<screenHome>` (Home.vue completo, oculto) de la campana, con su import, sus datos sin uso y la ref | `NotificationDropDown.vue` | Para el grupo 11 montaba un segundo Home en cada pantalla: duplicaba ~14 endpoints y popups |
+| Popup obligatorio de cambio de contraseña: lo gestiona solo `Main.vue`, en todas las rutas | `Main.vue` (añadido), `src/views/Home.vue` (se quita su popup, sus datos y sus métodos `handleClose`, `changeRecarge` y `changePassword`) | Una sola instancia que no se destruye al navegar. Vuesax mueve los `vs-popup` al `<body>` y no los retira al destruirse el componente: el popup de Home quedaba huérfano y sin función al salir de `/home` |
+
+**Overlay de carga inicial (O4):**
+- Se abre un único overlay al montar `Main` y se cierra cuando terminan, con éxito o con error, `Gettablaconfiguracionparanuevoformato`, el menú y los permisos (`Promise.all` con un `catch` por petición). Un `try/finally` asegura el cierre aunque `mounted` lance una excepción.
+- Está dentro de un contenedor propio (`.main-carga-inicial`). Por eso el `$vs.loading.close()` sin argumentos de otros componentes, que solo cierra `body > .con-vs-loading`, no lo alcanza. Mantiene el aspecto del overlay original, con los mismos parámetros.
+- Tiene un tope de 60 s: si alguna petición no responde, se libera la pantalla con los permisos mínimos (`userRoot = false`). Si las peticiones terminan después del tope, sus resultados se aplican sin reabrir ni cerrar nada más.
+- Se libera en `beforeDestroy`. `revisarCambioClave()` no actúa si el componente ya fue destruido.
+- Las peticiones de periodo e institución activa, la configuración del chat y la del fichero no entran en el bloqueo, igual que antes.
+
+**Popup de cambio de contraseña:**
+- Se muestra si `id_group != 4` y `change_password == 1`, leído de localStorage (`popupChangePassword.vue` lo actualiza al guardar).
+- Se evalúa al terminar la carga inicial y en cada cambio de ruta.
+- Si se cierra con un clic en el fondo, vuelve a abrirse. Usa `button-close-hidden`, que da el mismo resultado que la clase `hide-close` de Home. La regla CSS `.hide-close` de Home se conserva porque la usan otros componentes.
+
+**Consultas de notificaciones del asesor (decisión).** Quedan 2 consultas a `verNotificacionPedidos`, con responsabilidades distintas:
+1. La campana (`NotificationDropDown`): lista y contador global en todas las pantallas.
+2. La tarjeta de mensajes del Home (`asesorHome`, instancia oculta): su contador `cantidadMensajes` y la recarga al cerrar el chat.
+
+Unificarlas exigiría compartir el dato vía store y queda fuera de este lote. La consulta del chat del popup solo se hace al abrirlo. Antes eran 6 (con el Home oculto).
+
+**Pruebas** (Vite en 8080, Chrome, sin sesión; API simulada en el navegador con retardos fijos, POST abortados y Pusher simulado). Se montó el layout `Main.vue` y se tomaron muestras del DOM cada 25 ms.
+
+| Escenario | Antes | Después |
+|---|---|---|
+| Admin: overlay | 97-1077 y 1303-2107 ms; pantalla libre antes de tener permisos | Continuo de 81 a 1277 ms; nunca libre antes |
+| Admin: formato, menú y permisos listos | 2311 ms (en secuencia) | 1277 ms (en paralelo) |
+| Otro componente llama a `$vs.loading.close()` | Overlay cerrado a los 309 ms | Sin efecto |
+| Fallan formato, menú y permisos | No se pedía el menú y quedaba un overlay colgado | Se libera a los 1276 ms con `userRoot = false` |
+| Permisos sin respuesta / responden a los 62 s | — | Se libera a los 60 s; al llegar los permisos se aplican sin errores ni nuevos overlays |
+| Logout (`limpiarValues`) | La campana seguía en `userRoot = true` | `false` |
+| Peticiones al montar el layout (admin / asesor) | 14 / 28 | 12 / 12 |
+| `permisos/{id}` y `verNotificacionPedidos` (layout del admin) | 2 y 2 | 1 y 1 |
+| Periodo inactivo (barra lateral de bloqueo) | Aparece | Aparece |
+| Popup de contraseña con navegación real `/home` → `/perfil` → `/home` y `/home` → `/soporte` → `/home` (admin y asesor con `change_password = 1`) | 2 visibles fuera de `/home` (uno huérfano) | 1 visible siempre; 0 huérfanos de contraseña; se reabre tras un clic en el fondo; tras un cambio exitoso desaparece y no vuelve |
+| `change_password = 0` (admin y asesor) y estudiante con `change_password = 1` | — | 0 popups |
+| Chat de pedido, contadores, campana y `updatechat` (grupos 11, 22 y 23); chat y contador de `asesorHome` | — | Correctos, sin `id_pedido=undefined` |
+| Carga de los 2449 módulos | 0 fallos | 0 fallos, mismos errores preexistentes |
+
+**Verificaciones adicionales:**
+- **Cobertura del overlay protegido:** su rectángulo coincide con el viewport (1366×768) y `elementFromPoint` cae en el overlay en 5 puntos. Su estilo calculado es idéntico al de `$vs.loading()`: `fixed`, `z-index` 300000, fondo `rgba(255,255,255,0.6)`. La regla `position:absolute!important` de Vuesax solo aplica dentro de `.vs-con-loading__container`.
+- **Entrada directa a `/perfil`,** sin cargar Home ni su CSS: 1 popup con la misma geometría que en `/home`. `.holamundo` no tiene CSS en el proyecto.
+- **Sesión bloqueada (`session_locked`):** redirige a `/`, limpia la sesión local, no abre el overlay y no pide formato, menú ni permisos.
+- **`$destroy()` de `Main` a mitad de la carga:** el contenedor se retira; al llegar las respuestas no reaparece nada y el popup no cambia.
+- **Navegación real por los 3 roles:** `periodo_id`, `region` y `descripcion_periodo` se escriben al entrar en `/home`; Home se monta solo en `/home`.
+- **Cambio de contraseña:** el backend devuelve el usuario con `change_password = "0"` y `popupChangePassword.vue` lo guarda en localStorage. `Main` lo relee y no vuelve a mostrar el popup.
+
+Los tiempos son de una API simulada con retardos fijos. Cuando fallan las peticiones esenciales, la pantalla se libera con el menú vacío y `userRoot = false`, sin aviso al usuario. Mostrar un aviso queda pendiente de decisión.
+
+Siguen acumulándose huérfanos de otros popups ocultos (inactivos) al destruirse Home u otras pantallas. Es la misma fuga de Vuesax, previa a la migración, y no se tocó.
+
+Queda pendiente la verificación con sesión real mediante los HAR de admin, asesor y estudiante, y la revisión visual del overlay y del popup.
+
+### Build de producción: vue-youtube y `require("")`
+
+Revisión de un parche externo (`vite_fix_vue_youtube.patch`) que proponía `optimizeDeps.include: ['vue-youtube']` y `build.commonjsOptions.transformMixedEsModules: true`.
+
+**Diagnóstico (comprobado):**
+- `node_modules/vue-youtube/dist/vue-youtube.esm.js` (v1.4.0) es ESM, pero en la línea 66 hace `var player = require('youtube-player')` a nivel de módulo.
+- **Build:** Rollup deja ese `require` sin convertir. Con `vite preview` y cargando el componente lazy de las 544 rutas del router, **31 rutas fallaban** con `require is not defined`: foros, videos, desglose de tema y unidad, proyectos, `/v/:env`, `/listaActividades`, etc. Son las 23 vistas que importan vue-youtube.
+- **Desarrollo:** no fallaba. Vite ya pre-empaquetaba `vue-youtube` con esbuild, que incluye `youtube-player`: 0 fallos en las 544 rutas y el reproductor se monta. Por eso la línea `optimizeDeps.include` del parche no hace falta.
+- **Vue CLI:** no le afecta.
+
+**Corrección aplicada (`vite.config.mjs`):** un alias `vue-youtube` → `vue-youtube/dist/vue-youtube.common.js`. Es el build CommonJS del mismo paquete; Rollup sí lo convierte, y exporta `default`, `Youtube` y `getIdFromUrl` (en `src` solo se usan `default` y `getIdFromUrl`).
+
+**Por qué no se aplicó `transformMixedEsModules`:** también corrige el fallo, pero es global. Cambió 142 chunks (todos importan un nuevo `_commonjs-dynamic-modules`) y alteró el código de `moment`, `html2pdf.es` y crypto-js, que no tenían relación con el fallo. El alias solo cambia los chunks que importan vue-youtube y renombres al minificar.
+
+| Prueba (544 rutas lazy, montaje de `<youtube>`) | Build base | Build con parche | Build con alias | Desarrollo base | Desarrollo con alias |
+|---|---|---|---|---|---|
+| Rutas con fallo | 31 (`require is not defined`) | 0 | 0 | 0 | 0 |
+| Reproductor de YouTube (iframe y `player`) | No registrado | Sí | Sí | Sí | Sí |
+| Chunks distintos frente al base | — | 142 | 31 | — | — |
+
+**Limitaciones de la prueba del reproductor:**
+- Se comprobó que `<youtube>` se monta, que se crea el iframe `youtube.com/embed/...?enablejsapi=1` y que el componente obtiene su objeto `player`. Para eso hace falta que el navegador alcance `youtube.com`, porque la API del iframe se descarga de internet.
+- No se reprodujo ningún video completo ni se probaron controles, eventos de reproducción ni sesión.
+
+En estas corridas el único error de página registrado fue N1 (`Cannot access 'server'`, minificado como `Yn`). **Corrección posterior:** solo se escuchaba `pageerror`; los `console.error` no se registraban y ocultaron el fallo de vuesax (ver "vuesax y las copias de Vue" en E5).
+
+**`require("")` en imágenes con atributos vacíos (corregido en E5).** En el build, `@vitejs/plugin-vue2` convierte un `src=""` o un `srcset=""` de `<img>` en `require("")`, que falla al renderizar. En desarrollo quedan como `""` y en Vue CLI no ocurre. Se eliminaron los atributos vacíos, sin cambiar nada más:
+- `src/views/estudiantes/cursos.vue`: los 9 `srcset=""` (líneas 63 a 95).
+- `src/views/gestion_matricula/administrador/listado_matriculas.vue:625`: `<img src="" alt="">` → `<img alt="">`.
+
+Después del cambio ninguno de los dos builds contiene `require("")`.
+
+## Producción (E5, en curso)
+
+Builds hechos en el scratchpad, sin tocar `dist/` ni `dist-vite/`:
+- Se pasó `PRODUCTION_API_PROLIPA=http://localhost:8000/` en el comando para no apuntar a la API de QA. `loadEnv` de Vite y el dotenv de Vue CLI dan prioridad a la variable del entorno sobre `.env`.
+- Ambos se sirvieron con `vite preview`: el de Vite en el puerto 8091 y el de Vue CLI en el 8092, porque el 8080 lo ocupaba el servidor de desarrollo.
+- Se probaron en Chrome, con la API local simulada en el navegador o abortada (no se tocó ningún backend) y Pusher simulado.
+
+| Prueba | Vue CLI | Vite |
+|---|---|---|
+| Build | OK, 797 s (caché invalidada) | OK, 161 s |
+| Carga del componente lazy de las 544 rutas | 0 fallos | 0 fallos |
+| `<youtube>` (iframe y `player`) | Sí | Sí |
+| PDF (8 casos de pdfmake) | 8 válidos | 8 válidos, **idénticos** a los de Vue CLI (bytes, texto y fuentes) |
+| Gráficos: vue-echarts, vue-apexcharts y vue-chartjs montados con datos de prueba | Dibujan | Dibujan; mismo número de píxeles pintados |
+| Excel (`exportToExcel` real de `listadoAcortador`, descarga abierta con openpyxl) | `.xlsx` válido (15 501 bytes, encabezado y 2 filas) | Igual |
+| Render de las pantallas corregidas (`/estudiante/cursos` con su modal y `/matricula/listado_matriculas`) | Se dibujan, 7 y 1 imágenes | Se dibujan, 7 y 1 imágenes. El build anterior a la corrección daba `require is not defined` en ambas |
+| Navegación directa y F5 sin sesión (8 rutas) | Protegidas → `/`; `/gema` → `/gema/login`; inexistente → 404 | Igual |
+| JS/CSS transferidos en el login (gzip de `vite preview`) | JS 4 archivos / 3077 KB; CSS 287 KB | **JS 3 archivos / 314 KB**; CSS 265 KB |
+| Añadido por la primera ruta autenticada (`/home` de admin) | JS 3 peticiones / 800 KB; CSS 3 / 102 KB | JS **41 peticiones** / 783 KB; CSS 17 / 33 KB |
+| Peticiones a la API en esa ruta | 21 | 21 |
+| Errores de página (solo `pageerror`; incompleto, ver la corrección más abajo) | Sin sesión: `Cannot read properties of null` (usuario `null`, ya documentado) | Lo mismo, más N1 (`Cannot access 'Yn'`), igual que en desarrollo. No registró el fallo de vuesax, que salía por `console.error` |
+
+**Comparación de capturas** (1366×768, mismas respuestas simuladas; porcentaje de píxeles distintos):
+
+| Pantalla | Diferencia |
+|---|---|
+| Login, Home de admin y Home de estudiante | 0 % |
+| Perfil, soporte y reporte de institución | 0,08-0,6 %; 0 % tras la corrección de `postcss-rtl` (ver "Reglas de vuesax que no se aplicaban") |
+| Home del asesor | 3,9 %; 0 % tras la corrección del punto 2 |
+| 404 | 93 %; 0 % tras la corrección del punto 1 |
+
+**Diferencias encontradas:**
+1. **Fondo de las páginas de página completa (`.layout--full-page .bg-img`), visible en el 404. Corregido.**
+   - `src/assets/scss/vuexy/_misc.scss` usaba `url("../images/pages/bg_plataforma.jpg")`, escrita relativa a `main.scss` (como espera webpack).
+   - Vite resuelve las `url()` relativas de los parciales Sass desde el propio parcial: no encontraba la imagen, lo avisaba en el build (`didn't resolve at build time`) y la página quedaba sin fondo.
+   - Era la única `url()` sin resolver del build.
+   - **Probado antes `url("../../images/pages/bg_plataforma.jpg")` (relativa al parcial), descartado:**
+     - Vite la resuelve.
+     - **El build de Vue CLI falla:** `Can't resolve '../../images/pages/bg_plataforma.jpg' in '...\src\assets\scss'`. css-loader resuelve desde `main.scss`.
+     - Se revirtió.
+   - También se descartó `url("~@/assets/images/pages/bg_plataforma.jpg")`, por usar la convención `~` de webpack.
+   - **Corrección aplicada** (Sass estándar, sin convenciones de un bundler):
+     ```scss
+     $bg-plataforma: "../images/pages/bg_plataforma.jpg";
+     // ...
+     background-image: url($bg-plataforma);
+     ```
+     - Vite no reescribe las `url()` que empiezan por una variable sin comillas (`skipRebaseUrls`), así que la resuelve desde `main.scss`.
+     - Sass produce el mismo `url("../images/...")` que ya usaba webpack.
+   - **Validación** (builds nuevos servidos en los puertos 8097 y 8098):
+     - Vite 138 s, OK, y ya no da el aviso `didn't resolve at build time`. Resuelve a `/assets/bg_plataforma-BYCc8Y3N.jpg`.
+     - Vue CLI 151 s, OK, con los mismos avisos que antes. Resuelve a `../img/bg_plataforma.5d6694cd.jpg`.
+     - La captura del 404 coincide al 0,0 % entre los dos builds. En Vite, frente al build anterior, solo cambia el 404; en Vue CLI no cambia nada (0-0,01 %).
+     - Los errores de página son los mismos de antes.
+     - En desarrollo también resuelve: `/src/assets/images/pages/bg_plataforma.jpg`, 200.
+2. **Home del asesor: las tarjetas de la primera fila miden 270 px en Vite y 360 px en Vue CLI. Corregido.**
+   - `src/views/proyectos/crearWebQ.vue` define `.alto { height: 360px; display: inline-block; }` en un `<style>` sin `scoped`.
+   - Vue CLI lo empaqueta en `chunk-common.css`, que se carga en todas las pantallas, y esa regla alcanza a las tarjetas del asesor, que también usan la clase `alto`.
+   - Vite solo carga ese CSS al abrir esa pantalla.
+   - **Corrección:** en el `<style scoped>` de `src/views/home/asesorHome.vue` se añadió `.vx-card.alto { height: 360px; display: inline-block; }`. Solo alcanza a las tarjetas `<vs-card class="p-5 vx-card alto">` de ese componente:
+     - 5 activas, que se muestran: Evidencias, Comentarios - pedido, Solicitudes de docentes, Escuelas y Contratos.
+     - 2 dentro de un comentario HTML, que no se renderizan: Planificaciones y Tickets abiertos.
+   - No se tocó `crearWebQ.vue` ni se añadieron estilos globales.
+   - **Validación** (builds nuevos servidos en los puertos 8095 y 8096):
+     - Las 5 tarjetas activas miden 315×360 px con `inline-block` en los dos builds, y la captura del Home del asesor coincide al 0,0 %.
+     - En Vite, frente a la captura anterior, solo cambia esa pantalla; en Vue CLI no cambia nada (0-0,01 %).
+     - Los errores de página son los mismos de antes y las 544 rutas cargan sin fallos.
+
+**Notas de medición:**
+- Los KB son gzip de `vite preview`. El `.htaccess` de QA no configura compresión, así que Apache podría servir los tamaños sin comprimir: unos 9 MB de JS inicial en Vue CLI frente a 1,2 MB en Vite.
+- El tiempo del build de Vue CLI (797 s frente a 316 s en el diagnóstico) seguramente se debe a que la caché se invalidó al cambiar el código y la variable de entorno; no se aisló la causa.
+- El render en el build solo se probó en las pantallas citadas. Las capturas usan una API simulada que devuelve casi todo vacío.
+
+**Alcance de los estilos globales (hallazgo pendiente, sin corregir en esta etapa).**
+- El `chunk-common.css` de Vue CLI tiene 532 reglas sin `scoped`, que se aplican a todas las pantallas una vez cargado. 520 de ellas no están en el CSS inicial de Vite, sino repartidas en 63 CSS de pantallas.
+- Por eso, en Vite el aspecto de una pantalla puede depender de qué pantallas se visitaron antes en la sesión.
+- La mayoría tienen nombres específicos; el riesgo real está en las clases genéricas (`.alto`, `.enlace`, `.disabled-link`...).
+- **Análisis por clase (E5):** se cruzaron esas reglas con las plantillas que usan cada clase y con las rutas que cargan cada componente.
+  - Es un análisis estático. Solo se comprobaron en el navegador los casos de `.alto` en `/home` (abajo).
+  - Cada regla de `chunk-common.css` se asigna al archivo cuyo `<style>` sin `scoped` contiene sus declaraciones; si no se encuentra (29 selectores), se asigna por clases.
+  - Se validó con el `asesorHome.vue` anterior a su corrección: detecta `.alto` en `/home`.
+  - 44 clases (o grupos de clases) se usan en pantallas que no cargan el componente que las define. En la mayoría, el componente que las usa ya tiene su propia regla para esa clase, así que solo cambia lo que no redefine.
+  - En 12 casos el componente usa la clase sin ninguna regla propia. Ahí, al abrir la ruta directamente (URL + F5), Vite no aplica nada de esa clase y Vue CLI sí:
+    - `.tabla`: `/tablero/gerencia` (`gema/TableroN3.vue`); `/formatos_pedidos`, `/listadoObsequios`, `/listadoPedidos/pedidos/bodega` y `/pedidos/gerencia/` (`Pagos2Listado.vue`).
+    - `.borde-unidad`: `/admin/editarDocumentos`, `/verpropuesta`, `/verpropuestaAdmin`, `/verpropuesta2`, `/verpropuestaAdmin2`, `/colegios/verpropuesta2` y las de propuestas del director.
+    - `.alto` (la misma clase que movía las tarjetas del asesor): `/home` (director y admin de Salle, confirmado abajo), `/estudiante/ver_proyecto`, `/estudiante/ver_proyecto2`, `/ver_quest2`, `/verProyectosAdmin2`, las de proyectos del director y `/salle/preguntas`.
+    - `.loading-spinner`: `/pedido/administrador/todoPedidos` (`pedidos/facturacion/Ventas/DocumentoVenta.vue`).
+    - `.informacionformhijo2` (`z-index` de un popup): `/formatos_pedidos`, `/listadoObsequios`, `/listadoPedidos/pedidos/bodega`, `/pedidos/gerencia/`.
+    - `.letra2`: actas de guías de bodega en `/formatos_pedidos`, `/home/bodega`, `/listadoObsequios`, `/pedidos/gerencia/`.
+    - `.asig-select`: `/matricula/niveles`, `/matricula/listado_matriculas`, `/usuarios`, `/nee_documentos`.
+    - `.label_inputs`: `/home`, `/revisiones/verificaciones`, `/listado_pedidos_asesor/:id/:label`.
+    - `.text`: `/docente/curso/necesidad/educativas`, `/estudiante/necesidades-educativas`.
+    - `.button-7`: `/salle/docente/evaluacion`.
+    - Solo al imprimir: `.no-print` (`/asis_gerencia/general`, `/asis_gerencia/orden_trabajo`, `/home`, `/formatos_pedidos`, `/listadoObsequios`, `/listado_pedidos_asesor/:id/:label`, `/pedidos/gerencia/`) y `.mi-clase-de-tabla` (`/panel-administrativo`).
+  - Clases con varias definiciones distintas sin `scoped` (`.alto`, `.tabla1`, `.tabla2`, `.label_inputs`, `.enlace`): en Vue CLI se aplican todas y en Vite solo las de los componentes que la ruta ya cargó. Hay 23 combinaciones de componente y ruta que cargan alguna definición pero no todas, casi todas en plantillas de impresión o exportación de pedidos.
+  - Se descartó el menú horizontal (`layouts/components/horizontal-nav-menu`): usa `.menu-header` y `.menu-items`, pero no se pinta porque `themeConfig.js` tiene `mainLayoutType: 'vertical'`.
+  - **Confirmado en el navegador** (Chrome, sesión simulada, `/home` abierto directamente). Es el mismo caso que las tarjetas del asesor: `.alto { height: 360px; display: inline-block; }` de `crearWebQ.vue` llega en Vue CLI y en Vite no. **No corregido; pendiente de decisión.**
+
+| Rol (`id_group`) | Componente | Vue CLI (8098) | Vite (8105) |
+|---|---|---|---|
+| Director (10) | `src/views/homesGroup/HomeDirectorExtras.vue` (1 tarjeta) | 324×360, `inline-block` | 324×190, `block` |
+| Admin Salle (12) | `src/views/homesGroup/HomeSalleAdmin.vue` (5 tarjetas) | 329×360, `inline-block` | 329×190, `block` |
+| Docente (6) | `src/views/home/docenteHome.vue` ("Libros" y "Evaluaciones") | 124×206, `inline-block`: tarjetas estrechas, del ancho del contenido | 315×204, `block`: ocupan la columna |
+
+  - El docente tiene su propia regla `.alto` (`height: 100%`, en `<style scoped>`). Solo le llega el `display: inline-block`, que en Vue CLI encoge las tarjetas.
+  - Corrección, si se confirma una diferencia: llevar la regla al propio componente o a un CSS que se cargue siempre.
+
+**Fondo `.bg-img` (punto 1):**
+- Lo usan `src/views/pages/Error404.vue` y su copia (`pages - copia/Error404.vue`).
+- Antes de la corrección también fallaba en desarrollo: Vite servía `url("images/pages/bg_plataforma.jpg")`. E4 no lo detectó porque solo capturó el login.
+
+### vuesax y las copias de Vue en el build (E5, corregido)
+
+**Síntoma (solo en el build de Vite, en Chrome y en Edge):**
+- `$vs.loading()`, `$vs.loading({ container })`, `$vs.notify()` y `$vs.dialog()` no se pintaban. Cada llamada daba `TypeError: Cannot read properties of undefined (reading 'toLowerCase')`.
+- Tampoco se pintaba el spinner del overlay de carga inicial de `Main.vue` (lote 2): el contenedor se creaba, pero el spinner no.
+- Alcance en `src`: `$vs.loading(` 2467 llamadas en 940 archivos, `$vs.notify(` 6262 en 920 y `$vs.dialog(` 334 en 236 (231 con `accept:`, es decir, confirmaciones que no se podían completar).
+- Estaba en todos los builds de Vite, también en `dist-vite/` del 10-11. Vue CLI no lo tiene.
+- En desarrollo `$vs` funcionaba con la config anterior (pruebas del lote 2). Con la corrección también funciona en desarrollo: se probó con la config experimental C, con caché propia.
+
+**Causa de la duplicación (comprobada):**
+- `src/main.js` importa `vuesax`. Su único punto de entrada es `dist/vuesax.common.js` (CommonJS), que hace `module.exports = require("vue")` (línea 2316).
+- La app importa `vue` con `import`, que resuelve a `vue/dist/vue.runtime.esm.js`. El `require('vue')` usa la condición `"require"` del `package.json` de vue: `vue.runtime.common.js`, que en producción carga `vue.runtime.common.prod.js`. Eran dos copias de Vue en el chunk de entrada, comprobado en los sourcemaps.
+- El alias `vue` que agrega `@vitejs/plugin-vue2` no se aplicaba en el build:
+  - El plugin lo añade en `configResolved` (`node_modules/@vitejs/plugin-vue2/dist/index.mjs`, línea 1041).
+  - Vite ya había creado antes el plugin de alias del build con una copia de las entradas (`resolvePlugins` en la línea 35928 de `node_modules/vite/dist/node/chunks/config.js`, `configResolved` en la 35932).
+  - Sonda sobre la config real: `config.resolve.alias` contiene `vue`, pero el plugin de alias del build devuelve `null` para `vue` y sí reescribe `@/x` y `vue/dist/vue.esm`.
+- `vue-filepond.esm.js` importa `vue/dist/vue.esm` (build completo): era una tercera copia, solo en Vite. Vue CLI usa el UMD de vue-filepond, que pide `vue`, y queda con una sola copia.
+- El `vue` 2.3.3 anidado en `vue-backtotop/node_modules` no aparece en ningún sourcemap.
+
+**Causa del fallo de Rollup (comprobada; el mecanismo exacto es hipótesis):**
+- En la copia CommonJS, el `createElement` del build llama a `getTagNamespace()` sin argumento. `getTagNamespace(undefined)` hace `undefined.toLowerCase()`.
+- Mini-build con Vite 7.3.8 / Rollup 4.68.2 y solo `vue.runtime.common.prod.js`, sin duplicación: el argumento desaparece también con `minify: false` y la instancia no se pinta.
+- Con `vue.runtime.esm.js` se conserva y se pinta.
+- Con `rollupOptions.treeshake: false` la copia CommonJS conserva el argumento y se pinta. Lo elimina el tree-shaking de Rollup, no esbuild.
+- Hipótesis no demostrada: Rollup toma `config.getTagNamespace` por la función vacía (`noop`) inicial y no ve que se reasigna a través del getter `Vue.config`.
+- La duplicación no causa el fallo; es la vía por la que entra la copia afectada. Sin esa copia, el fallo desaparece.
+
+**Alternativas evaluadas:**
+
+| Alternativa | Resultado |
+|---|---|
+| `resolve.dedupe: ['vue']` | Descartada: siguen las tres copias y `getTagNamespace()` sin argumento (no cambia la condición `require`) |
+| Solo alias `/^vue$/` → `vue/dist/vue.runtime.esm.js` | Arregla vuesax, pero sigue la copia `vue.esm.js` de vue-filepond |
+| Alias `/^vue$/` + `vue/dist/vue.esm` al mismo runtime (C) | **Aplicada.** Cumple todos los criterios |
+| `build.commonjsOptions`, desactivar el tree-shaking global, parchear vuesax | No probadas |
+
+**Corrección aplicada en `vite.config.mjs` (solución C):**
+- Nuevo alias, el primero de la lista: `{ find: /^vue$/, replacement: 'vue/dist/vue.runtime.esm.js' }`.
+- El alias existente de `vue/dist/vue.esm` pasa de `vue/dist/vue.esm.js` a `vue/dist/vue.runtime.esm.js`. El componente de vue-filepond solo usa `render()`, así que no necesita el compilador.
+- El alias de `vue-youtube` sigue igual.
+- No cambió ningún otro archivo de configuración, dependencia ni archivo de `src`. Vue CLI no se ve afectado.
+
+**Validación del build con la corrección** (servido en el puerto 8102, comparado con Vue CLI en el 8098, Edge 157.0.4341.42):
+- Build 130 s, OK.
+- En los 1091 sourcemaps la única fuente de Vue es `vue/dist/vue.runtime.esm.js`, en el chunk de entrada. El chunk de FilePond ya no contiene ninguna, no hay `compileToFunctions` y hay 0 `getTagNamespace()` sin argumento.
+- `toLowerCase` no aparece en ningún resultado.
+
+| Prueba | Vue CLI | Vite con la corrección |
+|---|---|---|
+| `$vs.loading()` pantalla completa | Se pinta | Se pinta |
+| `$vs.loading({ container })` | Se pinta | Se pinta |
+| `$vs.notify()` | Se pinta | Se pinta |
+| `$vs.dialog()` con botón aceptar | Se pinta; el `accept` se ejecuta y el diálogo se cierra | Igual |
+| Instancias de vuesax y FilePond de la misma clase Vue que la app (`instanceof`) | Sí | Sí |
+| Overlay de carga inicial de `Main.vue` | Se pinta | Se pinta |
+| FilePond en `/admin/nuevoDocumento` | Se muestra; al seleccionar un PDF pasa por `processing` → `processing-complete`, `onprocessfile` añade el archivo a `myFiles` | Igual |
+| Carga de las 544 rutas y `<youtube>` (iframe y `player`) | 0 fallos; sí | 0 fallos; sí |
+| 22 rutas públicas sin sesión | Destino correcto | Mismo destino; capturas 0-0,14 %. No era suavizado de texto: eran reglas de vuesax sin aplicar (0 % tras la corrección de `postcss-rtl`) |
+| Login: escribir en los campos sin enviar y enlace "Olvidé mi contraseña" | Funciona | Funciona |
+| 8 capturas: 6 pantallas con sesión simulada (Home, perfil, soporte y reporte de institución de admin; Home de estudiante y de asesor), más el login y el 404 sin sesión | — | 0-0,61 %, igual que antes; 0 % tras la corrección de `postcss-rtl` |
+| `/estudiante/cursos` (modal) y `/matricula/listado_matriculas`, con sesión simulada | 7 y 1 imágenes | Igual |
+| Navegación directa y F5 (8 rutas) | — | Idéntica |
+| Gráficos (echarts, apex, chartjs) | Dibujan | Mismos píxeles y barras |
+| Excel | `.xlsx` de 15 501 bytes, 3 filas × 6 columnas | Igual |
+| PDF (8 casos) | Válidos | Texto, render de todas las páginas y tamaño iguales; los bytes solo cambian en la fecha de creación y el `/ID` |
+| Tarjetas del Home del asesor | 5 de 315×360 | Igual |
+| JS transferido en el login (gzip) | 4 archivos / 3077 KB | 3 archivos / 288 KB (antes de la corrección, 314 KB) |
+
+- En la prueba de FilePond, la subida (`POST …/api/uploadDocuemntos`, `multipart/form-data`) se interceptó en el navegador y se respondió con un JSON simulado. No llegó al backend ni creó registros, y el `POST /historico` de la pantalla se abortó.
+- **Errores:**
+  - Único error exclusivo de Vite: N1, que ya existía. Ahora se minifica como `Or`; los sourcemaps confirman que es `server`.
+  - El resto de errores son los mismos en los dos builds: lecturas de un usuario `null` sin sesión, `foto_user`, `filter`, `Invalid attempt to spread non-iterable instance` y `getBoundingClientRect`.
+- **Tamaños:** el chunk de entrada baja 71,5 KB (26 KB con gzip) y el de FilePond 102 KB.
+- **"Sesión simulada":** se rellena `localStorage` y la API se responde en el navegador. No se envía ningún login ni credenciales; no equivale a una sesión real.
+
+**Riesgos y vigilancia:**
+- Las instancias de vuesax heredan ahora los mixins y plugins globales de la app, como en Vue CLI.
+- FilePond solo se probó con la subida simulada, no contra el servidor real.
+- El primer arranque de desarrollo tras el cambio vuelve a optimizar las dependencias.
+- El fallo de Rollup volvería si otra dependencia CommonJS llegara a `vue.runtime.common.*`. Conviene comprobar en cada build que en los sourcemaps solo hay una fuente de Vue y que no hay `getTagNamespace()` sin argumento.
+
+**Corrección de informes anteriores de E5:**
+- Hasta esta ronda, las comparaciones de errores solo escuchaban `pageerror`; los `console.error` no se registraban.
+- Por eso eran incompletas las afirmaciones de que "el único error de página es N1" y de que "los errores de página son los mismos de antes" (validaciones del fondo del 404 y de las tarjetas del asesor). En todas esas corridas el build de Vite ya tenía el fallo de vuesax.
+- Desde la ronda de Edge se registran también `console.error`, peticiones fallidas y respuestas HTTP ≥ 400.
+
+### Edge (E5)
+
+- Edge 157.0.4341.42 sobre el build con todas las correcciones: resultados en la tabla de la sección anterior.
+- Las capturas de las pantallas clave son idénticas en Edge y en Chrome (0 %), comparando los builds de los puertos 8097 y 8098.
+- Ningún error de red ni HTTP ≥ 400 en archivos del propio build.
+- No son defectos, sino efecto del bloqueo de `*.prolipadigital` y de la API simulada en las pruebas:
+  - `ERR_FAILED`, el 401;
+  - 36 imágenes rotas en `/libro/demo/prolipa` y 1 en `/docente/encuesta`;
+  - el `POST estudiantesEvalCurso` abortado.
+- Las imágenes externas de `*.prolipadigital` no se comprobaron en esta ronda; después sí (ver "Imágenes externas de `*.prolipadigital`").
+
+### Firefox (E5)
+
+Firefox 151.0.3. Se comparó el build de Vite con la corrección de vuesax (puerto 8102) con el de Vue CLI (8098).
+
+**Cómo se probó:**
+- Firefox se controla por WebDriver BiDi, que no tiene CDP. Los scripts de prueba se ejecutaron con un módulo de precarga (en el scratchpad, fuera del proyecto) que hace tres cosas:
+  - cambia la espera `networkidle0` por `load` más una espera de red inactiva;
+  - sustituye la sesión CDP por una vacía;
+  - recoge las descargas reales de Firefox (PDF y Excel).
+- Los bytes descargados por la red no se midieron en Firefox (requiere CDP).
+- La API se simula en el navegador (sesión simulada, sin credenciales). Los POST se abortan y Pusher se simula.
+- La subida de FilePond se responde en el navegador con un JSON simulado: no llega al backend.
+
+| Prueba | Vue CLI | Vite |
+|---|---|---|
+| `$vs.loading()` pantalla completa y en contenedor, `$vs.notify()`, `$vs.dialog()` (botón aceptar, callback y cierre) | Se pintan y funcionan; misma clase Vue que la app | Igual |
+| Overlay de carga inicial de `Main.vue` | Se pinta | Se pinta |
+| FilePond en `/admin/nuevoDocumento`: se muestra; al seleccionar un PDF pasa por `processing` → `processing-complete` y `onprocessfile` lo añade a `myFiles` | Funciona | Igual |
+| Carga de las 544 rutas y `<youtube>` (iframe y `player`) | 0 fallos; sí | 0 fallos; sí |
+| Navegación directa y F5 (8 rutas) | Protegidas → `/`; `/gema` → `/gema/login`; inexistente → 404 | Idéntica |
+| 22 rutas públicas sin sesión | Destino correcto | Mismo destino |
+| Login: escribir en los campos sin enviar y enlace "Olvidé mi contraseña" | Funciona | Funciona |
+| Capturas: 6 pantallas con sesión simulada, más el login y el 404 | — | 0-0,65 %, salvo el login: 2,01 % (diferencia de espacios en blanco, abajo). Tras la corrección de `postcss-rtl`: 0-0,05 %, salvo el login |
+| Capturas de las 22 rutas públicas | — | 0-0,14 %, salvo `/` (2,01 %) y el login con texto escrito (2,25 %), por la misma causa. Tras la corrección de `postcss-rtl`: 0-0,09 %, salvo esas dos |
+| `/estudiante/cursos` (modal) y `/matricula/listado_matriculas` | 7 y 1 imágenes | Igual |
+| Tarjetas del Home del asesor | 5 de 315×360 | Igual |
+| Gráficos (echarts, apex, chartjs) | Dibujan | Mismos píxeles y barras |
+| Excel (descarga real) | 15 501 bytes, 3 filas × 6 columnas | Mismas celdas; también iguales a las de Edge |
+| PDF (8 casos, descarga real) | Válidos | Texto, render y tamaño idénticos; los bytes solo cambian en la fecha de creación y el `/ID`. Iguales a los de Edge |
+| Peticiones a la API en la primera ruta autenticada | 21 | 21 |
+
+**Errores en Firefox:**
+- **Solo en Vite:** N1 (ciclo `main.js` ↔ `store/actions.js`, ya documentado).
+  - En Firefox aparece como `can't access lexical declaration 'Or' before initialization` y como el `console.error` "Error al obtener empresa de la plataforma".
+  - Es el único error exclusivo de Vite.
+- **En los dos builds (ya existían en el código):**
+  - Lecturas de un usuario `null` sin sesión (`institucion_idInstitucion`).
+  - `getBoundingClientRect` de `$refs.ul` indefinido.
+  - "No se encontró la URL del simulador".
+  - Mismo error con distinto nombre minificado (`n.usuario` / `e.usuario`).
+- **Provocados por los scripts de prueba (no son defectos de la aplicación):**
+  - `Permission denied to access property "length"`: lo genera el Pusher simulado, que en Firefox se inyecta desde otro contexto. Comprobado: sin él no aparece en ninguno de los dos builds.
+  - "Solicitud de origen cruzado bloqueada": peticiones a la API abortadas o simuladas por la prueba.
+  - "Firefox no puede establecer una conexión con el servidor en `ws://server1.prolipadigital.com.ec:6001`": el WebSocket de Echo no es alcanzable desde esta red (ya documentado).
+  - Cookie `__Secure-YEC` rechazada (iframe de YouTube).
+  - `JSHandle@error`: Firefox no convierte a texto el objeto de error de algunos `console.error`.
+- No hubo errores de red ni respuestas HTTP ≥ 400 en archivos del propio build.
+
+**Diferencia detectada en Firefox: espacios en blanco de las plantillas (no corregida; decisión: opción a).**
+- **Síntoma:**
+  - En Firefox, con Vue CLI el enlace "Olvidé mi contraseña" del login ocupa dos líneas (39 px); con Vite, una (19,5 px).
+  - Por eso el formulario queda 9 px más abajo en Vite (`top` 135 frente a 126).
+  - Es estable a 1, 3 y 8 s; no es una animación.
+  - En Chrome y Edge el login es idéntico en los dos builds.
+- **Causa (comprobada):**
+  - `@vitejs/plugin-vue2` compila las plantillas con `whitespace: "condense"` (`node_modules/@vitejs/plugin-vue2/dist/index.mjs`, línea 521).
+  - Vue CLI usa `preserveWhitespace: false` (`node_modules/@vue/cli-service/lib/config/base.js`, línea 87), que conserva el espacio en blanco dentro de los textos.
+  - En el DOM, Vue CLI deja `" Olvidé mi contraseña\r\n                        "` y Vite `" Olvidé mi contraseña "`.
+  - Firefox cuenta el espacio final al calcular el ancho del `inline-flex` (`.forgot-lnk`) y, con Vue CLI, el texto salta de línea.
+  - Las reglas CSS que le llegan al enlace son las mismas en los dos builds.
+- **Alcance:**
+  - El DOM difiere en todos los navegadores, pero solo se nota donde el espacio en blanco afecta al render.
+  - En este caso Vite se ve como en Chrome; es Vue CLI el que salta de línea en Firefox.
+- **Riesgo (revisado en E5 compilando la misma plantilla con `vue/compiler-sfc` en los dos modos):**
+  - Texto dentro de `<pre>`: igual en los dos builds, porque el compilador lo conserva en los dos modos. Las plantillas con `<pre>` son 26 (antes se contaron 27: una coincidencia era `<pregsRecorrer`, código JS) y no tienen riesgo.
+  - Texto o `{{ }}` con saltos de línea alrededor (`<p>⏎  {{ t }}⏎</p>`): Vue CLI conserva el salto y la sangría; Vite los deja en un espacio. Solo se nota con `white-space: pre`, `pre-wrap` o `pre-line`, y en el enlace del login en Firefox (arriba).
+  - De los 19 archivos con `white-space: pre*`, solo 5 pantallas tienen ese caso (tabla abajo). En los otros 14, el contenido es solo `{{ }}` en la misma línea, el elemento es un `<pre>`, la clase no se usa en la plantilla o está en un comentario.
+  - Espacio entre dos etiquetas en línea en la misma línea (`<b>A</b> <i>B</i>`): Vue CLI lo quita ("AB") y Vite lo deja ("A B"), en cualquier navegador. Aparece en 93 archivos (205 líneas). Se vería como unos 4 px entre un icono y su texto o entre dos botones. En las 31 capturas comparadas en Edge no se vio ninguno.
+- **Pantallas con `white-space: pre*` que pueden verse distintas** (mirar con un dato real que tenga texto). Con Vue CLI el texto sale con una línea en blanco antes y después (y, con `pre-wrap`, la sangría); con Vite empieza directamente:
+
+| Dónde verlo | Qué mirar | Archivo | `white-space` |
+|---|---|---|---|
+| `/home` → modal "Capacitaciones - Detalles" | Observación del admin (`cap.observacion_admin`) | `src/views/Home.vue:212` | `pre-line` |
+| `/capacitaciones_prolipa/usuario` → responder una encuesta | Enunciado de cada pregunta (`.pregunta-enunciado`) | `src/views/capacitaciones_prolipa/users_panel/ResponderEncuesta.vue:569` | `pre-line` |
+| `/asis_gerencia/orden_trabajo` (y `/asis_gerencia/general`) | Columna de observación (`tr.or_observacion`) | `src/views/facturacion/10_10_1_4/orden_pedido/compra_orden_trabajo.vue:72` | `pre-line` |
+| `/pedido/administrador/todoPedidos` → fichero de mercado | Observación del fichero (`.observation-text`) | `src/views/pedidos2/fichero_mercado/Visualizar_Fichero_Para_Copiar.vue:2038` | `pre-wrap` |
+| `/pedido/administrador/todoPedidos` → prefacturas, popup "Motivo de Anulación" | Texto del motivo (`motivoAnulacionSeleccionado`) | `src/views/pedidos2/pedidos/proforma/preFacturas.vue:302` | `pre-wrap` |
+
+- **Decisión: opción (a).**
+  - No se cambia `whitespace` en `vite.config.mjs` ni ninguna plantilla o CSS.
+  - Queda pendiente la revisión visual de las 5 pantallas y del espacio entre etiquetas en línea.
+  - La alternativa (b), `whitespace: 'preserve'` para imitar a Vue CLI, no se aplicó.
+
+### Reglas de vuesax que no se aplicaban: postcss-rtl (E5, corregido)
+
+**Síntoma (solo en Vite, en cualquier navegador; lo detectó el usuario con sesión real):**
+- `/docente/libro/desgloselibro`: el icono de cada `vs-collapse-item` quedaba a la izquierda, encima del título.
+- Prompts "Agregar Curso" (`/estudiante/cursos`) y "Agregar libro" (`/estudiante/libros`): el icono del `vs-input` (`icon-after`) quedaba a la izquierda, encima del texto escrito. En el de libros también se descolocaban la etiqueta flotante y la X de cerrar.
+
+**Causa (comprobada):**
+- `vuesax/package.json` y `vue-simple-calendar/package.json` traen su propia config de PostCSS (`"postcss": { "plugins": { "autoprefixer": {} } }`).
+- Vue CLI (`postcss-loader`) busca la config desde la carpeta de cada CSS: para esos dos paquetes usa la suya, así que su CSS no pasa por `postcss-rtl` (ni por Tailwind).
+- Vite aplicaba `css.postcss` de `vite.config.mjs` (Tailwind, autoprefixer y `postcss-rtl`) a todo el CSS, también al de esos paquetes.
+- `postcss-rtl` convierte `.vuesax-app-is-ltr .vs-input--icon.icon-after { right: 5px }` en `[dir=ltr] .vuesax-app-is-ltr .vs-input--icon.icon-after`. Esa regla no coincide nunca: `App.vue` pone `dir` en `<html>` y vuesax pone la clase `vuesax-app-is-ltr` también en `<html>`, y el selector pide un antepasado con `dir`.
+- Además, el reset `* { margin-left: 0; ... }` de vuesax pasaba a `[dir] *`, con más especificidad.
+- **Alcance:** las 151 reglas `.vuesax-app-is-ltr` de vuesax (iconos de inputs, flechas de collapse, botón de cerrar de los diálogos, etiquetas flotantes, selects, chips...). En total, 1323 selectores que en Vue CLI no llevan prefijo `[dir]` lo llevaban en Vite.
+- Estaba en todos los builds de Vite y en desarrollo.
+
+**Corrección aplicada en `vite.config.mjs`:**
+- `postcss-rtl` se envuelve en un plugin que no procesa los archivos de `node_modules/vuesax/` ni de `node_modules/vue-simple-calendar/`; el resto del CSS sigue pasando por `postcss-rtl` como antes.
+- Esos dos paquetes son los únicos, entre los CSS de `node_modules` que importa `src`, con config de PostCSS propia.
+- No cambió ningún archivo de `src`, dependencia, script ni la config de Vue CLI.
+
+**Validación** (Edge 157.0.4341.42 y Firefox 151.0.3, frente a Vue CLI en el 8098; sesión simulada):
+- Se probó primero con una config experimental en el scratchpad (puerto 8103) y después con la config del proyecto (puerto 8105). Los dos builds son idénticos byte a byte.
+- El build solo omite `postcss-rtl` en esos 2 archivos: `vuesax/dist/vuesax.css` y `vue-simple-calendar/static/css/default.css`.
+
+| Prueba | Antes (8102) | Con la corrección (8105) | Vue CLI (8098) |
+|---|---|---|---|
+| Reglas `.vuesax-app-is-ltr` sin prefijo `[dir]` | 0 (302 con prefijo) | 151 | 151 |
+| Selectores con prefijo `[dir]` que en Vue CLI no lo llevan | 1323 | 72: utilidades de Tailwind `object-left` y `object-right`, que sí coinciden | — |
+| Icono del input en "Agregar Curso" y "Agregar libro" | Izquierda (x = 497) | Derecha (x = 845, `right: 5px`) | Igual que con la corrección |
+| Icono de `vs-collapse` en el desglose de libro | Izquierda (x = 336) | Derecha (x = 1283, `right: 0`) | Igual que con la corrección |
+| Capturas en Edge: 8 pantallas clave y 23 capturas de rutas públicas | Hasta 0,61 % | 0,0 % en todas (una repetición da 0,01 % en `/evaluacion_imprimir`) | — |
+| Capturas en Firefox | Hasta 0,65 % | Perfil, soporte, registro, formularios, certificados y libros de institución a 0 %. Quedan el login y `/` (2,01 %), el login escrito (2,25 %) y `/restaurar` (0,09 %), por los espacios en blanco; "Total visitas" en dos líneas en el reporte de institución (0,05 %), por la misma causa; y 0,01-0,06 % de suavizado de letras | — |
+| `$vs.loading`, `$vs.notify`, `$vs.dialog`, FilePond, tarjetas del asesor | Funcionan | Igual | Igual |
+| JavaScript | — | Idéntico al de 8102 salvo los nombres con hash | — |
+
+- Errores: los mismos que antes, incluido N1.
+- En desarrollo (servidor temporal, ya detenido): `vuesax.css` se sirve con las 151 reglas sin prefijo y el SCSS del proyecto sigue con `[dir]`.
+- **Corrección de informes anteriores:** las diferencias de 0,05-0,65 % entre Vite y Vue CLI de las tablas de E5 (perfil, soporte, reporte de institución, registro, formularios...) no eran suavizado de texto, sino estas reglas. Ya están anotadas en cada tabla.
+
+**Riesgo:** si se instala otro paquete con config de PostCSS propia cuyo CSS dependa de la dirección, habría que añadirlo a la lista. Al retirar Vue CLI (E8), la lista se puede mantener tal cual.
+
+### Imágenes externas de `*.prolipadigital` (E5)
+
+- Edge, builds de Vite (8102) y de Vue CLI (8098). 29 rutas: 20 públicas y 9 con sesión simulada (admin: `/home`, `/perfil`, `/soporte`, `/reporte/institucion/`, `/matricula/listado_matriculas` y `/admin/nuevoDocumento`; estudiante: `/home` y `/estudiante/cursos`; asesor: `/home`).
+- Solo se dejaron pasar peticiones GET de imagen o vídeo a `*.prolipadigital.com.ec`, que solo leen. Cualquier otra petición a esos hosts se abortó.
+- **Las 29 rutas dan el mismo resultado en los dos builds:**
+  - `/libro/demo/prolipa`: cargan las 36 portadas de `data.prolipadigital.com.ec`.
+  - `/docente/encuesta`: carga la imagen de `plataforma.prolipadigital.com.ec`.
+  - Cada pantalla con sesión simulada tiene una imagen rota: el avatar, que pide `data.prolipadigital.com.ec/archivos/perfil/undefined` (`net::ERR_BLOCKED_BY_ORB`) porque el usuario simulado no tiene foto. Con sesión real (HAR) no se pide esa ruta, y los logos de institución y las imágenes de configuración responden 200.
+  - `/libro/digital`, `/juego/digital` y `/estudiante/libros/planlector` cargan un documento de `data.prolipadigital.com.ec` en un iframe. La prueba lo bloqueó por no ser una imagen, igual en los dos builds, así que no se comprobó.
+
+### Pruebas con sesión real (E5)
+
+**Método:**
+- El usuario hizo login real por rol (admin, asesor y estudiante) y guardó un HAR por recorrido.
+- Se analizaron solo método, host, ruta (de la query, solo los nombres de parámetro), estado y tiempos. No se leyeron cabeceras, cookies ni cuerpos.
+- Los HAR contienen cookies de sesión y la contraseña del login: no se suben al repositorio (`*.har` está en `.gitignore`).
+
+**Ronda 1** (build 8102, 11:31-12:23 hora local):
+- Login, navegación, F5 y logout en los 3 roles: `csrf-cookie` 204, `POST /login` 200, `/user` 200, `POST /logout` 204 y después `/user` 401.
+- 0 × 419, 0 × 404 y 0 × 5xx; ninguna petición a `apitest`. Las 409 peticiones a `/assets` existen en el build.
+- F5 en `/estudiante/cursos` (×2) y en `/home` del asesor: la sesión se mantiene.
+- `POST /login` 412 antes del 200 en los 3 roles: es la respuesta del backend a contraseña incorrecta, usuario inexistente o usuario bloqueado (`LoginController.php`, líneas 58, 78 y 82).
+- Pusher (`ws-us2.pusher.com`) conecta (101). El WebSocket de `server1.prolipadigital.com.ec:6001` no es alcanzable desde esta red.
+- Peticiones de 5 a 10 s: la mayor parte es espera en el navegador (`blocked`, 5-7 s), porque `php -S` atiende de una en una.
+
+**Ronda 2** (Vite 8102 y Vue CLI 8098, 14:00-14:45 hora local):
+- **Popup de cambio de contraseña:** el admin reseteó un usuario de prueba (`POST /restaurarPasswordXIdUser` 200), y ese usuario, asesor, entró con la clave por defecto y la cambió (`POST /changePassword` 200, que solo llama `popupChangePassword.vue`).
+- **Formularios del asesor** (`/asesor/planificaciones`): se creó una planificación (`POST /agenda-planificacion` 201), se editó 4 veces (`_method=PUT`) y cambió de estado 2 veces.
+- **Formularios del estudiante:** `addClase`, `codigoslibros` ×3, `ticket` (reporte de código en `/estudiante/libros`) y las consultas de evaluaciones responden 200.
+- En Vue CLI (8098), el estudiante envió los mismos formularios con los mismos estados. La comparación con Vue CLI es parcial, aceptada por el usuario: el HAR del asesor quedó vacío y el del admin cortado (166 entradas, sin el logout).
+- 0 × 419, 0 × 404 y 0 × 5xx en los dos builds.
+- Los datos de prueba (planificación, ticket y el usuario reseteado) los limpia el usuario.
+
+**Validación manual del usuario sobre el build final (8105):**
+- Prompts "Agregar Curso" y "Agregar libro", `/docente/libro/desgloselibro` y calendarios del asesor: correctos.
+- 419: la aplicación lo gestiona correctamente.
+- PDF de capacitaciones (`/capacitaciones_prolipa_admin`) con datos reales: correcto.
+- Sin errores en la consola.
+
+**No probado, por decisión del usuario:** FilePond con subida real (sube el archivo al servidor de datos real y no se borra). Solo se probó con la respuesta simulada.
+
+**Sesión real:** el backend local acepta los orígenes `http://localhost:8091`, `8095`, `8097`, `8102`, `8103` y `8105`. `csrf-cookie` responde 204, `POST /logout` como invitado responde 204 (sin 419) y `/user` 401. El build de Vite con todas las correcciones (vuesax y `postcss-rtl`) está en el 8105; el 8102 es el anterior a la corrección de `postcss-rtl`. Los servidores de preview anteriores se detuvieron; siguen el 8098 (Vue CLI) y el 8105 (Vite).
+
+**Pendiente en E5** (Chrome, Edge y Firefox ya se probaron sobre el build; la sesión real, en "Pruebas con sesión real"):
+- Revisión visual manual de más pantallas por rol, por el punto 2 y las 520 reglas globales. Empezar por los 12 casos sin regla propia ("Alcance de los estilos globales"); la lista sale de un análisis estático y no cubre clases que se forman en JS.
+- Decidir la corrección de las tarjetas `.alto` del `/home` del director, del admin de Salle y del docente ("Alcance de los estilos globales", confirmado en el navegador).
+- Revisión visual de las 5 pantallas con `white-space: pre-line`/`pre-wrap` y del espacio entre etiquetas en línea ("Diferencia detectada en Firefox: espacios en blanco"). Las plantillas con `<pre>` no tienen riesgo.
+- Fuera de E5: la versión de Node del job de CI bloquea E7 (ver "Cierre de E4").
+
+**Fuera del alcance:** Safari 14 queda descartado por decisión del usuario. No es una prueba pendiente, no bloquea el cierre de E5 y no se retomará con dispositivos físicos ni servicios en la nube. `build.target` no cambia (sigue incluyendo `safari14`); simplemente no se valida.
 
 ## Hallazgos de seguridad (documentados, sin cambios en esta migración)
 
@@ -178,4 +723,7 @@ La corrección propuesta añade un archivo (cambiar `+=` por `=` en `Notificatio
 - `[vue-router] Duplicate named routes` (`digitallibro`, `digitaljuego`, `page-formulario`).
 - `src/views/home/neet/NeetAsignados.vue` tiene un `@import url(...)` después de otras reglas: el navegador lo ignora.
 - Sin sesión, `Main.vue` y la navbar se renderizan un instante con el usuario en `null` antes de redirigir (`Cannot read properties of null`).
+- Visto en los HAR con sesión real (código sin cambios en la migración):
+  - El logo del menú (`VerticalNavMenu.vue:40`, `to="/"`) lleva a `ingreso.vue`, que redirige a `/home`. `Main.vue` se vuelve a montar y repite `/user`, `/userInfo`, `/menu` e `/historico`.
+  - En cada montaje, `NotificationDropDown.vue` crea en `created()` un `NotificationService` por canal (3 para el asesor), cada uno con su conexión Pusher. No tiene `beforeDestroy` ni llama a `stopListening()`, así que las conexiones se acumulan: 15 al final de un recorrido de asesor de 2 minutos.
 - QA despliega en Apache con `public/.htaccess` (reescritura SPA, `index.html` sin caché, assets con `max-age=31536000, immutable`). El `Dockerfile` y `cloud_config/` no corresponden al despliegue actual.

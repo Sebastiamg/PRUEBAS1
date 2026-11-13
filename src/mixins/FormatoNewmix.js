@@ -7,10 +7,11 @@ export default {
       };
     },
     methods: {
-      async mixin_FormatoNewId() {
+      // mostrarCarga = false: quien llama gestiona su propio bloqueo de pantalla (Main.vue)
+      async mixin_FormatoNewId(mostrarCarga = true) {
         let me = this;
         return new Promise((resolve, reject) => {
-        me.$vs.loading();
+        if (mostrarCarga) me.$vs.loading();
         return this.$http
             .get(this.$server_url + 'Gettablaconfiguracionparanuevoformato')
             .then(res => {
@@ -25,12 +26,12 @@ export default {
                     'mixin_IdInicioFormatoNew',
                     JSON.stringify(me.mixin_IdInicioFormatoNew)
                 );
-                me.$vs.loading.close();
+                if (mostrarCarga) me.$vs.loading.close();
                 resolve();
             })
             .catch(err => {
                 console.log(err);
-                me.$vs.loading.close();
+                if (mostrarCarga) me.$vs.loading.close();
                 reject(err);
                 throw err; // Lanza el error para que pueda ser manejado en `mounted`
             });

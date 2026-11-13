@@ -622,7 +622,7 @@
     </vs-tabs>
     </vx-card>
        <div>
-           <img src="" alt="">
+           <img alt="">
        </div>
     </div>
 

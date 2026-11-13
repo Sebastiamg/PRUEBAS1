@@ -3,9 +3,6 @@
 <div>
     <!--NOTIFICACIONES PARA PEDIDOS-->
     <vs-dropdown vs-custom-content vs-trigger-click class="cursor-pointer" @click="handleClick" v-if=" usuario.id_group == 11 || userRoot == true || usuario.id_group == 23 || usuario.id_group == 22">
-        <div style="display: none">
-            <screenNotificacionVue :cambiarNotificacion="cambiarNotificacion" @ChangecantidadMensajes="changeCantidadMensajes" @rechargeVerificaciones="getNotificacionesVerificaciones" @click.stop.prevent />
-        </div>
         <div v-if="(contadorNoLeidos + (notificacionesProformas.length?notificacionesProformas.length:0)) > 0">
             <p>
                 <feather-icon icon="BellIcon" style=" background-color: #06d755; padding: 3px; border-radius: 50%; border: 5px solid #4de346; " class="cursor-pointer mt-1 sm:mr-6 mr-2" :badge="(contadorNoLeidos + (notificacionesProformas.length?notificacionesProformas.length:0))" />
@@ -328,7 +325,6 @@
                 </div>
             </vs-dropdown-menu>
         </div>
-        <screenHome v-show="mostrarAsesorHome" ref="asesorHomeRef" />
 
     </vs-dropdown>
 </div>
@@ -342,7 +338,6 @@ import axios from "axios";
 import moment from "moment";
 import screenNotificacionVue from "../../../../views/pedidos/notificaciones/screenNotificacion.vue";
 import NotificationService from '@/services/NotificationService';
-import screenHome from '@/views/Home.vue';
 Vue.use(axios);
 Vue.filter("fecha", function (value) {
     var fechaActual = moment().format("YYYY-MM-DD");
@@ -362,7 +357,6 @@ export default {
     components: {
         VuePerfectScrollbar,
         screenNotificacionVue,
-        screenHome,
     },
     created() {
         let me = this;
@@ -420,7 +414,6 @@ export default {
             usuario: [],
             tareasp: [],
             tarease: [],
-            userRoot: false,
             unreadNotifications: [{
                     index: 0,
                     title: "New Message",
@@ -456,8 +449,6 @@ export default {
 
             datoschat: [],
 
-            mostrarAsesorHome: false,
-            asesorHomeKey: 0,
 
         };
     },
@@ -471,10 +462,14 @@ export default {
         ) {
             this.getNotificaciones();
             this.getNotificacionesVerificaciones();
-            me.getUserRoot(me.usuario);
         }
     },
     computed: {
+        // Lo calcula Main.vue (getUserRoot -> setRoot) con la misma consulta de permisos;
+        // limpiarValues lo vuelve a false en login y logout.
+        userRoot() {
+            return this.$store.state.userRoot;
+        },
         scrollbarTag() {
             return this.$store.getters.scrollbarTag;
         },
@@ -503,36 +498,14 @@ export default {
     },
     methods: {
         handleNotificationCapacitaciones() {
-            if (this.$refs.asesorHomeRef) {
-                // this.$refs.asesorHomeRef.getCapacitaciones();
-            } else {
-                console.warn('El componente asesorHomeRef no está montado');
-                // Opcional: guardar en algún estado para llamar después cuando el componente esté disponible
-            }
-        },
-        getUserRoot(dato) {
-            let me = this;
-            me.$vs.loading();
-            this.$http
-                .get(this.$server_url + "permisos/" + dato.idusuario)
-                .then((result) => {
-                    console.log("pedido admin screen", result.data);
-                    if (result.data.length > 0) {
-                        me.userRoot = true;
-                    }
-                    me.$vs.loading.close();
-                })
-                .catch((err) => {
-                    console.log(err);
-                });
+            // Sin accion: la recarga (asesorHomeRef.getCapacitaciones) ya estaba comentada y el Home oculto
+            // que exponia esa ref se elimino (montaba Home.vue completo en cada pantalla del asesor).
         },
         RecargarNotificaciones() {
             let me = this;
             me.cambiarNotificacion = !me.cambiarNotificacion;
-        },
-        changeCantidadMensajes(e) {
-            let me = this;
-            me.contadorNoLeidos = e;
+            // al cerrar el chat se refrescan lista y contador (antes lo hacia una instancia oculta de screenNotificacion)
+            me.getNotificaciones();
         },
         getAdministradorMensaje(tr) {
             var resultado = "";
@@ -618,7 +591,8 @@ export default {
                             return respuesta;
                         }, 0);
                     }
-                    me.contadorNoLeidos += resultado;
+                    // = y no +=: getNotificaciones puede ejecutarse varias veces seguidas (campana, Pusher) y el orden de llegada varia
+                    me.contadorNoLeidos = resultado;
                 })
                 .catch(function (error) {
                     console.log(error + " error");

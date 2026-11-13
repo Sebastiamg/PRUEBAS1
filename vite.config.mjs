@@ -14,6 +14,19 @@ import postcss8 from 'vite-postcss-plugins'
 const src = normalizePath(fileURLToPath(new URL('./src', import.meta.url)))
 const nodeModules = normalizePath(fileURLToPath(new URL('./node_modules', import.meta.url)))
 
+// vuesax y vue-simple-calendar traen su propia config de PostCSS (solo autoprefixer, en su package.json) y Vue CLI
+// la usa para su CSS, sin postcss-rtl. Aqui se salta igual: postcss-rtl convierte `.vuesax-app-is-ltr .x` en
+// `[dir=ltr] .vuesax-app-is-ltr .x`, que no coincide nunca porque dir y esa clase estan los dos en <html>
+// (E5: iconos de vs-input y flechas de vs-collapse quedaban a la izquierda, encima del texto).
+const sinRtl = /[\\/]node_modules[\\/](vuesax|vue-simple-calendar)[\\/]/
+const rtl = postcss8.postcssRtl()
+const postcssRtl = {
+    postcssPlugin: 'postcss-rtl-sin-paquetes',
+    Once(root, helpers) {
+        if (!sinRtl.test(root.source?.input.file || '')) return rtl.Once(root, helpers)
+    }
+}
+
 export default defineConfig(({ mode }) => {
     // Mismo .env que Vue CLI. El tercer argumento '' carga todas las variables en la config,
     // pero al navegador solo llegan las que se listan en `define`.
@@ -29,9 +42,20 @@ export default defineConfig(({ mode }) => {
             // 133 imports de .vue sin extension (85 archivos) que webpack resolvia solo
             extensions: ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json', '.vue'],
             alias: [
-                // vue-filepond importa 'vue/dist/vue.esm' (build completo, como en webpack). Va antes
-                // del alias 'vue' que agrega @vitejs/plugin-vue2, que si no lo convierte en una ruta rota.
-                { find: /^vue\/dist\/vue\.esm$/, replacement: 'vue/dist/vue.esm.js' },
+                // Una sola copia de Vue (E5). @vitejs/plugin-vue2 agrega su alias 'vue' en configResolved, cuando
+                // Vite ya copio las entradas del plugin de alias del build: en el build no se aplicaba y el
+                // require('vue') de vuesax.common.js (CommonJS) tomaba vue.runtime.common.prod.js, una segunda copia
+                // a la que el tree-shaking de Rollup le quita el argumento de getTagNamespace(): $vs.loading,
+                // $vs.notify y $vs.dialog no se pintaban.
+                { find: /^vue$/, replacement: 'vue/dist/vue.runtime.esm.js' },
+                // vue-youtube.esm.js es ESM pero hace require('youtube-player') a nivel de modulo: en el build
+                // Rollup no lo convierte y 31 rutas fallaban con "require is not defined". Su build CommonJS si
+                // se convierte (en desarrollo esbuild ya lo resolvia). src solo usa el default y getIdFromUrl.
+                { find: /^vue-youtube$/, replacement: 'vue-youtube/dist/vue-youtube.common.js' },
+                // vue-filepond.esm.js importa 'vue/dist/vue.esm' (build completo): se lleva al mismo runtime de la
+                // app para no meter otra copia de Vue; su componente solo usa render() (Vue CLI usa su UMD, que pide
+                // 'vue'). Va antes del alias 'vue' que agrega @vitejs/plugin-vue2, que si no lo convierte en una ruta rota.
+                { find: /^vue\/dist\/vue\.esm$/, replacement: 'vue/dist/vue.runtime.esm.js' },
                 // `@import "~paquete/..."` en SCSS, sintaxis de webpack
                 { find: /^~(?=[^/])/, replacement: '' },
                 // mathlive no publica estos CSS en su campo "exports": webpack 4 lo ignora, Vite no
@@ -51,7 +75,7 @@ export default defineConfig(({ mode }) => {
         },
         css: {
             // Config inline: Vite no lee postcss.config.js (ese es el de Vue CLI, con PostCSS 7)
-            postcss: { plugins: [tailwindcss, postcss8.autoprefixer, postcss8.postcssRtl] },
+            postcss: { plugins: [tailwindcss, postcss8.autoprefixer, postcssRtl] },
             preprocessorOptions: {
                 // `@import "vuexy/..."` es relativo a src/assets/scss
                 scss: { loadPaths: [`${src}/assets/scss`] }

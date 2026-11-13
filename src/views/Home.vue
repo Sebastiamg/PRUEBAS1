@@ -302,11 +302,7 @@
       <vs-button class="w-full mt-4 mb-1" @click="asignarInstitucion()" color="success"
         type="filled">Guardar</vs-button>
     </vs-popup>
-    <!--MODAL PARA CAMBIAR DE PASSWORD-->
-    <vs-popup class="holamundo" title="Actualización de contraseña" :active.sync="popupChangePassword"
-      @close="handleClose" :class="{ 'hide-close': !showCloseButton }">
-      <popupChangePasswordVue v-if="popupChangePassword" @changeRecarge="changeRecarge" />
-    </vs-popup>
+    <!-- El cambio obligatorio de contraseña lo muestra Main.vue en todas las rutas, incluida /home -->
   </div>
 </template>
 
@@ -332,7 +328,6 @@ import docenteHome from './home/docenteHome.vue'
 const asesorHome = () => import('./home/asesorHome.vue')
 // import io from 'socket.io-client';
 // import EstudiantesMatricula from './gestion_matricula/estudiante/matricula_estudiante.vue'
-import popupChangePasswordVue from './home/components/todos/popupChangePassword.vue'
 import screen_gerenciaVue from './home/gerencia/screen_gerencia.vue'
 import HomeNeetVue from '@/views/home/neet/HomeNeet'
 import moment from 'moment'
@@ -425,10 +420,6 @@ export default {
       cantFormsDocente: 0,
       cantFormsSolicitudes: 0,
       //fin forms de docente
-      //variables para change password
-      popupChangePassword: false,
-      showCloseButton: false,
-      //fin variables para change password,
       //variables salle
       ObjectInstitucion:{},
       configuracionSalle:[],
@@ -477,7 +468,6 @@ export default {
     docenteHome,
     asesorHome,
     // EstudiantesMatricula,
-    popupChangePasswordVue,
     screen_gerenciaVue,
     HomeNeetVue,
     HomeBodegaAdminVue,
@@ -583,8 +573,6 @@ export default {
         if (me.usuario.id_group === 29 || me.usuario.id_group === 30) {
           me.$router.push({ name: 'biblioteca' })
         }
-
-        me.changePassword()
 
         if (me.usuario.capacitador == 1) {
           me.getCapacitaciones();
@@ -758,26 +746,6 @@ export default {
         if(fechaFormateada < getFechaFin ){ me.verEvaluacionSalle = true}
         else                              { me.verEvaluacionSalle = false}
       })
-    },
-    handleClose() {
-      let me = this;
-      me.popupChangePassword = true
-    },
-    changeRecarge(e) {
-      let me = this;
-      me.popupChangePassword = false
-    },
-    changePassword() {
-      let me = this;
-      //excepto los estudiantes
-      if (me.usuario.id_group == 4) {
-        return
-      } else {
-        // Si change_password == 1 (contraseña reseteada o primer inicio de sesión), mostrar popup
-        if (me.usuario.change_password == 1) {
-          me.popupChangePassword = true
-        }
-      }
     },
     esFechaValida(fecha) {
       if (fecha == null || fecha == "null" || fecha == "") {

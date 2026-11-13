@@ -11,6 +11,7 @@ versions/
 *.zip
 /bin
 *.har
+*.patch
 # package.json
 package-lock.json
 docs/.vuepress/dist/

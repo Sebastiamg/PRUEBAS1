@@ -21,9 +21,13 @@ ol {
     padding: 0;
 }
 
+// Ruta relativa a main.scss (webpack). Vite reescribe las url() de los parciales relativas al parcial,
+// salvo si empiezan por una variable: asi la ruta sirve igual en Vue CLI y en Vite.
+$bg-plataforma: "../images/pages/bg_plataforma.jpg";
+
 .layout--full-page {
     .bg-img {
-        background-image: url("../images/pages/bg_plataforma.jpg");
+        background-image: url($bg-plataforma);
         background-position: center;
         background-repeat: no-repeat;
         background-size: cover;

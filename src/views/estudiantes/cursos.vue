@@ -60,39 +60,39 @@
                             <slot name="body">
                                 <div class="text-center">
                                     <div class="m-3 p-2 btn-opciones" type="border" @click="verClase(tmpSeccion)">
-                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/tareas.png'" width="100" height="110px" alt="" srcset=""></p>
+                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/tareas.png'" width="100" height="110px" alt=""></p>
                                         <p><b>Mis tareas</b> </p>
                                     </div>
                                     <div class="m-3 p-2 btn-opciones" type="border" @click="verProyectos(tmpSeccion)">
-                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/proyectos.png'" width="100" height="110px" alt="" srcset=""></p>
+                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/proyectos.png'" width="100" height="110px" alt=""></p>
                                         <p><b>Proyectos</b> </p>
                                     </div>
                                     <div class="m-3 p-2 btn-opciones" type="border" @click="verForo(tmpSeccion)">
-                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/foro.png'" width="100" height="110px" alt="" srcset=""></p>
+                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/foro.png'" width="100" height="110px" alt=""></p>
                                         <p><b>Foros</b> </p>
                                     </div>
                                     <div class="m-3 p-2 btn-opciones" type="border" @click="verMaterial(tmpSeccion)">
-                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/material.png'" width="100" height="110px" alt="" srcset=""></p>
+                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/material.png'" width="100" height="110px" alt=""></p>
                                         <p><b>Material de apoyo</b> </p>
                                     </div>
                                     <div class="m-3 p-2 btn-opciones" type="border" @click="verEvaluaciones(tmpSeccion)">
-                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/evaluacion.png'" width="100" height="110px" alt="" srcset=""></p>
+                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/evaluacion.png'" width="100" height="110px" alt=""></p>
                                         <p><b>Evaluaciones</b> </p>
                                     </div>
                                     <div class="m-3 p-2 btn-opciones" type="border" @click="verJuegos(tmpSeccion)">
-                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/juegos.png'" width="100" height="110px" alt="" srcset=""></p>
+                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/juegos.png'" width="100" height="110px" alt=""></p>
                                         <p><b>Zona de diversión</b> </p>
                                     </div>
                                     <div class="m-3 p-2 btn-opciones" type="border" @click="$router.push('/estudiante/fichas')">
-                                        <p><img src="@/assets/images/libro/ficha.png" width="100" height="110px" alt="" srcset=""></p>
+                                        <p><img src="@/assets/images/libro/ficha.png" width="100" height="110px" alt=""></p>
                                         <p><b>Fichas</b> </p>
                                     </div>
                                     <div v-if="simulador > 0" class="m-3 p-2 btn-opciones" type="border" @click="$router.push('/simulador/estudiante')">
-                                        <p><img src="@/assets/images/glosario/simulacion.png" width="100" height="110px" alt="" srcset=""></p>
+                                        <p><img src="@/assets/images/glosario/simulacion.png" width="100" height="110px" alt=""></p>
                                         <p><b>Simulador</b> </p>
                                     </div>
                                     <div  v-if="ifHaveNecesidad" class="m-3 p-2 btn-opciones" @click="$router.push('/estudiante/necesidades-educativas')" type="border">
-                                      <p><img src="@/assets/images/home/docenteHome/neet.png" width="100" height="110px" alt="" srcset=""></p>
+                                      <p><img src="@/assets/images/home/docenteHome/neet.png" width="100" height="110px" alt=""></p>
                                       <p><b>Necesidades Educativas</b> </p>
                                   </div>
                                 </div>

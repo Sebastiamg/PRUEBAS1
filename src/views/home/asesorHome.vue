@@ -144,7 +144,8 @@
        <br/>
        <!--MODAL NOTIFICACION MENSAJES PEDIDOS-->
        <vs-popup classContent="popup-example" fullscreen title="Mensajes asesor - facturador" :active.sync="popupNotificaciones" @close="RecargarNotificaciones()">
-            <screenNotificacionVue :cambiarNotificacion="cambiarNotificacion"/>
+            <!-- se monta solo al abrir el chat; el contador lo lleva la instancia oculta de arriba -->
+            <screenNotificacionVue v-if="popupNotificaciones" :cambiarNotificacion="cambiarNotificacion"/>
         </vs-popup>
        <!--MODAL ASIGNACION ZONA-->
         <vs-popup class="crearZona"  fullscreen title="Asignación de Zonas" :active.sync="popupZonas" @close="handleClose" :class="{ 'hide-close': !showCloseButton }" @changeRecarge="changeRecarge" >
@@ -469,6 +470,12 @@ export default {
 </script>
 
 <style scoped>
+/* Alto que estas 5 tarjetas activas tenian con Vue CLI: lo heredaban de la regla global .alto de crearWebQ.vue,
+   que Vue CLI cargaba en todas las pantallas (chunk-common.css) y Vite solo al visitar esa pantalla */
+.vx-card.alto {
+    height: 360px;
+    display: inline-block;
+}
 .contenedor-perfil{
     width: 100%;
     border-radius: 20px 0px;

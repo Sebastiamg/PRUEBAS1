@@ -164,7 +164,8 @@ export default {
     mounted() {
         let me = this
         moment.locale('es')
-        if (this.datosEnviar) {
+        // datosEnviar vale {} por defecto: sin pedido seleccionado se pedia id_pedido=undefined
+        if (this.datosEnviar && this.datosEnviar.id_pedido) {
             this.pedido = this.datosEnviar
             this.mostrarMensajes(this.datosEnviar)
         } else {
@@ -413,7 +414,8 @@ export default {
         },
         updatechat(data) {
             let me = this
-            if (me.pedido) {
+            // pedido vale {} en la vista de lista: sin id_pedido se pedia id_pedido=undefined
+            if (me.pedido && me.pedido.id_pedido) {
                 me.mostrarMensajes(me.pedido)
             } else {
                 me.getNotificaciones()

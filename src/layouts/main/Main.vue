@@ -23,6 +23,11 @@
             @update:isSidebarActive="addNewDataSidebarr = $event"
             @closeSidebar="addNewDataSidebarr = false"
         />
+        <!-- Cambio obligatorio de contrasena: unica instancia, en cualquier ruta (Home.vue ya no lo gestiona) -->
+        <vs-popup class="holamundo" title="Actualización de contraseña" :active.sync="popupCambioClave"
+            button-close-hidden @close="revisarCambioClave">
+            <popupChangePasswordVue v-if="popupCambioClave" @changeRecarge="popupCambioClave = false" />
+        </vs-popup>
         <v-nav-menu :navMenuItems="navMenuItems" title="Prolipa" parent=".layout--main" />
         <div id="content-area" :class="[contentAreaClass, { 'show-overlay': bodyOverlay }]">
             <div id="content-overlay" />
@@ -138,8 +143,10 @@
         mapState
     } from "vuex";
     import InfoEstudiante from "./infoEstudiante.vue";
+    import popupChangePasswordVue from "@/views/home/components/todos/popupChangePassword.vue";
     Vue.use(Vidle);
     Vue.use(axios);
+    const CARGA_INICIAL_MAX_MS = 60000;
     export default {
         components: {
             BackToTop,
@@ -151,7 +158,8 @@
             DataViewSidebar,
             BloqueoSession,
             InfoEstudiante,
-            AIChat
+            AIChat,
+            popupChangePasswordVue
         },
         mixins: [FormatoNewmix],
         data() {
@@ -171,6 +179,7 @@
                 addNewDataSidebarr: false,
                 IfinfoEstudiante: false,
                 configuracionChat: {},
+                popupCambioClave: false,
                 // socket: io(process.env.socket),
                 
                 // ⏱️ CONFIGURACIÓN DE INACTIVIDAD (en segundos)
@@ -207,27 +216,36 @@
             } catch (e) {
                 // ignore
             }
-            await me.mixin_FormatoNewId();
-            if (!localStorage.usuario) {
-                if (this.$store.state.auth == true) {
-                    console.log(this.auth);
-                    this.$router.push("/home");
-                } else {
-                    this.$router.push("/");
+            // Bloqueo de pantalla hasta que terminen formato, menu y permisos (con exito o con error).
+            // Las peticiones salen en paralelo: ninguna depende del resultado de mixin_FormatoNewId.
+            me.iniciarCargaProtegida();
+            const esenciales = [me.mixin_FormatoNewId(false)];
+            try {
+                if (!localStorage.usuario) {
+                    if (this.$store.state.auth == true) {
+                        console.log(this.auth);
+                        this.$router.push("/home");
+                    } else {
+                        this.$router.push("/");
+                    }
                 }
-            }
-            this.getMenu();
-            this.getPeriodo();
-            this.getVerInstitucionActiva();
-            if(me.usuario.id_group !=4){
-              this.getConfiguracionChat()
-            }
-            if(me.usuario.id_group != 4 && me.usuario.id_group != 6 && me.usuario.id_group != 12 && me.usuario.id_group != 13){
-              me.getUserRoot()
-              this.configuracionFichero()
+                esenciales.push(this.getMenu());
+                this.getPeriodo();
+                this.getVerInstitucionActiva();
+                if(me.usuario.id_group !=4){
+                  this.getConfiguracionChat()
+                }
+                if(me.usuario.id_group != 4 && me.usuario.id_group != 6 && me.usuario.id_group != 12 && me.usuario.id_group != 13){
+                  esenciales.push(me.getUserRoot())
+                  this.configuracionFichero()
+                }
+            } finally {
+                // aunque algo falle aqui, la pantalla se libera cuando terminen las peticiones ya lanzadas
+                me.terminarCargaProtegida(esenciales);
             }
         },
         beforeDestroy() {
+            this.finCargaProtegida();
             // Clean up storage listener
             window.removeEventListener('storage', this.handleStorageChange);
             // Clean up activity listeners
@@ -236,6 +254,7 @@
         watch: {
             $route() {
                 this.routeTitle = this.$route.meta.pageTitle;
+                this.revisarCambioClave();
             },
             isThemeDark(val) {
                 const color = this.navbarColor === "#046AE7" && val ? "#10163a" : "#046AE7";
@@ -330,7 +349,7 @@
             getUserRoot() {
                 let me = this;
                 this.$store.dispatch('getUserInfo')
-                this.$http.get(this.$server_url + 'permisos/' + this.usuario.idusuario)
+                return this.$http.get(this.$server_url + 'permisos/' + this.usuario.idusuario)
                     .then((result) => {
                         //root
                         let preRoot = false
@@ -515,11 +534,10 @@
                 if (me.usuario.idusuario == null) {
                     return false;
                 }
-                me.$vs.loading();
-                this.$http
+                // el bloqueo de pantalla lo gestiona mounted (iniciarCargaProtegida)
+                return this.$http
                     .get(this.$server_url + "menu?idgrupo=" + me.usuario.id_group)
                     .then(function (response) {
-                        me.$vs.loading.close();
                         me.navMenuItems = response.data;
 
                         // if (me.usuario.id_group == 1 || me.usuario.jefe_departamento == '1') {
@@ -543,8 +561,46 @@
                         // console.log(me.navMenuItems);
                     })
                     .catch(function (error) {
-                        me.$vs.loading.close();
                     });
+            },
+            // Overlay de la carga inicial en un contenedor propio: $vs.loading.close() sin argumentos
+            // (el que usan otros componentes) solo cierra 'body > .con-vs-loading' y no lo alcanza.
+            iniciarCargaProtegida() {
+                const cont = document.createElement('div');
+                cont.className = 'main-carga-inicial';
+                document.body.appendChild(cont);
+                this._cargaInicial = cont;
+                // mismos valores que $vs.loading() sin parametros, para conservar el aspecto
+                this.$vs.loading({ container: cont, type: 'default', background: 'rgba(255,255,255,.6)', color: null, scale: 1 });
+                // tope de seguridad: una peticion sin respuesta no deja la pantalla bloqueada indefinidamente
+                this._cargaTope = setTimeout(() => {
+                    console.warn('Carga inicial: se libera la pantalla tras ' + CARGA_INICIAL_MAX_MS / 1000 + ' s sin respuesta');
+                    this.finCargaProtegida();
+                    this.revisarCambioClave();
+                }, CARGA_INICIAL_MAX_MS);
+            },
+            terminarCargaProtegida(promesas) {
+                // se libera cuando todas terminan, con exito o con error
+                Promise.all(promesas.map((p) => Promise.resolve(p).catch(() => {}))).then(() => {
+                    this.finCargaProtegida();
+                    this.revisarCambioClave();
+                });
+            },
+            // Obligatorio: si se cierra (clic en el fondo) vuelve a abrirse mientras change_password siga en 1.
+            // Lee localStorage porque popupChangePassword.vue lo actualiza al cambiar la clave.
+            revisarCambioClave() {
+                if (this._isDestroyed) return; // p. ej. peticiones que terminan despues de salir del layout
+                let u = null;
+                try { u = JSON.parse(localStorage.getItem('usuario')); } catch (e) { u = null; }
+                this.popupCambioClave = !!(u && u.id_group != 4 && u.change_password == 1);
+            },
+            finCargaProtegida() {
+                clearTimeout(this._cargaTope);
+                const cont = this._cargaInicial;
+                if (!cont) return;
+                this._cargaInicial = null;
+                this.$vs.loading.close(cont);
+                setTimeout(() => cont.remove(), 400);
             },
             changeRouteTitle(title) {
                 this.routeTitle = title;
