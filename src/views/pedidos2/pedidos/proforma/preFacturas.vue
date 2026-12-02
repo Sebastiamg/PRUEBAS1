@@ -33,15 +33,15 @@
             </vs-row>
 
             <!-- Tabla de resultados -->
-            <vs-table v-if="Ventas && Ventas.length > 0" max-items="10" pagination search :data="Ventas" stripe>
+            <vs-table v-if="Ventas && Ventas.length > 0" class="pf-tabla" max-items="10" pagination search :data="Ventas">
                 <template v-slot:header>
                     <vs-chip color="primary">Cantidad: <b>{{ Ventas.length }}</b></vs-chip>
                 </template>
 
                 <template v-slot:thead>
-                    <vs-th width="220"># Documento</vs-th>
+                    <vs-th width="240"># Documento</vs-th>
                     <vs-th>Información</vs-th>
-                    <vs-th width="160">Detalles</vs-th>
+                    <vs-th width="200">Detalles</vs-th>
                     <vs-th width="200">Estado</vs-th>
                     <vs-th width="210">Acciones</vs-th>
                 </template>
@@ -51,43 +51,46 @@
 
                         <!-- Columna: Documento -->
                         <vs-td :data="tr.ven_codigo">
-                            <div class="font-mono font-bold text-primary text-sm">{{ tr.ven_codigo }}</div>
-                            <div v-if="tr.idtipodoc == 16 || tr.idtipodoc == 17" class="mt-1">
-                                <span class="estado-badge" style="background:#EA5455;">
+                            <div class="pf-codigo">{{ tr.ven_codigo }}</div>
+                            <div class="pf-badges">
+                                <span v-if="tr.idtipodoc == 16 || tr.idtipodoc == 17" class="pf-pill" style="background:#EA5455;">
                                     {{ tr.idtipodoc == 16 ? 'Nota Crédito' : 'Nota Crédito Interna' }}
                                 </span>
-                            </div>
-                            <div class="mt-1">
-                                <span class="estado-badge" style="background:#046AE7;">
-                                    {{ tr.ven_tipo_inst === 'V' || !tr.ven_tipo_inst ? 'Venta Directa' : 'Venta Por Lista' }}
+                                <span v-if="[2, 3, 4].includes(Number(tr.idtipodoc))" class="pf-pill" style="background:#7367F0;">
+                                    {{ Number(tr.idtipodoc) === 2 ? 'ACTA (A)' : (Number(tr.idtipodoc) === 3 ? 'NOTA DE VENTA (BC)' : 'NOTA DE VENTA (AI)') }}
                                 </span>
+                                <span class="pf-pill" style="background:#046AE7;">
+                                    {{ tr.ven_tipo_inst === 'V'|| !tr.ven_tipo_inst ? 'Venta Directa' : 'Venta Por Lista' }}
+                                </span>
+                                <span v-if="esVentaContifico(tr)" class="pf-pill pf-pill-contifico">Contifico</span>
+                                <span v-else class="pf-pill pf-pill-perseo">Perseo</span>
                             </div>
-                            <div class="mt-2 text-xs text-gray-600">
-                                <div><b>Facturador:</b> {{ tr.responsable }}</div>
-                                <div v-if="tr.ven_tipo_inst === 'V' || !tr.ven_tipo_inst"><b>Asesor:</b> {{ tr.asesor }}</div>
-                                <div v-if="tr.ven_idproforma"><b>Pre-Proforma:</b> {{ tr.ven_idproforma }}</div>
-                                <div><b>Empresa:</b> {{ tr.nombre }}</div>
+                            <div class="pf-meta">
+                                <div class="pf-kv"><i class="fas fa-user-tie"></i><span class="pf-k">Facturador</span><span class="pf-v">{{ tr.responsable }}</span></div>
+                                <div v-if="tr.ven_tipo_inst === 'V' || !tr.ven_tipo_inst" class="pf-kv"><i class="fas fa-user-check"></i><span class="pf-k">Asesor</span><span class="pf-v">{{ tr.asesor }}</span></div>
+                                <div v-if="tr.ven_idproforma" class="pf-kv"><i class="fas fa-file-alt"></i><span class="pf-k">Pre-Proforma</span><span class="pf-v">{{ tr.ven_idproforma }}</span></div>
+                                <div class="pf-kv"><i class="fas fa-building"></i><span class="pf-k">Empresa</span><span class="pf-v">{{ tr.nombre }}</span></div>
                             </div>
                         </vs-td>
 
                         <!-- Columna: Información -->
                         <vs-td>
-                            <div class="text-xs">
-                                <div class="mb-1"><b>Cliente:</b> {{ tr.cliente || 'No disponible' }}</div>
-                                <div class="mb-1"><b>CI/RUC:</b> {{ tr.cedula }}</div>
-                                <div class="mb-1"><b>Despacho:</b> {{ tr.nombreInstitucion }}</div>
-                                <div class="mb-1"><b>Período:</b> {{ tr.periodoescolar }}</div>
-                                <div class="mb-1"><b>Fecha:</b> {{ tr.ven_fecha }}</div>
+                            <div class="pf-meta">
+                                <div class="pf-kv"><i class="fas fa-user"></i><span class="pf-k">Cliente</span><span class="pf-v pf-v-fuerte">{{ tr.cliente || 'No disponible' }}</span></div>
+                                <div class="pf-kv"><i class="fas fa-id-card"></i><span class="pf-k">CI/RUC</span><span class="pf-v pf-ruc">{{ tr.cedula }}</span></div>
+                                <div class="pf-kv"><i class="fas fa-map-marker-alt"></i><span class="pf-k">Despacho</span><span class="pf-v">{{ tr.nombreInstitucion }}</span></div>
+                                <div class="pf-kv"><i class="fas fa-calendar-alt"></i><span class="pf-k">Período</span><span class="pf-v">{{ tr.periodoescolar }}</span></div>
+                                <div class="pf-kv"><i class="fas fa-clock"></i><span class="pf-k">Fecha</span><span class="pf-v">{{ tr.ven_fecha }}</span></div>
                             </div>
                             <!-- Intercambio -->
-                            <div v-if="tr.doc_intercambio" class="mt-2 p-2 bg-red-50 rounded text-xs border-l-2 border-red-400">
+                            <div v-if="tr.doc_intercambio" class="pf-nota pf-nota-rojo">
                                 <b class="text-danger">{{ tr.idtipodoc == 1 ? 'Prefactura movida' : 'Nota movida' }}:</b>
                                 <p>{{ tr.doc_intercambio }}</p>
                                 <p><b>Responsable:</b> {{ tr.user_intercambio }}</p>
                                 <p><b>Fecha:</b> {{ tr.fecha_intercambio }}</p>
                                 <p v-if="tr.observacion_intercambio"><b>Obs.:</b> {{ tr.observacion_intercambio }}</p>
                             </div>
-                            <div v-if="tr.observacionRegresarAPendiente" class="mt-2 p-2 bg-yellow-50 rounded text-xs border-l-2 border-yellow-400">
+                            <div v-if="tr.observacionRegresarAPendiente" class="pf-nota pf-nota-amarillo">
                                 <p class="font-bold text-danger">Observación de despacho:</p>
                                 <p>{{ tr.observacionRegresarAPendiente }}</p>
                             </div>
@@ -95,115 +98,134 @@
 
                         <!-- Columna: Detalles -->
                         <vs-td>
-                            <div class="text-xs">
-                                <div class="mb-2">
-                                    <span class="estado-badge" style="background:#6b7280;">
-                                        {{ tr.cantidad_despacho }} libros
-                                    </span>
+                            <div class="pf-badges">
+                                <span class="pf-pill" style="background:#6b7280;"><i class="fas fa-book"></i> {{ tr.cantidad_despacho }} libros</span>
+                                <span v-if="tr.impresion === 0" class="pf-pill" style="background: Teal;"><i class="fas fa-print"></i> No Impresa</span>
+                                <span v-else-if="tr.impresion === 1" class="pf-pill" style="background: DodgerBlue;"><i class="fas fa-print"></i> Impresa</span>
+                            </div>
+                            <div v-if="tr.idPuntoventa" class="pf-grupo"><b>Grupo:</b> {{ tr.idPuntoventa }}</div>
+
+                            <!-- Datos Contifico -->
+                            <div v-if="esVentaContifico(tr)" class="pf-caja pf-caja-contifico">
+                                <div class="pf-caja-titulo">Datos Contifico</div>
+                                <div class="pf-caja-fila">
+                                    <span class="pf-k">Estado</span>
+                                    <span v-if="contificoEnviada(tr) && tr.egreso_revertido_por" class="pf-pill" style="background:#6b7280;">Enviado y revertido</span>
+                                    <span v-else-if="contificoEnviada(tr) && tr.est_ven_codigo !== 3" class="pf-pill" style="background:#28C76F;">Enviado</span>
+                                    <span v-else-if="contificoEnviada(tr) && tr.est_ven_codigo === 3" class="pf-pill" style="background:#EA5455;">Envió y no válido</span>
+                                    <span v-else class="pf-pill" style="background:#FF9F43;">Pendiente de envío</span>
                                 </div>
-                                <div class="mb-2">
-                                    <span v-if="tr.impresion === 0" class="estado-badge" style="background: Teal;">No Impresa</span>
-                                    <span v-else-if="tr.impresion === 1" class="estado-badge" style="background: DodgerBlue;">Impresa</span>
+                                <div v-if="tr.contifico_documento" class="pf-caja-fila">
+                                    <span class="pf-k">Documento</span>
+                                    <span class="pf-mono">{{ tr.contifico_documento }}</span>
                                 </div>
-                                <div v-if="tr.idPuntoventa" class="text-xs text-gray-500">
-                                    <b>Grupo:</b> {{ tr.idPuntoventa }}
+                                <div v-if="tr.contifico_tipo" class="pf-caja-fila">
+                                    <span class="pf-k">Enviado como</span>
+                                    <span class="pf-v">{{ tr.contifico_tipo === 'EGR' ? (tr.egreso_revertido_por ? 'Egreso (revertido)' : 'Egreso') : 'Proforma / Pre-factura' }}</span>
                                 </div>
-                                <!-- Pedido Perseo -->
-                                <div v-if="tr.pedido_codigo" class="mt-2 p-1 bg-gray-100 rounded text-xs">
-                                    <span class="text-gray-500 font-bold">Datos Perseo:</span><br>
-                                    <span class="text-gray-500 font-bold">Estado:</span>
-                                    <span v-if="tr.estadoPerseo === 1 && tr.est_ven_codigo !== 3" class="estado-badge ml-1" style="background:#28C76F;">Enviado</span>
-                                    <span v-if="tr.estadoPerseo === 1 && tr.est_ven_codigo === 3" class="estado-badge ml-1" style="background:#EA5455;">Envio y no válido</span> <br/>
-                                    <span v-if="tr.pedido_codigo" class="text-gray-500 font-bold">Pedido:</span><br>
-                                    <span v-if="tr.pedido_codigo" class="font-mono ml-1">{{ tr.pedido_codigo }}</span><br>
-                                    <span v-if="tr.factura_perseo" class="text-gray-500 font-bold">Factura:</span><br>
-                                    <span v-if="tr.factura_perseo" class="font-mono ml-1">{{ tr.factura_perseo }}</span><br>
-                                    <span v-if="tr.factura_perseo" class="text-gray-500 font-bold">Nota de credito:</span><br>
-                                    <span v-if="tr.factura_perseo" class="font-mono ml-1">{{ tr.nota_credito }}</span>
+                                <div v-if="tr.egreso_revertido_por" class="pf-caja-fila">
+                                    <span class="pf-k">Reversa</span>
+                                    <span class="pf-mono">{{ tr.egreso_revertido_por }}</span>
                                 </div>
+                                <div v-if="tr.fecha_envio_contifico" class="pf-caja-fila">
+                                    <span class="pf-k">Enviado</span>
+                                    <span class="pf-v">{{ tr.fecha_envio_contifico }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Pedido Perseo -->
+                            <div v-if="tr.pedido_codigo" class="pf-caja">
+                                <div class="pf-caja-titulo">Datos Perseo</div>
+                                <div class="pf-caja-fila">
+                                    <span class="pf-k">Estado</span>
+                                    <span v-if="tr.estadoPerseo === 1 && tr.est_ven_codigo !== 3" class="pf-pill" style="background:#28C76F;">Enviado</span>
+                                    <span v-if="tr.estadoPerseo === 1 && tr.est_ven_codigo === 3" class="pf-pill" style="background:#EA5455;">Envio y no válido</span>
+                                </div>
+                                <div v-if="tr.pedido_codigo" class="pf-caja-fila"><span class="pf-k">Pedido</span><span class="pf-mono">{{ tr.pedido_codigo }}</span></div>
+                                <div v-if="tr.factura_perseo" class="pf-caja-fila"><span class="pf-k">Factura</span><span class="pf-mono">{{ tr.factura_perseo }}</span></div>
+                                <div v-if="tr.factura_perseo" class="pf-caja-fila"><span class="pf-k">Nota de crédito</span><span class="pf-mono">{{ tr.nota_credito }}</span></div>
                             </div>
                         </vs-td>
 
                         <!-- Columna: Estado -->
                         <vs-td>
-                            <div class="text-xs">
-                                <div v-if="tr.est_ven_codigo === 1" class="estado-badge mb-1" style="background:#23BF23;">Despachado</div>
-                                <div v-if="tr.est_ven_codigo === 2" class="estado-badge mb-1" style="background:DarkOrange;">Pendiente de despacho</div>
-                                <div v-if="tr.est_ven_codigo === 3" class="estado-badge mb-1" style="background:#ff0000;">Anulado</div>
-                                <div v-if="tr.est_ven_codigo === 4" class="estado-badge mb-1" style="background:#00BFBF;">En Proceso de Despach</div>
+                            <div v-if="tr.est_ven_codigo === 1" class="pf-estado" style="--c:#23BF23;"><i class="fas fa-check-circle"></i> Despachado</div>
+                            <div v-if="tr.est_ven_codigo === 2" class="pf-estado" style="--c:#FF8C00;"><i class="fas fa-hourglass-half"></i> Pendiente de despacho</div>
+                            <div v-if="tr.est_ven_codigo === 3" class="pf-estado" style="--c:#ff0000;"><i class="fas fa-ban"></i> Anulado</div>
+                            <div v-if="tr.est_ven_codigo === 4" class="pf-estado" style="--c:#00BFBF;"><i class="fas fa-truck-loading"></i> En Proceso de Despach</div>
 
-                                <!-- Info anulación -->
-                                <div v-if="tr.est_ven_codigo === 3 && tr.usuario_anulado" class="mt-2 p-1 bg-red-50 rounded border-l-2 border-red-400">
-                                    <div><b>Anulado por:</b> {{ tr.usuario_anulado }}</div>
-                                    <div v-if="tr.fecha_anulacion"><b>Fecha:</b> {{ tr.fecha_anulacion }}</div>
-                                    <vs-button
-                                        v-if="tr.observacionAnulacion"
-                                        color="danger"
-                                        size="small"
-                                        type="border"
-                                        class="mt-1"
-                                        @click="mostrarMotivoAnulacion(tr.observacionAnulacion)"
-                                    >Ver motivo</vs-button>
-                                </div>
+                            <!-- Info anulación -->
+                            <div v-if="tr.est_ven_codigo === 3 && tr.usuario_anulado" class="pf-nota pf-nota-rojo">
+                                <div><b>Anulado por:</b> {{ tr.usuario_anulado }}</div>
+                                <div v-if="tr.fecha_anulacion"><b>Fecha:</b> {{ tr.fecha_anulacion }}</div>
+                                <vs-button
+                                    v-if="tr.observacionAnulacion"
+                                    color="danger"
+                                    size="small"
+                                    type="border"
+                                    class="mt-1"
+                                    @click="mostrarMotivoAnulacion(tr.observacionAnulacion)"
+                                >Ver motivo</vs-button>
                             </div>
                         </vs-td>
 
                         <!-- Columna: Acciones -->
                         <vs-td :data="tr.ven_codigo">
-                            <div class="acciones-col">
+                            <div class="pf-acciones">
                                 <!-- Ver PDF -->
-                                <vs-button
-                                    color="primary"
-                                    size="small"
-                                    type="border"
-                                    @click="verPDF(tr)"
-                                >
-                                    <i class="far fa-file-pdf mr-1"></i> Ver PDF
-                                </vs-button>
+                                <button type="button" class="pf-btn pf-btn-pdf" @click="verPDF(tr)">
+                                    <i class="far fa-file-pdf"></i> Ver PDF
+                                </button>
 
                                 <!-- Despachar (solo root, solo estado 2) -->
-                                <vs-button
+                                <button
                                     v-if="userRoot && tr.est_ven_codigo === 2"
-                                    color="#1eaed1"
-                                    size="small"
-                                    type="border"
+                                    type="button"
+                                    class="pf-btn pf-btn-despachar"
                                     @click="ObjectedSelected = tr; popupDespachar = true;"
                                 >
-                                    <i class="fas fa-truck mr-1"></i> Despachar
-                                </vs-button>
+                                    <i class="fas fa-truck"></i> Despachar
+                                </button>
 
                                 <!-- Regresar a Pendiente (solo root) -->
-                                <vs-button
+                                <button
                                     v-if="userRoot && (tr.est_ven_codigo === 1 || tr.est_ven_codigo === 10 || tr.est_ven_codigo === 11 || tr.est_ven_codigo === 12)"
-                                    color="warning"
-                                    size="small"
-                                    type="border"
+                                    type="button"
+                                    class="pf-btn pf-btn-regresar"
                                     @click="ObjectedSelected = tr; popupRegresarAPendiente = true;"
                                 >
-                                    <i class="fas fa-undo mr-1"></i> Regresar
-                                </vs-button>
+                                    <i class="fas fa-undo"></i> Regresar
+                                </button>
 
                                 <!-- Anular -->
-                                <vs-button
+                                <button
                                     v-if="puedeAnularVenta(tr)"
-                                    color="danger"
-                                    size="small"
-                                    type="border"
+                                    type="button"
+                                    class="pf-btn pf-btn-anular"
                                     @click="prepararAnular(tr)"
                                 >
-                                    <i class="fas fa-ban mr-1"></i> Anular
-                                </vs-button>
+                                    <i class="fas fa-ban"></i> Anular
+                                </button>
 
-                                <!-- Enviar a Perseo -->
-                                <vs-button
-                                    v-if="(tr.est_ven_codigo === 2 && tr.estadoPerseo !== 1 && (tr.idtipodoc == 1 || tr.idtipodoc == 2)) || userRoot"
-                                    color="warning"
-                                    size="small"
-                                    type="filled"
+                                <!-- Enviar a Perseo (no aplica a ventas generadas con Contifico) -->
+                                <button
+                                    v-if="((tr.est_ven_codigo === 2 && tr.estadoPerseo !== 1 && (tr.idtipodoc == 1 || tr.idtipodoc == 2)) || userRoot) && !esVentaContifico(tr)"
+                                    type="button"
+                                    class="pf-btn pf-btn-perseo"
                                     @click="enviarAPerseo(tr)"
                                 >
-                                    <i class="fas fa-share mr-1"></i> Enviar a Perseo
-                                </vs-button>
+                                    <i class="fas fa-share"></i> Enviar a Perseo
+                                </button>
+
+                                <!-- Enviar a Contifico (ventas guardadas sin enviar) -->
+                                <button
+                                    v-if="contificoPendiente(tr) && tr.est_ven_codigo !== 3 && [1, 2, 3, 4].includes(Number(tr.idtipodoc))"
+                                    type="button"
+                                    class="pf-btn pf-btn-contifico"
+                                    @click="enviarAContifico(tr)"
+                                >
+                                    <i class="fas fa-paper-plane"></i> Enviar a Contifico
+                                </button>
                             </div>
                         </vs-td>
                     </vs-tr>
@@ -307,6 +329,13 @@
                     </div>
                 </div>
             </vs-popup>
+
+            <!-- Enviar acta / nota de venta a Contifico: como Egreso o como Proforma/Pre-factura -->
+            <EnviarContificoTipoModal
+                :visible.sync="popupContificoTipo"
+                :venta="ventaContificoTipo"
+                @enviado="getVentaDespachadasxParametro"
+            />
         </vx-card>
     </div>
 </div>
@@ -316,11 +345,13 @@
 import { mapState } from 'vuex';
 const ReporteVentasPDF = () => import('@/views/pedidos/facturacion/imprimir/ReporteVentasPDF.vue');
 const RegresarAPendiente = () => import('@/views/bodega/codigos/components/Regresar_A_Pendiente.vue');
+const EnviarContificoTipoModal = () => import('@/views/pedidos/facturacion/components/EnviarContificoTipoModal.vue');
 
 export default {
     components: {
         ReporteVentasPDF,
         RegresarAPendiente,
+        EnviarContificoTipoModal,
     },
     props: {
         periodoSelect: {
@@ -363,6 +394,10 @@ export default {
             // Motivo anulación
             popupMotivoAnulacion: false,
             motivoAnulacionSeleccionado: '',
+
+            // Enviar acta / nota de venta a Contifico (Egreso o Proforma/Pre-factura)
+            popupContificoTipo: false,
+            ventaContificoTipo: null,
         };
     },
     mounted() {
@@ -545,6 +580,59 @@ export default {
             });
         },
 
+        // ─── Contifico ────────────────────────────────────────────
+        // estadoContifico: null = venta de Perseo | 0 = guardada, pendiente de enviar | 1 = enviada
+        esVentaContifico(tr) {
+            return tr.estadoContifico !== null && tr.estadoContifico !== undefined;
+        },
+        contificoPendiente(tr) {
+            return this.esVentaContifico(tr) && Number(tr.estadoContifico) === 0;
+        },
+        contificoEnviada(tr) {
+            return this.esVentaContifico(tr) && Number(tr.estadoContifico) === 1;
+        },
+
+        enviarAContifico(tr) {
+            let me = this;
+            // Actas y notas de venta: se elige como enviar (Egreso o Proforma/Pre-factura)
+            if (Number(tr.idtipodoc) !== 1) {
+                me.ventaContificoTipo = tr;
+                me.popupContificoTipo = true;
+                return;
+            }
+            me.$vs.dialog({
+                type: 'confirm',
+                color: 'success',
+                title: 'Enviar a Contifico',
+                text: '¿Está seguro de enviar la venta ' + tr.ven_codigo + ' a Contifico? Se creará el documento en Contifico y no se puede deshacer desde aquí.',
+                accept: function () {
+                    me.ejecutarEnvioContifico(tr);
+                }
+            });
+        },
+
+        ejecutarEnvioContifico(tr) {
+            let me = this;
+            console.log(tr);
+            me.$vs.loading({ text: 'Enviando a Contifico...' });
+            me.$http.post(me.$server_url + 'api/contifico/empresas/' + tr.id_empresa + '/ventas/' + encodeURIComponent(tr.ven_codigo) + '/enviar')
+                .then(res => {
+                    me.$vs.loading.close();
+                    if (res.data.status === 200) {
+                        me.$vs.notify({ title: 'Éxito', text: res.data.message || 'Venta enviada a Contifico exitosamente', color: 'success', iconPack: 'feather', icon: 'icon-check', time: 6000 });
+                        me.getVentaDespachadasxParametro();
+                    } else {
+                        me.$vs.notify({ title: 'Error', text: res.data.message || 'No se pudo enviar a Contifico', color: 'danger', iconPack: 'feather', icon: 'icon-alert-circle', time: 8000 });
+                    }
+                })
+                .catch(err => {
+                    me.$vs.loading.close();
+                    const data = err.response && err.response.data;
+                    const msg = (data && data.message) ? data.message : 'Error al enviar a Contifico';
+                    me.$vs.notify({ title: 'Error', text: msg, color: 'danger', iconPack: 'feather', icon: 'icon-alert-circle', time: 10000 });
+                });
+        },
+
         ejecutarEnvioPerseo(tr) {
             let me = this;
             me.$vs.loading({ text: 'Enviando a Perseo...' });
@@ -572,20 +660,182 @@ export default {
 </script>
 
 <style scoped>
-.acciones-col {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 180px;
+/* ============================================================
+   Pre-facturas: filas tipo tarjeta
+   ============================================================ */
+.pf-tabla >>> .vs-table--tbody-table {
+    border-collapse: separate;
+    border-spacing: 0 12px;
+}
+.pf-tabla >>> .vs-table--thead th,
+.pf-tabla >>> .vs-table--thead .vs-table--thead-th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #8a91a5;
+}
+.pf-tabla >>> .vs-table--tbody-table tbody tr {
+    box-shadow: none;
+    background: transparent;
+}
+.pf-tabla >>> .vs-table--tbody-table tbody tr td {
+    background: #ffffff;
+    border-top: 1px solid #e8eaf1;
+    border-bottom: 1px solid #e8eaf1;
+    padding: 14px 12px;
+    vertical-align: top;
+}
+.pf-tabla >>> .vs-table--tbody-table tbody tr td:first-child {
+    border-left: 4px solid #7367f0;
+    border-radius: 12px 0 0 12px;
+    border-top-left-radius: 12px;
+    border-bottom-left-radius: 12px;
+    border-top: 1px solid #e8eaf1;
+}
+.pf-tabla >>> .vs-table--tbody-table tbody tr td:last-child {
+    border-right: 1px solid #e8eaf1;
+    border-radius: 0 12px 12px 0;
+}
+.pf-tabla >>> .vs-table--tbody-table tbody tr:hover td {
+    background: #fafaff;
 }
 
-.estado-badge {
-    display: inline-block;
-    padding: 3px 8px;
-    border-radius: 4px;
-    color: white;
-    font-size: 10px;
-    font-weight: bold;
-    text-align: center;
+/* Documento */
+.pf-codigo {
+    font-family: Consolas, Menlo, monospace;
+    font-size: 14px;
+    font-weight: 800;
+    color: #5b3cc4;
+    word-break: break-all;
 }
+.pf-badges { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.pf-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+.pf-pill-contifico { background: linear-gradient(135deg, #00cfe8, #0b8fb3); }
+.pf-pill-perseo { background: linear-gradient(135deg, #e07bff, #da3cf9); }
+
+/* Lista clave / valor */
+.pf-meta { display: flex; flex-direction: column; gap: 5px; }
+.pf-kv {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 12px;
+    line-height: 1.35;
+}
+.pf-kv i { width: 14px; text-align: center; color: #a3a9bd; font-size: 11px; }
+.pf-k {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #8a91a5;
+    white-space: nowrap;
+}
+.pf-v { color: #2c3e50; font-weight: 500; }
+.pf-v-fuerte { font-weight: 700; }
+.pf-ruc {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #eeeafd;
+    color: #5b3cc4;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.pf-grupo { margin-top: 6px; font-size: 11px; color: #8a91a5; }
+.pf-mono { font-family: Consolas, Menlo, monospace; font-size: 12px; font-weight: 700; color: #2c3e50; }
+
+/* Notas (intercambio, observación, anulación) */
+.pf-nota {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+.pf-nota p { margin: 0; }
+.pf-nota-rojo { background: #fff5f5; border-left: 3px solid #ea5455; }
+.pf-nota-amarillo { background: #fffbea; border-left: 3px solid #ff9f43; }
+
+/* Cajas de datos Perseo / Contifico */
+.pf-caja {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #f6f7fb;
+    border: 1px solid #e8eaf1;
+}
+.pf-caja-contifico { background: #effbfd; border-color: #bfeaf2; }
+.pf-caja-titulo {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #5a6178;
+    margin-bottom: 4px;
+}
+.pf-caja-fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+    font-size: 12px;
+}
+
+/* Estado */
+.pf-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--c);
+    background: #fff;
+    border: 1px solid var(--c);
+    margin-bottom: 4px;
+}
+
+/* Acciones */
+.pf-acciones {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 170px;
+}
+.pf-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .1s, box-shadow .15s, background .15s;
+}
+.pf-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(34, 41, 47, .14); }
+.pf-btn:active { transform: translateY(0); }
+.pf-btn-pdf       { background: #eeeafd; color: #5b3cc4; border-color: #d9d3fb; }
+.pf-btn-despachar { background: #e0f6fb; color: #0a8aa8; border-color: #b8e8f2; }
+.pf-btn-regresar  { background: #fff4e5; color: #d97706; border-color: #fadcb0; }
+.pf-btn-anular    { background: #fff; color: #d12e2e; border-color: #f3c0c0; }
+.pf-btn-anular:hover { background: #fde8e8; }
+.pf-btn-perseo    { background: linear-gradient(135deg, #ffb35c, #ff9f43); color: #fff; }
+.pf-btn-contifico { background: linear-gradient(135deg, #3ad18a, #1f9d57); color: #fff; }
 </style>

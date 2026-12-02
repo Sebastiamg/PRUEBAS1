@@ -17,7 +17,7 @@
         </div>
 
         <!-- Tabla de ventas -->
-        <vs-table v-else-if="ventas.length > 0" search :data="ventas" :max-items="10" pagination stripe>
+        <vs-table v-else-if="ventas.length > 0" class="lv-tabla" search :data="ventas" :max-items="10" pagination>
             <template slot="header">
                 <span class="chip chip-primary">{{ ventas.length }} documentos encontrados</span>
             </template>
@@ -26,215 +26,180 @@
                 <vs-th sort-key="ven_codigo" width="250">Código</vs-th>
                 <vs-th>Información</vs-th>
                 <vs-th>Detalles</vs-th>
-                <vs-th width="150">Acciones</vs-th>
+                <vs-th width="200">Acciones</vs-th>
             </template>
 
             <template slot-scope="{data}">
                 <vs-tr :data="venta" :key="index" v-for="(venta, index) in data">
-                    <vs-td justify="center" align="center">
-                        <div class="font-mono font-bold text-primary">
-                            {{ venta.ven_codigo }}
+                    <!-- Código -->
+                    <vs-td>
+                        <div class="lv-codigo">{{ venta.ven_codigo }}</div>
+                        <div v-if="venta.empresa_logo" class="lv-logo">
+                            <img :src="venta.empresa_logo" />
                         </div>
-                        <div v-if="venta.empresa_logo" class="mt-2">
-                            <img :src="venta.empresa_logo" class="w-24 h-8 object-contain" />
-                        </div><br>
-                        <div v-if="venta.ven_p_libros_obsequios">
-                            <span class="chip chip-warning">
-                                Libros Obsequio
-                            </span>
-                        </div>
-                        <div class="mt-2">
-                            <span :class="['chip', 'chip-' + getTipoDocumentoColor(venta.idtipodoc)]">
-                                {{ venta.tdo_nombre || 'Documento' }}
-                            </span>
+                        <div class="lv-badges">
+                            <span v-if="venta.ven_p_libros_obsequios" class="lv-pill" style="background:#FF9F43;"><i class="fas fa-gift"></i> Libros Obsequio</span>
+                            <span class="lv-pill" :style="{ background: colorTipoDocHex(venta.idtipodoc) }">{{ venta.tdo_nombre || 'Documento' }}</span>
+                            <span v-if="esVentaContifico(venta)" class="lv-pill lv-pill-contifico">Contifico</span>
+                            <span v-else class="lv-pill lv-pill-perseo">Perseo</span>
                         </div>
                     </vs-td>
 
+                    <!-- Información -->
                     <vs-td>
-                        <div style="max-width: 350px;">
-                            <!-- Empresa -->
-                            <div class="flex items-center mb-2">
-                                <span class="font-semibold text-sm">{{ venta.empresa_nombre }}</span>
-                            </div>
-                            
-                            <!-- Cliente -->
-                            <div class="mb-2">
-                                <p class="text-xs text-gray-500 font-semibold">Cliente:</p>
-                                <p class="font-semibold text-sm">{{ venta.cliente_nombre || 'Sin cliente' }}</p>
-                                <p class="text-xs text-gray-500">
-                                    <span v-if="venta.cliente_ruc" class="font-mono">RUC: {{ venta.cliente_ruc }}</span>
-                                    <span v-else>Sin RUC</span>
-                                </p>
-                                <p v-if="venta.cliente_email" class="text-xs text-blue-500">{{ venta.cliente_email }}</p>
-                            </div>
-                            
-                            <!-- Institución -->
-                            <div>
-                                <p class="text-xs text-gray-500 font-semibold">Institución:</p>
-                                <p class="font-semibold text-sm">{{ venta.institucion_nombre || 'Sin institución' }}</p>
-                                <p class="text-xs text-gray-500">
-                                    <span v-if="venta.institucion_ruc" class="font-mono">RUC: {{ venta.institucion_ruc }}</span>
-                                    <span v-else>Sin RUC</span>
-                                </p>
-                                <p v-if="venta.institucion_direccion" class="text-xs text-blue-500">{{ venta.institucion_direccion }}</p>
+                        <div class="lv-meta">
+                            <div class="lv-kv"><i class="fas fa-building"></i><span class="lv-k">Empresa</span><span class="lv-v lv-v-fuerte">{{ venta.empresa_nombre }}</span></div>
+
+                            <div class="lv-bloque">
+                                <div class="lv-kv"><i class="fas fa-user"></i><span class="lv-k">Cliente</span><span class="lv-v lv-v-fuerte">{{ venta.cliente_nombre || 'Sin cliente' }}</span></div>
+                                <div class="lv-sub">
+                                    <span v-if="venta.cliente_ruc" class="lv-ruc">RUC/CI {{ venta.cliente_ruc }}</span>
+                                    <span v-else class="lv-vacio">Sin RUC</span>
+                                    <span v-if="venta.cliente_email" class="lv-email">{{ venta.cliente_email }}</span>
+                                </div>
                             </div>
 
-                            <!-- Proforma Origen -->
-                            <div v-if="venta.prof_id" class="mt-2">
-                                <p class="text-xs text-gray-500 font-semibold">Proforma:</p>
-                                <p class="text-xs font-mono text-purple-600">{{ venta.prof_id }}</p>
+                            <div class="lv-bloque">
+                                <div class="lv-kv"><i class="fas fa-school"></i><span class="lv-k">Institución</span><span class="lv-v lv-v-fuerte">{{ venta.institucion_nombre || 'Sin institución' }}</span></div>
+                                <div class="lv-sub">
+                                    <span v-if="venta.institucion_ruc" class="lv-ruc">RUC {{ venta.institucion_ruc }}</span>
+                                    <span v-else class="lv-vacio">Sin RUC</span>
+                                    <span v-if="venta.institucion_direccion" class="lv-email">{{ venta.institucion_direccion }}</span>
+                                </div>
                             </div>
+
+                            <div v-if="venta.prof_id" class="lv-kv"><i class="fas fa-file-alt"></i><span class="lv-k">Proforma</span><span class="lv-v lv-mono-morado">{{ venta.prof_id }}</span></div>
                         </div>
                     </vs-td>
 
+                    <!-- Detalles -->
                     <vs-td>
-                        <div style="max-width: 280px;">
-                            <!-- Items y Cantidades -->
-                            <div class="mb-2 flex gap-2 items-center">
-                                <div class="item-badge">
-                                    <i class="fas fa-box"></i>
-                                    <span>{{ venta.total_items }} ítems</span>
+                        <div class="lv-detalles">
+                            <div class="lv-badges">
+                                <span class="lv-pill" style="background:#6b7280;"><i class="fas fa-box"></i> {{ venta.total_items }} ítems</span>
+                                <span class="lv-pill" style="background:#6b7280;"><i class="fas fa-book"></i> {{ venta.total_cantidad }} libros</span>
+                            </div>
+
+                            <!-- Totales -->
+                            <div class="lv-totales">
+                                <div class="lv-totales-fila">
+                                    <span>Subtotal</span>
+                                    <b>${{ parseFloat(venta.ven_subtotal || 0).toFixed(2) }}</b>
                                 </div>
-                                <div class="item-badge">
-                                    <i class="fas fa-books"></i>
-                                    <span>{{ venta.total_cantidad }} libros</span>
+                                <div v-if="venta.ven_desc_por && parseFloat(venta.ven_desc_por) > 0" class="lv-totales-fila">
+                                    <span>Descuento</span>
+                                    <b class="lv-desc">{{ parseFloat(venta.ven_desc_por || 0).toFixed(0) }}%</b>
+                                </div>
+                                <div class="lv-totales-total">
+                                    <span>TOTAL</span>
+                                    <b>${{ parseFloat(venta.ven_valor || 0).toFixed(2) }}</b>
                                 </div>
                             </div>
-                            
-                            <!-- Subtotal y Total -->
-                            <div class="mb-3 p-2 bg-success-light rounded" style="border: 1px solid #28C76F;">
-                                <div class="mb-1">
-                                    <span class="text-xs text-gray-600">Subtotal:</span>
-                                    <span class="font-bold text-dark ml-2">${{ parseFloat(venta.ven_subtotal || 0).toFixed(2) }}</span>
-                                </div>
-                                <div class="mb-2">
-                                    <span class="text-xs text-gray-600">Total:</span>
-                                    <span class="font-bold text-success text-lg ml-2">${{ parseFloat(venta.ven_valor || 0).toFixed(2) }}</span>
-                                </div>
-                                <div v-if="venta.ven_desc_por && parseFloat(venta.ven_desc_por) > 0" class="mt-2 pt-2" style="border-top: 1px solid rgba(40,199,111,0.2);">
-                                    <div class="flex items-center gap-2 mb-1">
-                                        <!-- <div class="flex-1 bg-gray-200 rounded-full h-2">
-                                            <div 
-                                                class="bg-warning h-2 rounded-full transition-all"
-                                                :style="{width: parseFloat(venta.ven_desc_por) + '%'}"
-                                            ></div>
-                                        </div> -->
-                                    <p class="text-xs text-gray-500">Descuento</p>
-                                        <span class="text-xs font-bold text-warning">{{ parseFloat(venta.ven_desc_por || 0).toFixed(0) }}%</span>
-                                    </div>
-                                </div>
-                            </div>
-                            
+
                             <!-- Estado -->
-                            <div class="mb-3">
-                                <p class="text-xs text-gray-500 font-semibold mb-1">Estado:</p>
-                                <span :class="['chip', 'chip-' + getEstadoColor(venta.est_ven_codigo)]">
-                                    {{ getEstadoTexto(venta.est_ven_codigo) }}
-                                </span>
+                            <div class="lv-estado" :style="{ '--c': colorEstadoHex(venta.est_ven_codigo) }">
+                                {{ getEstadoTexto(venta.est_ven_codigo) }}
                             </div>
-                            
+
                             <!-- Fecha y Usuario -->
-                            <div class="info-compacta">
-                                <p class="text-xs text-gray-500 mb-1">
-                                    <i class="far fa-calendar text-primary mr-1"></i>
-                                    {{ formatFecha(venta.ven_fecha) }}
-                                </p>
-                                <p class="text-xs text-gray-500">
-                                    <i class="far fa-user text-primary mr-1"></i>
-                                    {{ venta.creado_por }}
-                                </p>
+                            <div class="lv-meta lv-meta-chico">
+                                <div class="lv-kv"><i class="far fa-calendar"></i><span class="lv-v">{{ formatFecha(venta.ven_fecha) }}</span></div>
+                                <div class="lv-kv"><i class="far fa-user"></i><span class="lv-v">{{ venta.creado_por }}</span></div>
+                            </div>
+
+                            <!-- Datos Contifico -->
+                            <div v-if="esVentaContifico(venta)" class="lv-caja lv-caja-contifico">
+                                <div class="lv-caja-titulo">Datos Contifico</div>
+                                <div class="lv-caja-fila">
+                                    <span class="lv-k">Estado</span>
+                                    <span v-if="contificoEnviada(venta) && venta.egreso_revertido_por" class="lv-pill" style="background:#6b7280;">Enviado y revertido</span>
+                                    <span v-else-if="contificoEnviada(venta) && venta.est_ven_codigo !== 3" class="lv-pill" style="background:#28C76F;">Enviado</span>
+                                    <span v-else-if="contificoEnviada(venta) && venta.est_ven_codigo === 3" class="lv-pill" style="background:#EA5455;">Envió y no válido</span>
+                                    <span v-else class="lv-pill" style="background:#FF9F43;">Pendiente de envío</span>
+                                </div>
+                                <div v-if="venta.contifico_documento" class="lv-caja-fila">
+                                    <span class="lv-k">Documento</span>
+                                    <span class="lv-mono">{{ venta.contifico_documento }}</span>
+                                </div>
+                                <div v-if="venta.contifico_tipo" class="lv-caja-fila">
+                                    <span class="lv-k">Enviado como</span>
+                                    <span class="lv-v">{{ venta.contifico_tipo === 'EGR' ? (venta.egreso_revertido_por ? 'Egreso (revertido)' : 'Egreso') : 'Proforma / Pre-factura' }}</span>
+                                </div>
+                                <div v-if="venta.egreso_revertido_por" class="lv-caja-fila">
+                                    <span class="lv-k">Reversa</span>
+                                    <span class="lv-mono">{{ venta.egreso_revertido_por }}</span>
+                                </div>
+                                <div v-if="venta.fecha_envio_contifico" class="lv-caja-fila">
+                                    <span class="lv-k">Enviado</span>
+                                    <span class="lv-v">{{ venta.fecha_envio_contifico }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Pedido Perseo -->
+                            <div v-if="venta.pedido_codigo" class="lv-caja">
+                                <div class="lv-caja-titulo">Datos Perseo</div>
+                                <div class="lv-caja-fila">
+                                    <span class="lv-k">Pedido</span>
+                                    <span class="lv-mono">{{ venta.pedido_codigo }}</span>
+                                </div>
+                                <div v-if="venta.estadoPerseo === 1" class="lv-caja-fila">
+                                    <span class="lv-k">Estado</span>
+                                    <span v-if="venta.est_ven_codigo !== 3" class="lv-pill" style="background:#28C76F;">Activo</span>
+                                    <span v-else class="lv-pill" style="background:#EA5455;">No válido</span>
+                                </div>
                             </div>
                         </div>
                     </vs-td>
 
+                    <!-- Acciones -->
                     <vs-td>
-                        <div class="acciones-container">
-                            <!-- Pedido Perseo -->
-                            <div v-if="venta.pedido_codigo" class="perseo-info">
-                                <span class="perseo-label">Pedido:</span>
-                                <span class="perseo-code">{{ venta.pedido_codigo }}</span>
-                                <span 
-                                    v-if="venta.estadoPerseo === 1 && venta.est_ven_codigo !== 3" 
-                                    class="status-badge success"
-                                >
-                                    Activo
-                                </span>
-                                <span 
-                                    v-if="venta.estadoPerseo === 1 && venta.est_ven_codigo === 3" 
-                                    class="status-badge danger"
-                                >
-                                    No válido
-                                </span>
-                            </div>
-                            
+                        <div class="lv-acciones">
                             <!-- Anulado por -->
-                            <div v-if="venta.est_ven_codigo === 3 && venta.anulado_por" class="anulado-box">
-                                <div class="anulado-box__meta">
-                                    <span class="anulado-box__usuario text-danger">
-                                        <i class="fas fa-ban"></i>
-                                        {{ venta.anulado_por }}
-                                    </span>
-                                    <span class="anulado-box__fecha text-muted">{{ formatFecha(venta.fecha_anulacion) }}</span>
+                            <div v-if="venta.est_ven_codigo === 3 && venta.anulado_por" class="lv-nota-rojo">
+                                <div class="lv-nota-meta">
+                                    <span class="text-danger"><i class="fas fa-ban"></i> {{ venta.anulado_por }}</span>
+                                    <span class="lv-vacio">{{ formatFecha(venta.fecha_anulacion) }}</span>
                                 </div>
-                                <vs-button 
-                                    v-if="venta.observacionAnulacion" 
-                                    color="danger" 
-                                    size="small" 
-                                    type="border"
-                                    class="btn-ver-motivo"
-                                    @click="mostrarObservacionAnulacion(venta.observacionAnulacion)">
+                                <button v-if="venta.observacionAnulacion" type="button" class="lv-btn lv-btn-anular lv-btn-chico" @click="mostrarObservacionAnulacion(venta.observacionAnulacion)">
                                     <i class="fas fa-eye"></i> Ver motivo
-                                </vs-button>
+                                </button>
                             </div>
-                            
-                            <!-- Botones -->
-                            <vs-button 
-                                color="primary" 
-                                size="small" 
-                                type="border"
-                                @click="verPDF(venta)"
-                            >
+
+                            <button type="button" class="lv-btn lv-btn-pdf" @click="verPDF(venta)">
                                 <i class="far fa-file-pdf"></i> Ver PDF
-                            </vs-button>
-                            
-                            <vs-button 
-                                v-if="puedeMostrarBotonEditar(venta)"
-                                color="warning" 
-                                size="small" 
-                                type="border"
-                                @click="editarVenta(venta)"
-                            >
+                            </button>
+
+                            <button v-if="puedeMostrarBotonEditar(venta)" type="button" class="lv-btn lv-btn-editar" @click="editarVenta(venta)">
                                 <i class="far fa-edit"></i> Editar
-                            </vs-button>
-                            
-                            <vs-button 
-                                v-if="puedeMostrarBotonAnular(venta)"
-                                color="danger" 
-                                size="small" 
-                                type="border"
-                                @click="verDetalle(venta)"
-                            >
+                            </button>
+
+                            <button v-if="puedeMostrarBotonAnular(venta)" type="button" class="lv-btn lv-btn-anular" @click="verDetalle(venta)">
                                 <i class="fas fa-ban"></i> Anular
-                            </vs-button>
+                            </button>
 
-                            <vs-button v-if="puedeMostrarBotonAnularObsequios(venta)" 
-                                color="danger" 
-                                size="small" 
-                                type="border"
-                                @click="AnularObsequios(venta)"
-                            >
+                            <button v-if="puedeMostrarBotonAnularObsequios(venta)" type="button" class="lv-btn lv-btn-anular" @click="AnularObsequios(venta)">
                                 <i class="fas fa-gift"></i> Anular Obsequios
-                            </vs-button>
+                            </button>
 
-                            <vs-button 
-                                v-if="(venta.est_ven_codigo === 2 && venta.estadoPerseo !== 1 && (venta.idtipodoc == 1 || venta.idtipodoc == 2)) || userRoot"
-                                color="warning" 
-                                size="small" 
-                                type="filled"
+                            <!-- Enviar a Perseo (no aplica a ventas generadas con Contifico) -->
+                            <button
+                                v-if="((venta.est_ven_codigo === 2 && venta.estadoPerseo !== 1 && (venta.idtipodoc == 1 || venta.idtipodoc == 2)) || userRoot) && !esVentaContifico(venta)"
+                                type="button"
+                                class="lv-btn lv-btn-perseo"
                                 @click="enviarAPerseo(venta)"
                             >
                                 <i class="fas fa-share"></i> Enviar a Perseo
-                            </vs-button>
+                            </button>
+
+                            <!-- Enviar a Contifico (ventas guardadas sin enviar) -->
+                            <button
+                                v-if="contificoPendiente(venta) && venta.est_ven_codigo !== 3 && [1, 2, 3, 4].includes(Number(venta.idtipodoc))"
+                                type="button"
+                                class="lv-btn lv-btn-contifico"
+                                @click="enviarAContifico(venta)"
+                            >
+                                <i class="fas fa-paper-plane"></i> Enviar a Contifico
+                            </button>
                         </div>
                     </vs-td>
                 </vs-tr>
@@ -595,17 +560,26 @@
                 </div>
             </div>
         </vs-popup>
+
+        <!-- Enviar acta / nota de venta a Contifico: como Egreso o como Proforma/Pre-factura -->
+        <EnviarContificoTipoModal
+            :visible.sync="popupContificoTipo"
+            :venta="ventaContificoTipo"
+            @enviado="getVentas"
+        />
     </div>
 </template>
 
 <script>
 const ReporteVentasPDF = () => import('../imprimir/ReporteVentasPDF.vue');
 const VentaEditarModalPerseo = () => import('../perseo/ventas/VentaEditarModalPerseo.vue');
+const EnviarContificoTipoModal = () => import('../components/EnviarContificoTipoModal.vue');
 
 export default {
     components: {
         ReporteVentasPDF,
-        VentaEditarModalPerseo
+        VentaEditarModalPerseo,
+        EnviarContificoTipoModal
     },
     props: {
         contrato: {
@@ -656,7 +630,10 @@ export default {
             productosNoEncontradosEnPerseo: [],
             mostrandoPopupProductos: false,
             enviandoProgreso: false,
-            ventaEnvioPerseo: null
+            ventaEnvioPerseo: null,
+            // Enviar acta / nota de venta a Contifico (Egreso o Proforma/Pre-factura)
+            popupContificoTipo: false,
+            ventaContificoTipo: null
         }
     },
     mounted() {
@@ -737,6 +714,65 @@ export default {
             return true;
         },
         
+        // ---------- Contifico ----------
+        // estadoContifico: null = venta de Perseo | 0 = guardada, pendiente de enviar | 1 = enviada
+        esVentaContifico(venta) {
+            return venta.estadoContifico !== null && venta.estadoContifico !== undefined;
+        },
+        contificoPendiente(venta) {
+            return this.esVentaContifico(venta) && Number(venta.estadoContifico) === 0;
+        },
+        contificoEnviada(venta) {
+            return this.esVentaContifico(venta) && Number(venta.estadoContifico) === 1;
+        },
+        enviarAContifico(venta) {
+            let me = this;
+            // Actas y notas de venta: se elige como enviar (Egreso o Proforma/Pre-factura)
+            if (Number(venta.idtipodoc) !== 1) {
+                me.ventaContificoTipo = venta;
+                me.popupContificoTipo = true;
+                return;
+            }
+            me.$vs.dialog({
+                type: 'confirm',
+                color: 'success',
+                title: 'Enviar a Contifico',
+                text: '¿Está seguro de enviar la venta ' + venta.ven_codigo + ' a Contifico? Se creará el documento en Contifico y no se puede deshacer desde aquí.',
+                accept: function () {
+                    me.ejecutarEnvioContifico(venta);
+                }
+            });
+        },
+        ejecutarEnvioContifico(venta) {
+            let me = this;
+            me.$vs.loading({ text: 'Enviando a Contifico...' });
+            me.$http.post(me.$server_url + 'api/contifico/empresas/' + venta.id_empresa + '/ventas/' + encodeURIComponent(venta.ven_codigo) + '/enviar')
+                .then(res => {
+                    me.$vs.loading.close();
+                    if (res.data.status === 200) {
+                        me.$vs.notify({ title: 'Éxito', text: res.data.message || 'Venta enviada a Contifico exitosamente', color: 'success', iconPack: 'feather', icon: 'icon-check', time: 6000 });
+                        me.getVentas();
+                    } else {
+                        me.$vs.notify({ title: 'Error', text: res.data.message || 'No se pudo enviar a Contifico', color: 'danger', iconPack: 'feather', icon: 'icon-alert-circle', time: 8000 });
+                    }
+                })
+                .catch(err => {
+                    me.$vs.loading.close();
+                    const data = err.response && err.response.data;
+                    me.$vs.notify({ title: 'Error', text: (data && data.message) ? data.message : 'Error al enviar a Contifico', color: 'danger', iconPack: 'feather', icon: 'icon-alert-circle', time: 10000 });
+                });
+        },
+
+        colorEstadoHex(estado) {
+            const colores = { 0: '#FF8C00', 1: '#23BF23', 2: '#FF8C00', 4: '#7367F0', 3: '#EA5455' };
+            return colores[estado] || '#6b7280';
+        },
+
+        colorTipoDocHex(idtipodoc) {
+            const colores = { 1: '#7367F0', 2: '#28C76F', 3: '#FF9F43', 4: '#EA5455' };
+            return colores[idtipodoc] || '#6b7280';
+        },
+
         getVentas() {
             let me = this;
             me.loading = true;
@@ -1961,4 +1997,165 @@ export default {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
 }
+</style>
+
+<style scoped>
+/* ============================================================
+   Documentos de venta: filas tipo tarjeta (mismo patrón de Pre-facturas y del modal Contifico)
+   ============================================================ */
+.lv-tabla >>> .vs-table--tbody-table {
+    border-collapse: separate;
+    border-spacing: 0 12px;
+}
+.lv-tabla >>> .vs-table--thead th,
+.lv-tabla >>> .vs-table--thead .vs-table--thead-th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #8a91a5;
+}
+.lv-tabla >>> .vs-table--tbody-table tbody tr { box-shadow: none; background: transparent; }
+.lv-tabla >>> .vs-table--tbody-table tbody tr td {
+    background: #ffffff;
+    border-top: 1px solid #e8eaf1;
+    border-bottom: 1px solid #e8eaf1;
+    padding: 14px 12px;
+    vertical-align: top;
+}
+.lv-tabla >>> .vs-table--tbody-table tbody tr td:first-child {
+    border-left: 4px solid #7367f0;
+    border-top-left-radius: 12px;
+    border-bottom-left-radius: 12px;
+}
+.lv-tabla >>> .vs-table--tbody-table tbody tr td:last-child {
+    border-right: 1px solid #e8eaf1;
+    border-top-right-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+.lv-tabla >>> .vs-table--tbody-table tbody tr:hover td { background: #fafaff; }
+
+.lv-codigo {
+    font-family: Consolas, Menlo, monospace;
+    font-size: 14px;
+    font-weight: 800;
+    color: #5b3cc4;
+    word-break: break-all;
+}
+.lv-logo { margin-top: 8px; }
+.lv-logo img { width: 96px; height: 32px; object-fit: contain; }
+.lv-badges { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.lv-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+.lv-pill-contifico { background: linear-gradient(135deg, #00cfe8, #0b8fb3); }
+.lv-pill-perseo { background: linear-gradient(135deg, #e07bff, #da3cf9); }
+
+.lv-meta { display: flex; flex-direction: column; gap: 6px; max-width: 360px; }
+.lv-meta-chico { margin-top: 8px; gap: 3px; }
+.lv-bloque { padding-top: 6px; border-top: 1px dashed #e1e4ef; }
+.lv-kv { display: flex; align-items: baseline; gap: 6px; font-size: 12px; line-height: 1.35; }
+.lv-kv i { width: 14px; text-align: center; color: #a3a9bd; font-size: 11px; }
+.lv-k {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #8a91a5;
+    white-space: nowrap;
+}
+.lv-v { color: #2c3e50; font-weight: 500; }
+.lv-v-fuerte { font-weight: 700; }
+.lv-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 0 20px; }
+.lv-ruc {
+    padding: 1px 10px;
+    border-radius: 999px;
+    background: #eeeafd;
+    color: #5b3cc4;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.lv-email { font-size: 11px; color: #0b6fb3; word-break: break-all; }
+.lv-vacio { font-size: 11px; color: #a3a9bd; }
+.lv-mono-morado { font-family: Consolas, Menlo, monospace; font-weight: 700; color: #7367f0; }
+.lv-mono { font-family: Consolas, Menlo, monospace; font-size: 12px; font-weight: 700; color: #2c3e50; }
+
+.lv-detalles { max-width: 280px; }
+.lv-totales {
+    margin-top: 6px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f8f9fd;
+    border: 1px solid #e8eaf1;
+}
+.lv-totales-fila { display: flex; justify-content: space-between; font-size: 12px; color: #5a6178; padding: 2px 0; }
+.lv-totales-fila b { color: #2c3e50; font-variant-numeric: tabular-nums; }
+.lv-desc { color: #e0841a !important; }
+.lv-totales-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    color: #fff;
+    font-weight: 700;
+    background: linear-gradient(135deg, #3ad18a, #1f9d57);
+    box-shadow: 0 4px 12px rgba(40, 199, 111, .28);
+}
+.lv-totales-total span { font-size: 11px; letter-spacing: .1em; opacity: .9; }
+.lv-totales-total b { font-size: 18px; font-variant-numeric: tabular-nums; }
+
+.lv-estado {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 10px;
+    padding: 4px 14px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--c);
+    background: #fff;
+    border: 1px solid var(--c);
+}
+
+.lv-caja { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: #f6f7fb; border: 1px solid #e8eaf1; }
+.lv-caja-contifico { background: #effbfd; border-color: #bfeaf2; }
+.lv-caja-titulo { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #5a6178; margin-bottom: 4px; }
+.lv-caja-fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 0; font-size: 12px; }
+
+.lv-acciones { display: flex; flex-direction: column; gap: 7px; min-width: 170px; }
+.lv-nota-rojo { padding: 8px 10px; border-radius: 8px; background: #fff5f5; border-left: 3px solid #ea5455; font-size: 11.5px; }
+.lv-nota-meta { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }
+.lv-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .1s, box-shadow .15s, background .15s;
+}
+.lv-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(34, 41, 47, .14); }
+.lv-btn:active { transform: translateY(0); }
+.lv-btn-chico { padding: 5px 10px; font-size: 11px; }
+.lv-btn-pdf      { background: #eeeafd; color: #5b3cc4; border-color: #d9d3fb; }
+.lv-btn-editar   { background: #fff4e5; color: #d97706; border-color: #fadcb0; }
+.lv-btn-anular   { background: #fff; color: #d12e2e; border-color: #f3c0c0; }
+.lv-btn-anular:hover { background: #fde8e8; }
+.lv-btn-perseo   { background: linear-gradient(135deg, #ffb35c, #ff9f43); color: #fff; }
+.lv-btn-contifico { background: linear-gradient(135deg, #3ad18a, #1f9d57); color: #fff; }
 </style>

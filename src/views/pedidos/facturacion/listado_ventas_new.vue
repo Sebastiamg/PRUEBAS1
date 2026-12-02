@@ -46,13 +46,13 @@
                         <span class="font-semibold text-red-700">Solo con Devoluciones Pendientes</span>
                     </vs-checkbox>
                 </div>
-                
+
                 <!-- Skeleton Loader para Venta Directa -->
                 <div v-if="loadingPedidosDirecta" class="skeleton-loader-container">
                     <div class="skeleton-title"></div>
                     <div class="skeleton-select"></div>
                 </div>
-                
+
                 <!-- Contenido real cuando termina de cargar -->
                 <div v-else class="flex items-center mb-4">
                     <h4 class="mr-4">Buscar Pedido:</h4>
@@ -102,7 +102,7 @@
                         <span class="font-semibold text-red-700">Solo con Devoluciones Pendientes</span>
                     </vs-checkbox>
                 </div>
-                
+
                 <!-- Skeleton Loader para Venta Por Lista -->
                 <div v-if="loadingTotalizados" class="skeleton-loader-container">
                     <div class="flex items-center justify-between mb-3">
@@ -111,7 +111,7 @@
                     </div>
                     <div class="skeleton-select"></div>
                 </div>
-                
+
                 <!-- Contenido real cuando termina de cargar -->
                 <div v-else>
                     <div class="flex items-center justify-between mb-3">
@@ -227,7 +227,7 @@
                         readonly
                     />
                 </div>
-                
+
 
                 <div class="flex items-center justify-between m-4">
                     <span class="cantidad-badge-totalizados">
@@ -619,7 +619,7 @@
             <!-- Botón de Generar Transacción con Perseo -->
             <div v-if="(filtroVentaDirecta && pedidoSeleccionado) || (filtroVentaPorLista && totalizado && !modoEditarTotalizado)" class="border-t pt-4 mb-4" v-show="tabActiva !== 2">
                 <div class="text-center">
-                    <vs-button color="success" type="gradient" size="large" @click="abrirVentasPerseo" class="px-8">
+                    <vs-button color="success" type="gradient" size="large" @click="popupSelectorSistema = true" class="px-8">
                         <i class="fas fa-cash-register mr-2"></i>
                         Generar Transacción
                     </vs-button>
@@ -962,7 +962,7 @@
                                         </vx-tooltip>
                                     </div>
                                 </div>
-                                
+
                                 <!-- VENTAS DE HIJOS DOCENTES (Obsequios) -->
                                 <div v-if="getDetallesVentaPorDescuento(libro.pro_codigo, 1).length > 0" :class="getDetallesVentaPorDescuento(libro.pro_codigo, 0).length > 0 ? 'mt-2 border-t pt-2' : ''">
                                     <div v-for="(detalle, idx) in getDetallesVentaPorDescuento(libro.pro_codigo, 1)" :key="'vo-' + idx" class="detalle-row flex items-center justify-center gap-2">
@@ -1273,6 +1273,13 @@
             @generar-proforma="handleGenerarProforma"
         /> -->
 
+        <!-- Selector de sistema (Perseo / Contifico) previo al modal de transacción -->
+        <SeleccionarSistemaVentaModal
+            :visible.sync="popupSelectorSistema"
+            @seleccionar="elegirSistemaVenta"
+            @cerrar="popupSelectorSistema = false"
+        />
+
         <!-- Modal para CREAR Venta con Perseo -->
         <VentaModalPerseo
             :visible.sync="popupProformaPerseo"
@@ -1283,6 +1290,19 @@
             :totalizado="totalizado"
             :linea-seleccionada="lineaProductoSeleccionada"
             @cerrar="cerrarProformaPerseo"
+            @generar-venta="handleGenerarProformaPerseo"
+        />
+
+        <!-- Modal para CREAR Venta con CONTIFICO (separado del flujo Perseo) -->
+        <VentaModalContifico
+            :visible.sync="popupVentaContifico"
+            :pedidoSeleccionado="pedidoSeleccionado"
+            :librosPedido="librosPedido"
+            :librosVendidos="librosVendidosSoloNormales"
+            :periodo-select="periodoSelect"
+            :totalizado="totalizado"
+            :linea-seleccionada="lineaProductoSeleccionada"
+            @cerrar="popupVentaContifico = false"
             @generar-venta="handleGenerarProformaPerseo"
         />
 
@@ -1320,6 +1340,8 @@
     // const ProformaModalPerseo = () => import('./perseo/proforma/ProformaModalPerseo.vue');
     // const ProformaEditarModalPerseo = () => import('./perseo/proforma/ProformaEditarModalPerseo.vue');
     const VentaModalPerseo = () => import('./perseo/ventas/VentaModalPerseo.vue');
+    const SeleccionarSistemaVentaModal = () => import('./components/SeleccionarSistemaVentaModal.vue');
+    const VentaModalContifico = () => import('./contifico/VentaModalContifico.vue');
     // const VentaEditarModalPerseo = () => import('./perseo/ventas/VentaEditarModalPerseo.vue');
     const ListadoPedidosObsequios = () => import('./perseo/obsequios/ListadoPedidosObsequios.vue');
     // const ProformaEditarModal = () => import('./proformas/ProformaEditarModal.vue');
@@ -1334,6 +1356,8 @@
             TabDevoluciones,
             // ProformaModal,
             VentaModalPerseo,
+            SeleccionarSistemaVentaModal,
+            VentaModalContifico,
             // VentaEditarModalPerseo,
             ListadoPedidosObsequios,
             // ProformaEditarModal,
@@ -1365,6 +1389,10 @@
                 popupProforma: false,
                 // Variable para el modal de proforma PERSEO
                 popupProformaPerseo: false,
+                // Selector previo: 'perseo' | 'contifico'
+                popupSelectorSistema: false,
+                sistemaVenta: 'perseo',
+                popupVentaContifico: false,
                 // Variable para el modal de proforma EDITAR
                 popupProformaEditar: false,
                 popupProformaEditarPerseo: false,
@@ -1951,7 +1979,7 @@
             pedidosDelTotalizado() {
                 let me = this;
                 if (!me.totalizado || !me.totalizado.ca_codigo_agrupado) return [];
-                return me.pedidosListaCompletos.filter(p => 
+                return me.pedidosListaCompletos.filter(p =>
                     p.ca_codigo_agrupado === me.totalizado.ca_codigo_agrupado
                 );
             },
@@ -1960,7 +1988,7 @@
             pedidosDisponiblesParaAgregar() {
                 let me = this;
                 if (!me.totalizado || !me.totalizado.ca_codigo_agrupado) return [];
-                return me.pedidosListaCompletos.filter(p => 
+                return me.pedidosListaCompletos.filter(p =>
                     !p.ca_codigo_agrupado
                 );
             },
@@ -2038,12 +2066,12 @@
             hayCambiosEnTotalizado() {
                 let me = this;
                 if (!me.modoEditarTotalizado || !me.totalizado) return false;
-                
+
                 const pedidosOriginales = me.pedidosDelTotalizado.map(p => p.id_pedido).sort();
                 const pedidosActuales = me.pedidosSeleccionados.slice().sort();
-                
+
                 if (pedidosOriginales.length !== pedidosActuales.length) return true;
-                
+
                 return !pedidosOriginales.every((id, index) => id === pedidosActuales[index]);
             },
 
@@ -2051,7 +2079,7 @@
             tituloTabla() {
                 let me = this;
                 if (me.modoEditarTotalizado && me.totalizado && me.totalizado.ca_codigo_agrupado) {
-                    const enGrupo = me.pedidosListaCompletos.filter(p => 
+                    const enGrupo = me.pedidosListaCompletos.filter(p =>
                         p.ca_codigo_agrupado === me.totalizado.ca_codigo_agrupado
                     ).length;
                     return `Editar "${me.totalizado.ca_descripcion}" (${me.pedidosListaCompletos.length} disponibles, ${enGrupo} en grupo)`;
@@ -2155,7 +2183,7 @@
                             me.devoluciones = Array.isArray(data.devoluciones) ? data.devoluciones : [];
                             me.devolucionesPorTotalizados = Array.isArray(data.devoluciones_por_totalizado) ? data.devoluciones_por_totalizado : [];
                             me.devolucionesPorContrato = Array.isArray(data.devoluciones_por_contrato) ? data.devoluciones_por_contrato : [];
-                            
+
                             // Totales de devoluciones
                             me.devolucionesTotalesGlobales = data.totales_devoluciones ? {
                                 total_documentos: data.totales_devoluciones.total_documentos || 0,
@@ -2180,14 +2208,14 @@
                     })
                     .catch(function(error) {
                         console.error('Error al obtener datos consolidados:', error);
-                        
+
                         // Capturar mensaje de error
                         if (error.response && error.response.data && error.response.data.message) {
                             me.errorDevolucionesMsg = error.response.data.message;
                         } else {
                             me.errorDevolucionesMsg = 'Error de conexión al cargar datos consolidados';
                         }
-                        
+
                         me._limpiarDatosConsolidados();
                     })
                     .finally(function() {
@@ -2241,7 +2269,7 @@
                     const contrato = pedido.contrato_generado;
                     const devolucionesContrato = me.obtenerDevolucionesPorContrato(contrato);
                     const tieneDevolucionesPendientes = devolucionesContrato.some(d => d.nc_pendiente !== undefined ? d.nc_pendiente : (!d.nota_credito || !d.id_nota_credito_perseo));
-                    
+
                     return {
                         ...pedido,
                         tiene_devoluciones_pendientes: tieneDevolucionesPendientes
@@ -2269,7 +2297,7 @@
                 // Activar filtro de venta por lista
                 me.filtroVentaPorLista = true;
                 me.filtroVentaDirecta = false;
-                
+
                 // Esperar a que se carguen los contratosAgrupados y luego seleccionar
                 const buscarYSeleccionar = (intentos = 0) => {
                     if (me.contratosAgrupados && me.contratosAgrupados.length > 0) {
@@ -2592,7 +2620,7 @@
                 let me = this;
                 const codigoBuscado = me.normalizarCodigoLibro(pro_codigo);
                 let detalles = me.librosVendidos.filter(lv => me.normalizarCodigoLibro(lv.pro_codigo) === codigoBuscado);
-                
+
                 // Si se especifica esObsequio (0 o 1), filtrar solo por ese tipo
                 if (esObsequio !== null) {
                     detalles = detalles.filter(lv => me.normalizarEsObsequio(lv.es_obsequio) === esObsequio);
@@ -2636,7 +2664,7 @@
                 let me = this;
                 const codigoBuscado = me.normalizarCodigoLibro(pro_codigo);
                 let detalles = me.librosVendidos.filter(lv => me.normalizarCodigoLibro(lv.pro_codigo) === codigoBuscado);
-                
+
                 // Si se especifica esObsequio (0 o 1), filtrar solo por ese tipo
                 if (esObsequio !== null) {
                     detalles = detalles.filter(lv => me.normalizarEsObsequio(lv.es_obsequio) === esObsequio);
@@ -2941,10 +2969,24 @@
 
             },
 
+            abrirModalSegunSistema() {
+                if (this.sistemaVenta === 'contifico') {
+                    this.popupVentaContifico = true;
+                } else {
+                    this.popupProformaPerseo = true;
+                }
+            },
+
+            elegirSistemaVenta(sistema) {
+                this.sistemaVenta = sistema;
+                this.popupSelectorSistema = false;
+                this.abrirVentasPerseo();
+            },
+
             abrirVentasPerseo(){
                 console.log('Abriendo modal de ventas Perseo');
                 let me = this;
-                
+
                 // Si estamos en modo Venta Lista con totalizado
                 if (me.filtroVentaPorLista && me.totalizado) {
                     if (!me.librosPedido || me.librosPedido.length === 0) {
@@ -2968,11 +3010,11 @@
                         return;
                     }
 
-                    console.log('Abriendo modal Perseo para totalizado:', me.totalizado.ca_codigo_agrupado);
-                    me.popupProformaPerseo = true;
+                    console.log('Abriendo modal', me.sistemaVenta, 'para totalizado:', me.totalizado.ca_codigo_agrupado);
+                    me.abrirModalSegunSistema();
                     return;
                 }
-                
+
                 // Si estamos en modo normal (Directa o Lista sin totalizado)
                 if (!me.pedidoSeleccionado) {
                     me.$vs.notify({
@@ -3023,8 +3065,8 @@
                     }
                 }
 
-                console.log('Abriendo modal Perseo');
-                me.popupProformaPerseo = true;
+                console.log('Abriendo modal', me.sistemaVenta);
+                me.abrirModalSegunSistema();
             },
 
             hayCantidadesPendientesParaVender() {
@@ -3495,7 +3537,7 @@
                 me.librosParaTabla.forEach(libro => {
                     // Obtener todos los detalles de venta para este libro
                     const detallesVenta = me.librosVendidos.filter(lv => lv.pro_codigo === libro.pro_codigo);
-                    
+
                     if (detallesVenta.length > 0) {
                         // Mostrar cada detalle con su propio descuento
                         detallesVenta.forEach(detalle => {
@@ -3538,16 +3580,16 @@
                     const subtotalC = parseFloat(me.calcularSubtotalLibro(libro)) || 0;
                     const descuentoC = parseFloat(libro.descuento) || 0;
                     const totalC = parseFloat(me.calcularTotalLibro(libro)) || 0;
-                    
+
                     // Obtener todos los detalles de venta para este libro
                     const detallesVenta = me.librosVendidos.filter(lv => lv.pro_codigo === libro.pro_codigo);
-                    
+
                     if (detallesVenta.length > 0) {
                         // Mostrar cada detalle de venta por separado
                         detallesVenta.forEach(detalle => {
                             const pendCant = me.calcularPendienteCantidad(libro);
                             const pendVal = parseFloat(me.calcularPendienteValor(libro)) || 0;
-                            
+
                             dataTodo.push([
                                 libro.pro_codigo,
                                 libro.nombre_libro,
@@ -3568,7 +3610,7 @@
                         // Si no hay ventas, mostrar la fila del contrato sin ventas
                         const pendCant = me.calcularPendienteCantidad(libro);
                         const pendVal = parseFloat(me.calcularPendienteValor(libro)) || 0;
-                        
+
                         dataTodo.push([
                             libro.pro_codigo,
                             libro.nombre_libro,
@@ -3663,9 +3705,9 @@
                 }
 
                 me.loadingPedidosLista = true;
-                
+
                 const ruta = `${me.$server_url}api/perseo/ventas-lista/pedidos-lista-completos?id_periodo=${me.periodoSelect.idperiodoescolar}`;
-                
+
                 me.$http.get(ruta)
                 .then(res => {
                     me.loadingPedidosLista = false;
@@ -3728,7 +3770,7 @@
                 })
                 .then(() => {
                     me.loadingTotalizados = false;
-                    
+
                     if (idReselect) {
                         const totalizadoActualizado = me.contratosAgrupados.find(function(c) { return c.id == idReselect; });
                         if (totalizadoActualizado) {
@@ -3937,7 +3979,7 @@
                             const procesadosOk = resumen.procesados_ok || 0;
                             const procesadosError = resumen.procesados_error || 0;
                             const item = res.data && Array.isArray(res.data.data) && res.data.data.length > 0 ? res.data.data[0] : null;
-                            
+
                             if (enviar) {
                                 // Caso 1: Éxito total
                                 if (status === 'success' && procesadosOk > 0 && procesadosError === 0) {
@@ -3950,11 +3992,11 @@
                                 // Caso 3: Error total
                                 else {
                                     let msg = res.data.message || 'Error al generar la nota de crédito';
-                                    
+
                                     // Intentar obtener mensaje de error más específico
                                     if (item && item.message) {
                                         msg = item.message;
-                                        
+
                                         // Detectar error específico de Perseo
                                         if (item.respuesta_perseo && item.respuesta_perseo.message) {
                                             const perseoMsg = item.respuesta_perseo.message;
@@ -3965,7 +4007,7 @@
                                             }
                                         }
                                     }
-                                    
+
                                     me.$f_notificacion(msg, 'danger', 'alert-circle');
                                 }
                             } else {
@@ -4094,7 +4136,7 @@
             abrirDevolucionConLoading(ven_codigo) {
                 let me = this;
                 me.loadingVerDevolucion = true;
-                
+
                 // Esperar un momento para que se vea el loading
                 setTimeout(() => {
                     if (me.$refs.listaDevoluciones) {
@@ -4124,7 +4166,7 @@
                     const pedido = option.id_pedido ? option.id_pedido.toString().toLowerCase() : '';
                     const asesor = option.asesor ? option.asesor.toString().toLowerCase() : '';
                     const contrato = option.contrato_generado ? option.contrato_generado.toString().toLowerCase() : '';
-                    
+
                     // Obtener ventas del contrato
                     const ventas = me.obtenerVentasPorContrato(option.contrato_generado || '')
                         .map(function(v) {
@@ -4157,7 +4199,7 @@
              */
             filtrarTotalizados(options, search) {
                 let me = this;
-                
+
                 // Primero filtrar por devoluciones pendientes si está activo
                 let optionsFiltradas = options;
                 if (me.filtroSoloDevolucionesPendientesLista) {
@@ -4165,13 +4207,13 @@
                         return me.tieneDevolucionesPendientesTotalizado(option.ca_codigo_agrupado);
                     });
                 }
-                
+
                 if (!search) {
                     return optionsFiltradas;
                 }
-                
+
                 const searchLower = search.toLowerCase().trim();
-                
+
                 return optionsFiltradas.filter(option => {
                     // Validar que option existe
                     if (!option) return false;
@@ -4181,12 +4223,12 @@
                     const contratos = (option.contratos || '').toLowerCase();
                     const instituciones = (option.instituciones || '').toLowerCase();
                     const asesores = (option.asesores || '').toLowerCase();
-                    
+
                     // Obtener ventas del totalizado
                     const grupoVentas = me.ventasPorTotalizados.find(function(item) {
                         return item && item.ca_codigo_agrupado === option.ca_codigo_agrupado;
                     });
-                    
+
                     const ventas = grupoVentas && grupoVentas.ventas && Array.isArray(grupoVentas.ventas)
                         ? grupoVentas.ventas.map(function(v) {
                             if (!v) return '';
@@ -4203,7 +4245,7 @@
                             return texto;
                         }).join(' ')
                         : '';
-                    
+
                     // Buscar en todos los campos
                     return descripcion.includes(searchLower) ||
                            codigo.includes(searchLower) ||
@@ -4280,7 +4322,7 @@
                     me.pedidosSeleccionados = [...new Set([...me.pedidosSeleccionados, ...idsDelTotalizadoBloqueados])];
                     return;
                 }
-                
+
                 if (me.todosDelTotalizadoSeleccionados) {
                     const idsDelTotalizado = me.pedidosDelTotalizado.map(p => p.id_pedido);
                     me.pedidosSeleccionados = me.pedidosSeleccionados.filter(id => !idsDelTotalizado.includes(id));
@@ -4299,7 +4341,7 @@
                 if (idsDisponibles.length === 0) {
                     return;
                 }
-                
+
                 if (me.todosDisponiblesSeleccionados) {
                     me.pedidosSeleccionados = me.pedidosSeleccionados.filter(id => !idsDisponibles.includes(id));
                 } else {
@@ -4335,7 +4377,7 @@
                 if (!me.totalizado) return;
 
                 await me.verificarVentasTotalizadoParaEdicion();
-                
+
                 me.modoEditarTotalizado = true;
                 me.modoCrearTotalizado = false;
                 me.pedidosSeleccionados = me.pedidosListaCompletos
@@ -4461,8 +4503,8 @@
                 })
                 .catch(e => {
                     me.loadingCrearAgrupacion = false;
-                    const errorMsg = e.response && e.response.data && e.response.data.message 
-                        ? e.response.data.message 
+                    const errorMsg = e.response && e.response.data && e.response.data.message
+                        ? e.response.data.message
                         : 'Error al crear agrupación';
                     me.$f_notificacion(errorMsg, 'danger', 'alert-circle');
                 });
@@ -4482,7 +4524,7 @@
                 const pedidosActuales = me.pedidosListaCompletos
                     .filter(p => p.ca_codigo_agrupado === me.totalizado.ca_codigo_agrupado)
                     .map(p => p.id_pedido);
-                
+
                 // SI NO HAY PEDIDOS SELECCIONADOS = ANULAR TOTALIZADO
                 if (me.pedidosSeleccionados.length === 0) {
                     me.$vs.dialog({
@@ -4585,7 +4627,7 @@
              */
             anularTotalizado(motivo) {
                 let me = this;
-                
+
                 if (!me.totalizado || !me.totalizado.id) {
                     me.$f_notificacion('Debe seleccionar un totalizado', 'warning', 'alert-triangle');
                     return;
@@ -4616,8 +4658,8 @@
                 })
                 .catch(e => {
                     me.$vs.loading.close();
-                    const errorMsg = e.response && e.response.data && e.response.data.message 
-                        ? e.response.data.message 
+                    const errorMsg = e.response && e.response.data && e.response.data.message
+                        ? e.response.data.message
                         : 'Error al anular totalizado';
                     me.$f_notificacion(errorMsg, 'danger', 'alert-circle');
                 });
@@ -4753,7 +4795,7 @@
                     if (res.data && res.data.contratos && res.data.libros_por_contrato) {
                         // Consolidar TODOS los libros de TODOS los contratos (sumando cantidades por pro_codigo)
                         const librosConsolidados = {};
-                        
+
                         Object.keys(res.data.libros_por_contrato).forEach(contratoKey => {
                             const librosDelContrato = res.data.libros_por_contrato[contratoKey];
                             librosDelContrato.forEach(libro => {
@@ -4784,7 +4826,7 @@
                             ...contrato,
                             libros: res.data.libros_por_contrato[contrato.contrato_generado] || []
                         }));
-                        
+
                         me.detalleContratoSeleccionado = me.detalleContratosTotalizado[0] || null;
 
                         // Cargar hijos docentes y ventas
