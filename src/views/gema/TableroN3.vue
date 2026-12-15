@@ -21,6 +21,9 @@
         <button class="gema-btn is-sm" :class="{ 'is-active': vista === 'tabla' }" type="button" @click="vista = 'tabla'">
           Tabla
         </button>
+        <button class="gema-btn is-sm" :class="{ 'is-active': vista === 'graficas' }" type="button" @click="vista = 'graficas'">
+          Gráficas
+        </button>
       </div>
 
       <div class="gema-spacer"></div>
@@ -89,6 +92,16 @@
           </article>
         </div>
       </section>
+    </div>
+
+    <!-- ============================ GRAFICAS ============================ -->
+    <div v-else-if="vista === 'graficas'">
+      <div v-if="cargandoSeries" class="gema-card gema-empty">Cargando gráficas...</div>
+      <gema-kpi-cuadricula
+        v-else
+        :series="series"
+        texto-vacio="Todavía no hay datos de indicadores para graficar."
+      />
     </div>
 
     <!-- ============================ TABLA ============================ -->
@@ -266,32 +279,38 @@ import GemaIndicador from './componentes/GemaIndicador.vue'
 import GemaTendencia from './componentes/GemaTendencia.vue'
 import GemaPanel from './componentes/GemaPanel.vue'
 import GemaSiguiente from './componentes/GemaSiguiente.vue'
+import GemaKpiCuadricula from './componentes/GemaKpiCuadricula.vue'
+import { hoyISO, moverMeses } from '@/services/gema/fechas'
 
 export default {
   name: 'GemaTableroN3',
 
-  components: { GemaIndicador, GemaTendencia, GemaPanel, GemaSiguiente },
+  components: { GemaIndicador, GemaTendencia, GemaPanel, GemaSiguiente, GemaKpiCuadricula },
 
   data () {
     return {
       sesion,
       cargando: true,
       vista: localStorage.getItem('gema_tablero_vista') || 'tarjetas',
-      fecha: new Date().toISOString().slice(0, 10),
+      fecha: hoyISO(),
       pilares: [],
       global: null,
-      seleccionado: null
+      seleccionado: null,
+      series: [],
+      cargandoSeries: false
     }
   },
 
   watch: {
     vista (v) {
       localStorage.setItem('gema_tablero_vista', v)
+      if (v === 'graficas') this.cargarSeries()
     }
   },
 
   created () {
     this.cargar()
+    if (this.vista === 'graficas') this.cargarSeries()
   },
 
   methods: {
@@ -307,17 +326,32 @@ export default {
       } finally {
         this.cargando = false
       }
+
+      if (this.vista === 'graficas') this.cargarSeries()
+    },
+
+    /** Una grafica por KPI N3 (barras = real, linea = meta), en su propia unidad. */
+    async cargarSeries () {
+      this.cargandoSeries = true
+
+      try {
+        const r = await api.get('dashboard/series-kpi', { ambito: 'n3', fecha: this.fecha })
+        this.series = r.data.series || []
+      } catch (e) {
+        this.series = []
+        this.$vs.notify({ title: 'Error', text: e.message, color: 'danger' })
+      } finally {
+        this.cargandoSeries = false
+      }
     },
 
     hoy () {
-      this.fecha = new Date().toISOString().slice(0, 10)
+      this.fecha = hoyISO()
       this.cargar()
     },
 
     moverMes (delta) {
-      const d = new Date(this.fecha + 'T12:00:00')
-      d.setMonth(d.getMonth() + delta)
-      this.fecha = d.toISOString().slice(0, 10)
+      this.fecha = moverMeses(this.fecha || hoyISO(), delta)
       this.cargar()
     },
 
@@ -358,7 +392,7 @@ export default {
 }
 
 // --- Tarjetas --------------------------------------------------------------
-.gema-tab-pilares { display: flex; flex-direction: column; gap: var(--gema-u3); }
+.gema-tab-pilares { display: flex; flex-direction: column; gap: var(--gema-u4); }
 
 .gema-tab-pilar {
   background: var(--gema-surface);
@@ -371,8 +405,8 @@ export default {
   display: flex;
   align-items: center;
   gap: var(--gema-u2);
-  height: 34px;
-  padding: 0 var(--gema-u3);
+  height: 42px;
+  padding: 0 var(--gema-u4);
   border-bottom: 1px solid var(--gema-border);
   background: var(--gema-surface-2);
 }
@@ -382,13 +416,13 @@ export default {
 
 .gema-tab-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 }
 
 // Cada KPI es una celda de una rejilla separada por lineas de 1px: densa y
 // sin tarjetas flotantes que desperdicien espacio.
 .gema-tab-kpi {
-  padding: var(--gema-u2) var(--gema-u3) 7px;
+  padding: var(--gema-u3) var(--gema-u4);
   border-right: 1px solid var(--gema-border);
   border-bottom: 1px solid var(--gema-border);
   cursor: pointer;
@@ -407,12 +441,12 @@ export default {
   display: flex;
   align-items: flex-start;
   gap: var(--gema-u);
-  min-height: 32px;
+  min-height: 40px;
 }
 
 .gema-tab-kpi-nombre {
   flex: 1 1 auto;
-  font-size: var(--gema-fs-sm);
+  font-size: var(--gema-fs);
   font-weight: 500;
   line-height: 1.3;
   color: var(--gema-text);
@@ -425,7 +459,7 @@ export default {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--gema-u2);
-  margin: 2px 0 3px;
+  margin: var(--gema-u) 0 var(--gema-u2);
 }
 
 .gema-tab-kpi-valor ::v-deep .gema-ind-valor {
@@ -440,7 +474,7 @@ export default {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--gema-u2);
-  font-size: var(--gema-fs-xs);
+  font-size: var(--gema-fs-sm);
   color: var(--gema-text-3);
 }
 
@@ -448,8 +482,8 @@ export default {
 .gema-tab-kpi-freq { flex: none; }
 
 .gema-tab-kpi-acc {
-  margin-top: 3px;
-  font-size: var(--gema-fs-xs);
+  margin-top: var(--gema-u);
+  font-size: var(--gema-fs-sm);
   color: var(--gema-text-3);
   overflow: hidden;
   text-overflow: ellipsis;

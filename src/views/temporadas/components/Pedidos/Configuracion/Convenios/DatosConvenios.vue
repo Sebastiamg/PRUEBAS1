@@ -116,8 +116,11 @@
               <vx-tooltip class="w-full m-2" v-else-if="groupFacturador" style="display: block;" text="Se necesita un contrato para acceder a esta opción" position="top" color="warning">
                 <vs-button disabled class="w-full p-2" color="dark" icon-pack="feather" icon="icon-bar-chart-2" type="gradient">Documentos del Convenio</vs-button>
               </vx-tooltip>
-              <vs-button class="w-full m-2 p-2" color="danger" v-if="groupFacturador && tr.estado == 1 && tr.estado_solicitud_convenio_cerrado != 1" @click="convenioSelect=tr;popupConfirmCerrarConvenio=true;">
-                <i class="fa-regular fa-rectangle-xmark"></i>  <span class="ml-1"> Cerrar contrato</span>
+              <vs-button v-if="(userAdminFacturador || userRoot) && tr.estado == 1 && tr.estado_solicitud_convenio_cerrado == 1 && tr.id_solicitud_gerencia_convenio" class="w-full m-2 p-2" @click="abrirAutorizarGerencia(tr)" color="success" type="gradient">
+                <i class="fa-solid fa-shield"></i> <span class="ml-1"> Registrar autorización de Gerencia</span>
+              </vs-button>
+              <vs-button v-if="groupFacturador && tr.estado == 1 && tr.convenio_aprobado != 0 && tr.estado_solicitud_convenio_cerrado != 1" class="w-full m-2 p-2" @click="abrirRenovarConvenio(tr)" color="danger" type="gradient">
+                <i class="fa-solid fa-arrows-rotate"></i> <span class="ml-1"> Cerrar y renovar</span>
               </vs-button>
             </div>
           </vs-td>
@@ -220,6 +223,52 @@
         </div>
       </div>
     </vs-popup>
+    <!-- Cerrar convenio y abrir uno nuevo en el período siguiente (renovación / aplazamiento) -->
+    <vs-popup classContent="popup-example" title="Cerrar y renovar convenio" :active.sync="popupRenovar">
+      <div v-if="popupRenovar && resumenRenovar">
+        <div class="mb-3 text-sm">
+          <p>El convenio actual se cierra y se crea uno nuevo en el período siguiente. Lo ya entregado y no servido pasa al nuevo como <b>«SE PASA A NUEVO CONVENIO»</b>. Queda pendiente la autorización de Gerencia, que registra el admin facturador.</p>
+        </div>
+        <div class="mb-3 p-3 bg-blue-50 rounded text-sm">
+          <div>Convenio actual: <b>${{ resumenRenovar.anticipo_global }}</b> a {{ resumenRenovar.convenio_anios }} años</div>
+          <div>Entregado (pagos cerrados): <b>${{ resumenRenovar.pagado }}</b></div>
+          <div>Servido (contratos): <b>${{ resumenRenovar.servido }}</b></div>
+          <div>Pasa al convenio nuevo: <b>${{ renovar.liquidar ? 0 : renovar.traspaso }}</b></div>
+        </div>
+        <div v-if="resumenRenovar.detalles_abiertos > 0" class="mb-3 text-danger text-sm">
+          Hay {{ resumenRenovar.detalles_abiertos }} detalle(s) de pago abiertos. Ciérrelos antes de renovar.
+        </div>
+        <div v-if="!resumenRenovar.id_pedido_nuevo" class="mb-3 text-danger text-sm">
+          La institución aún no tiene un pedido en el período siguiente. Créelo y vuelva a intentar.
+        </div>
+        <vs-input class="inputx mb-3 w-full" label="Valor global del convenio nuevo" v-model="renovar.nuevo_global" @keypress="validarNumeroDecimal($event)" />
+        <vs-input class="inputx mb-3 w-full" type="number" label="Años del convenio nuevo" v-model="renovar.nuevo_anios" @keypress="validarNumeroEntero($event)" />
+        <div v-if="resumenRenovar.traspaso > 0" class="mb-3">
+          <vs-checkbox v-model="renovar.liquidar">Liquidar todo el saldo en este año (${{ resumenRenovar.traspaso }} se suman al último contrato y no pasa nada al convenio nuevo)</vs-checkbox>
+        </div>
+        <vs-input v-if="!renovar.liquidar" class="inputx mb-3 w-full" label="Valor que pasa del convenio anterior" v-model="renovar.traspaso" @keypress="validarNumeroDecimal($event)" />
+        <vs-input class="inputx mb-3 w-full" label="Motivo (5 a 200 caracteres)" v-model="renovar.motivo" />
+        <div class="mb-3 text-sm" v-if="renovar.nuevo_global && renovar.nuevo_anios">
+          Por entregar: <b>${{ (parseFloat(renovar.nuevo_global) - (renovar.liquidar ? 0 : parseFloat(renovar.traspaso || 0))).toFixed(2) }}</b> · Cuota anual: <b>${{ (parseFloat(renovar.nuevo_global) / parseInt(renovar.nuevo_anios)).toFixed(2) }}</b>
+        </div>
+        <div class="flex gap-2">
+          <vs-button color="primary" type="gradient" :disabled="!puedeRenovar" @click="guardarRenovarConvenio()">Cerrar y renovar</vs-button>
+          <vs-button color="rgba(var(--vs-gray-2))" type="border" @click="popupRenovar=false">Cancelar</vs-button>
+        </div>
+      </div>
+    </vs-popup>
+    <!-- Gerencia autoriza por mensaje: el admin facturador registra la autorización con la evidencia -->
+    <vs-popup classContent="popup-example" title="Autorización de Gerencia" :active.sync="popupAutorizar">
+      <div v-if="popupAutorizar">
+        <p class="mb-3 text-sm">Registre la autorización que Gerencia dio por mensaje. La captura del mensaje debe quedar en poder del admin facturador.</p>
+        <vs-input class="inputx mb-3 w-full" label="Valor global autorizado" v-model="autorizar.cantidad" @keypress="validarNumeroDecimal($event)" />
+        <vs-input class="inputx mb-3 w-full" label="Evidencia (quién autorizó y por qué medio, mín. 10 caracteres)" v-model="autorizar.observacion" />
+        <div class="flex gap-2">
+          <vs-button color="success" type="gradient" :disabled="!(parseFloat(autorizar.cantidad) > 0 && (autorizar.observacion || '').trim().length >= 10)" @click="guardarAutorizarGerencia()">Registrar autorización</vs-button>
+          <vs-button color="rgba(var(--vs-gray-2))" type="border" @click="popupAutorizar=false">Cancelar</vs-button>
+        </div>
+      </div>
+    </vs-popup>
     <vs-popup classContent="popup-example" title="Editar convenio" :active.sync="popupEditConvenio">
       <div v-if="popupEditConvenio">
         <div>
@@ -283,6 +332,11 @@ export default {
       popupConfirmConvenioAprobado:false,
       comentario_cierre:'',
       popupConfirmCerrarConvenio:false,
+      popupRenovar:false,
+      popupAutorizar:false,
+      autorizar:{ cantidad:'', observacion:'' },
+      resumenRenovar:null,
+      renovar:{ nuevo_global:'', nuevo_anios:'', traspaso:'0', motivo:'', liquidar:false },
       popupEditConvenio:false,
       popupDetallesConvenio: false,
       popupGestionConvenio: false,
@@ -344,6 +398,12 @@ export default {
   },
   computed:{
     ...mapState(['userAdminFacturador','userAsesor']),
+    puedeRenovar() {
+      const r = this.renovar
+      const g = parseFloat(r.nuevo_global), a = parseInt(r.nuevo_anios), t = r.liquidar ? 0 : parseFloat(r.traspaso || 0)
+      return !!this.resumenRenovar && !!this.resumenRenovar.id_pedido_nuevo && this.resumenRenovar.detalles_abiertos == 0
+        && g > 0 && a >= 1 && a <= 10 && t >= 0 && g > t && (r.motivo || '').trim().length >= 5
+    },
     isComentarioValid() {
       return this.comentario_cierre &&
              this.comentario_cierre.trim().length >= 5
@@ -496,6 +556,84 @@ export default {
       let me = this
       if(e == 0) { me.popupConfirmConvenioAprobado = false; }
       if(e == 1) { me.popupConfirmConvenioAprobado = false;  me.$emit('changeRecharge',1) }
+    },
+    abrirRenovarConvenio(tr){
+      let me = this
+      me.convenioSelect = tr
+      me.$vs.loading()
+      me.$http.get(me.$server_url + `convenio/${tr.id}/resumenRenovacion`)
+      .then(res => {
+        me.$vs.loading.close()
+        me.resumenRenovar = res.data
+        me.renovar = { nuevo_global:'', nuevo_anios:'', traspaso:String(res.data.traspaso), motivo:'', liquidar:false }
+        me.popupRenovar = true
+      })
+      .catch(() => {
+        me.$vs.loading.close()
+        me.$vs.notify({ text:'No se pudo cargar el resumen del convenio', color:'danger', iconPack:'feather', icon:'icon-alert-triangle' })
+      })
+    },
+    abrirAutorizarGerencia(tr){
+      this.convenioSelect = tr
+      this.autorizar = { cantidad:String(tr.anticipo_global), observacion:'' }
+      this.popupAutorizar = true
+    },
+    guardarAutorizarGerencia(){
+      let me = this
+      let formData = new FormData()
+      formData.append('aprobarSolicitud',     1)
+      formData.append('id',                   me.convenioSelect.id_solicitud_gerencia_convenio)
+      formData.append('id_pedido',            me.convenioSelect.id)
+      formData.append('cantidad_finalizada',  me.autorizar.cantidad)
+      formData.append('estado',               1)
+      formData.append('observacion_finaliza', 'Autorizado por Gerencia por mensaje. ' + me.autorizar.observacion.trim())
+      formData.append('id_grupo_finaliza',    me.usuario.id_group)
+      formData.append('user_finaliza',        me.usuario.idusuario)
+      me.$vs.loading()
+      me.$http.post(me.$server_url + 'pedidos_gerencia', formData)
+      .then(res => {
+        me.$vs.loading.close()
+        if(res.data && res.data.status == 0){
+          me.$vs.notify({ text:res.data.message, color:'danger', iconPack:'feather', time:6000, icon:'icon-alert-triangle' })
+          return
+        }
+        me.$vs.notify({ text:'Autorización de Gerencia registrada', color:'success', iconPack:'feather', icon:'icon-check' })
+        me.popupAutorizar = false
+        me.$emit('changeRecharge',4)
+      })
+      .catch(() => {
+        me.$vs.loading.close()
+        me.$vs.notify({ text:'Error al registrar la autorización', color:'danger', iconPack:'feather', icon:'icon-alert-triangle' })
+      })
+    },
+    guardarRenovarConvenio(){
+      let me = this
+      let formData = new FormData()
+      formData.append('cerrarYRenovarConvenio', '1')
+      formData.append('idConvenio',     me.convenioSelect.id)
+      formData.append('user_created',   me.usuario.idusuario)
+      formData.append('id_pedido_nuevo',me.resumenRenovar.id_pedido_nuevo)
+      formData.append('nuevo_global',   me.renovar.nuevo_global)
+      formData.append('nuevo_anios',    me.renovar.nuevo_anios)
+      formData.append('traspaso',       me.renovar.liquidar ? 0 : (me.renovar.traspaso || 0))
+      formData.append('liquidar_saldo', me.renovar.liquidar ? 1 : 0)
+      formData.append('motivo',         me.renovar.motivo.trim())
+      me.$vs.loading()
+      me.$http.post(me.$server_url + 'convenio', formData)
+      .then(res => {
+        me.$vs.loading.close()
+        if(res.data.status == 0){
+          me.$vs.notify({ text:res.data.message, color:'danger', iconPack:'feather', time:6000, icon:'icon-alert-triangle' })
+          return
+        }
+        me.$vs.notify({ text:res.data.message, color:'success', iconPack:'feather', time:6000, icon:'icon-check' })
+        me.popupRenovar = false
+        me.$emit('changeRecharge',4)
+      })
+      .catch(() => {
+        me.$vs.loading.close()
+        me.$vs.notify({ text:'Error al renovar el convenio', color:'danger', iconPack:'feather', icon:'icon-alert-triangle' })
+      })
     },
     cerrarConvenio(){
       let me = this

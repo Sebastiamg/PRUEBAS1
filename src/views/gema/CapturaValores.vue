@@ -40,6 +40,9 @@
       :cargando="cargando"
       texto-vacio="No hay KPIs pendientes con esos filtros"
     >
+      <template #vacio>
+        <span>Si no ve indicadores, pruebe quitar los filtros o cambiar de periodo.</span>
+      </template>
       <template #default="{ filas }">
         <tr
           v-for="fila in filas"
@@ -80,6 +83,9 @@
       @cerrar="cerrar"
     >
       <template v-if="seleccion">
+        <!-- Como viene este KPI contra su meta, para capturar con contexto -->
+        <gema-kpi-grafica :kpi-id="seleccion.kpi.kpi_id" />
+
         <!-- Consolidado: solo lectura + desglose -->
         <template v-if="seleccion.es_consolidado">
           <p class="gema-alert is-warn">
@@ -137,6 +143,24 @@
             <div class="gema-field">
               <label class="gema-label">Denominador (base) *</label>
               <input v-model.number="form.denominador" class="gema-input" type="number" step="any" />
+            </div>
+          </div>
+
+          <!-- Valor directo / escala -->
+          <!-- Respuestas fijas (p. ej. Se reunió / No se reunió): se elige, no se escribe -->
+          <div v-else-if="(tipoFormula === 'valor_directo' || tipoFormula === 'escala') && opcionesCaptura.length" class="gema-field">
+            <label class="gema-label">Resultado *</label>
+            <div class="gema-btn-group">
+              <button
+                v-for="o in opcionesCaptura"
+                :key="o.texto"
+                class="gema-btn"
+                :class="{ 'is-active': Number(form.valor_real) === Number(o.valor) && form.valor_real !== null && form.valor_real !== '' }"
+                type="button"
+                @click="form.valor_real = Number(o.valor)"
+              >
+                {{ o.texto }}
+              </button>
             </div>
           </div>
 
@@ -264,6 +288,8 @@ import GemaTabla from './componentes/GemaTabla.vue'
 import GemaPanel from './componentes/GemaPanel.vue'
 import GemaIndicador from './componentes/GemaIndicador.vue'
 import GemaSiguiente from './componentes/GemaSiguiente.vue'
+import GemaKpiGrafica from './componentes/GemaKpiGrafica.vue'
+import { olvidarSeries } from '@/services/gema/seriesKpi'
 
 const ESTADOS = {
   sin_capturar: { texto: 'Sin capturar', clase: 'is-gris' },
@@ -283,7 +309,7 @@ const FILTROS_ESTADO = [
 export default {
   name: 'GemaCapturaValores',
 
-  components: { GemaTabla, GemaPanel, GemaIndicador, GemaSiguiente },
+  components: { GemaTabla, GemaPanel, GemaIndicador, GemaSiguiente, GemaKpiGrafica },
 
   data () {
     return {
@@ -325,6 +351,10 @@ export default {
 
     tipoFormula () {
       return this.seleccion && this.seleccion.kpi.formula ? this.seleccion.kpi.formula.tipo : 'valor_directo'
+    },
+
+    opcionesCaptura () {
+      return (this.seleccion && this.seleccion.kpi.opciones_captura) || []
     },
 
     sumaPuntaje () {
@@ -430,6 +460,8 @@ export default {
     },
 
     cerrar () {
+      // Lo capturado cambia el historico: la proxima grafica debe pedirse de nuevo.
+      olvidarSeries()
       this.seleccion = null
       this.detalle = {}
     },

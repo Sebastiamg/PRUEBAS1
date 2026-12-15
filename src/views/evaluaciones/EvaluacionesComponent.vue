@@ -1,591 +1,576 @@
 <template>
 
-    <div>
+    <div class="evc evc-root">
         <!---==============MODALES============-->
-        <vs-popup fullscreen title="Crear preguntas" :active.sync="popupCrearPreguntas"
-            @accept="verPreguntas(evaluacion.id)" @close="verPreguntas(evaluacion.id)">
-            <crear-preguntas />
-        </vs-popup>
-        <vs-popup title="Evaluación Aleatoria" :active.sync="popupEvalAleatoria">
-            <div align="center" style="padding: 5px; border-radius: 5px; background-color: #FFDCD1; color: #D6623A;"
-                class="mb-2">
-                Si modificó las unidades, guarde la evaluación antes de continuar.
-            </div>
-            <div align="center" style="padding: 5px; border-radius: 5px; background-color: #C8E1FF; color: #1360BA;"
-                class="mb-2">
-                Las preguntas aleatorias serán obtenidas únicamente del banco de preguntas de Prolipa
-            </div>
-            <!--validacin si no existe preguntas-->
-            <div v-if="ifNoExistePreguntas" >
-                <!--validacion si mi institucion tiene evaluacion personalizada-->
-                <div v-if="datosInstitucion[0].evaluacion_personalizada == 1" align="center"  style="padding: 5px; border-radius: 5px; background-color: #FFDCD1; color: #1360BA;" class="mb-2">
-                    <p>Su <span class="font-bold">evaluación es personalizada</span>, no hay preguntas asignadas a su institución.</p>
+        <div v-if="popupEvalAleatoria" class="evc-modal-fondo evc-modal-fondo-alto">
+            <div class="evc-modal evc-modal-chico" role="dialog" aria-modal="true">
+                <div class="evc-modal-cab">
+                    <h3 class="evc-modal-titulo">Cargar preguntas aleatorias</h3>
+                    <button type="button" class="evc-modal-x" aria-label="Cerrar" @click="popupEvalAleatoria = false"><feather-icon icon="XIcon" svgClasses="w-5 h-5" /></button>
+                </div>
+                <div class="evc-modal-cuerpo">
+            <div class="evc-pop evc-root evc-pop-chico">
+                <p class="evc-aviso evc-aviso-ambar">Si modificó las unidades, guarde la evaluación antes de continuar.</p>
+                <p class="evc-aviso evc-aviso-azul">Las preguntas aleatorias serán obtenidas únicamente del banco de preguntas de Prolipa.</p>
+                <!--validacin si no existe preguntas-->
+                <div v-if="ifNoExistePreguntas">
+                    <!--validacion si mi institucion tiene evaluacion personalizada-->
+                    <p v-if="datosInstitucion.length > 0 && datosInstitucion[0].evaluacion_personalizada == 1" class="evc-aviso evc-aviso-rojo">
+                        Su <b>evaluación es personalizada</b>, no hay preguntas asignadas a su institución.
+                    </p>
+                </div>
+
+                <div class="evc-tabla-caja">
+                    <table class="evc-tabla">
+                        <thead>
+                            <tr>
+                                <th>Tipo de pregunta</th>
+                                <th class="evc-centro">Puntaje</th>
+                                <th class="evc-centro">Disponibles</th>
+                                <th class="evc-centro">Cantidad</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="(itemop, indexch) in tipospreguntas" :key="indexch">
+                                <td>{{ itemop.label }}</td>
+                                <td class="evc-centro">{{ itemop.puntaje }} pts.</td>
+                                <td class="evc-centro">{{ itemop.cantidad }}</td>
+                                <td class="evc-centro">
+                                    <input type="number" min="0" v-model="cantidadesField[indexch]"
+                                        @input="contarPuntosIngresados()" class="evc-input evc-input-num" aria-label="Cantidad de preguntas">
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="evc-totales">
+                    <div class="evc-total">
+                        <span>Puntaje preguntas actuales</span>
+                        <b class="evc-total-ok">{{ puntajeTotalGrupo }}</b>
+                    </div>
+                    <div class="evc-total">
+                        <span>Puntaje total</span>
+                        <b v-if="(puntajeIngresado + puntajeTotalGrupo) <= evaluacion.puntos" class="evc-total-ok">{{ puntajeIngresado + puntajeTotalGrupo }}</b>
+                        <b v-else class="evc-total-mal">{{ puntajeIngresado + puntajeTotalGrupo }}</b>
+                    </div>
+                </div>
+
+                <div class="evc-acciones">
+                    <button type="button" class="evc-btn evc-btn-sec" @click="popupEvalAleatoria = false">Cancelar</button>
+                    <button type="button" class="evc-btn evc-btn-ok" @click="cargarPreguntasAleatorias()">Generar preguntas</button>
                 </div>
             </div>
-
-            <table style="width: 100%;">
-                <tr style="background-color: #e5e5e5;">
-                    <td><b>Tipo de pregunta</b></td>
-                    <td align="center"><b>Puntaje</b></td>
-                    <td align="center"><b>Disponibles</b></td>
-                    <td align="center"><b>Cantidad</b></td>
-                </tr>
-                <tbody>
-                    <tr v-for="(itemop, indexch) in tipospreguntas" :key="indexch">
-                        <td>
-                            {{ itemop.label }}
-                        </td>
-                        <td align="center">
-                            {{ itemop.puntaje }} pts.
-                        </td>
-                        <td align="center">{{ itemop.cantidad }}</td>
-                        <td align="center">
-                            <vs-input type="number" min="0" v-model="cantidadesField[indexch]"
-                                @input="contarPuntosIngresados()" class="mb-4"
-                                style="width: 80px; text-align: center;" />
-                        </td>
-                    </tr>
-                    <tr style="background-color: #e5e5e5;">
-                        <td colspan="3" style="vertical-align: middle;"><b>Puntaje preguntas actuales:</b></td>
-                        <td align="center">
-                            <vs-button type="border" color="success">{{ puntajeTotalGrupo }}</vs-button>
-                        </td>
-                    </tr>
-                    <tr style="background-color: #e5e5e5;">
-                        <td colspan="3" style="vertical-align: middle;"><b>Puntaje total:</b></td>
-                        <td align="center">
-                            <vs-button type="border" color="success"
-                                v-if="(puntajeIngresado + puntajeTotalGrupo) <= evaluacion.puntos"
-                                style="color: green;">{{ puntajeIngresado + puntajeTotalGrupo }}</vs-button>
-                            <vs-button type="border" color="danger" v-else style="color: red;">{{ puntajeIngresado +
-                                puntajeTotalGrupo }}</vs-button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-            <vs-button class="w-full mt-3 mb-2" color="success" type="gradient"
-                @click="cargarPreguntasAleatorias()">Generar preguntas</vs-button>
-        </vs-popup>
-        <vs-prompt @cancel="popupEditEval = true; activePromptGrupo = false;"
-            @accept="popupEditEval = true; editarEvaluacion()" @close="popupEditEval = true; activePromptGrupo = false;"
-            :active.sync="activePromptGrupo">
-            <div class="con-exemple-prompt">
-                <vs-alert color="danger" active="true">
-                    {{ textoConfirmgrup }}
-                </vs-alert>
             </div>
-        </vs-prompt>
-        <vs-prompt @cancel="activePromptEliminar = false;" @accept="eliminarEvaluacion()"
-            @close="activePromptEliminar = false;" :active.sync="activePromptEliminar" color="danger">
-            <div class="con-exemple-prompt">
-                <h5 class="mb-4 mt-4">¿Está seguro de eliminar esta evaluación?</h5>
             </div>
-        </vs-prompt>
-        <!----modal exportar--------->
-        <vs-prompt title="Exportar a Excel" class="export-options" @cancle="clearFields" @accept="exportToExcel"
-            accept-text="Exportar" @close="clearFields" :active.sync="activePrompt">
-
-            <vs-input v-model="fileName" placeholder="Ingrese el nombre del archivo" class="w-full" />
-            <v-select v-model="selectedFormat" :options="formats" class="my-4" />
-
-        </vs-prompt>
-        <!----fin modal exportar--------->
-        <!-- modal de aceptar cambio de grupos de evaluaciones si es menor al de la base -->
-        <vs-prompt title="Alerta" class="export-options" @cancel="clearFields" accept-text="Aceptar"
-            @close="clearFields" :active.sync="popupGrupos">
-            <vs-alert class="mb-3" color="danger" icon-pack="feather" icon="icon-info">
-                <span>Ha seleccionado un grupo menor de evaluaciones, las preguntas asignadas a los grupos restantes, se
-                    ocultarán</span>
-            </vs-alert>
-        </vs-prompt>
-        <!---==============FIN MODALES============-->
-        <!-----===PROCESO====-->
-        <vx-card>
-            <h2 style="color:#7F7E7E" class="mb-4" v-if="evaluaciones[0] != null"><small>Nombre curso:</small>
-                {{ evaluaciones[0].nombre_curso }} &nbsp;-&nbsp;
-                Aula: {{ evaluaciones[0].aula }}</h2>
-            <h4 style="color:#7F7E7E">Código curso: {{ setCurso }} </h4>
-            <vs-tabs alignment="fixed">
-                <vs-tab label="Evaluaciones" @click="getDatosInstitucion(); getEvalDoc()">
-                    <!--LISTADO DE EVALUACIONES-->
-                    <div align="center" class="mt-4">
-                        <vs-table stripe v-if="evaluaciones != 0" v-model="evalSelected" pagination max-items="25"
-                            search :data="evaluaciones">
-                            <template slot="header">
-                                <vs-button color="primary" type="border" class="m-1" @click="$router.go(-1)"><b>←
-                                        Volver</b></vs-button>
-                                <vs-button @click="limpiar(); popupEditEval = true; agregarActivo = true;" color="dark"
-                                    type="filled" class="m-1">Crear mi evaluación</vs-button>
-                                <!-- <vs-button @click="irPreguntas" size="small" style="font-size: 14px;" color="primary" type="filled" class="mr-1">Crear Pregunta</vs-button> -->
-                            </template>
-
-                            <template slot="thead">
-                                <vs-th sort-key="nombre_evaluacion">Evaluación</vs-th>
-                                <vs-th sort-key="fecha">Fecha</vs-th>
-                                <vs-th>Acciones</vs-th>
-                            </template>
-
-                            <template slot-scope="{data}">
-                                <vs-tr :data="tr" :key="indextr" v-for="(tr, indextr) in data">
-
-                                    <vs-td :data="data[indextr].tipo_nombre">
-                                        <b>Asignatura:</b> {{ data[indextr].nombreasignatura }}<br>
-                                        <b>Puntos:</b> {{ data[indextr].puntos }} &nbsp;&nbsp;-&nbsp;&nbsp;
-                                        <b>Duración:</b> {{ data[indextr].duracion }} min<br>
-                                        <b>Tipo:</b> {{ data[indextr].tipo_nombre }} <br>
-                                        <b>Nombre Evaluación:</b> {{ tr.nombre_evaluacion }}<br>
-                                        <b>Descripción:</b> {{ tr.descripcion }}
-                                        <br>
-                                        <b>Respuestas:</b>
-                                        <p v-if="tr.ver_calificaciones == 1"> Estudiantes pueden ver las respuestas</p>
-                                        <p v-else>Estudiantes no pueden ver las respuestas</p>
-                                        <div v-if="datosInstitucion.length > 0 && datosInstitucion[0].ifcodigoEvaluacion === 1"
-                                            class="text-success">
-                                            <p><b>Código de evaluación</b></p>
-                                            <p v-if="tr.codigo_evaluacion">{{ tr.codigo_evaluacion }}</p>
-                                            <p v-else class="text-warning">código no configurado</p>
-                                        </div>
-                                    </vs-td>
-
-                                    <vs-td>
-                                        <b>Inicio:</b> {{ data[indextr].fecha_inicio }}<br>
-                                        <b>Fin:</b> {{ data[indextr].fecha_fin }}<br>
-                                        <vs-switch disabled color="success" v-model="data[indextr].estado"
-                                            style="width: 70px;">
-                                            <span slot="on">Activa</span>
-                                            <span slot="off">Inactiva</span>
-                                        </vs-switch>
-                                    </vs-td>
-
-                                    <vs-td :data="data[indextr].id" style="width: 260px;">
-                                        <vs-dropdown vs-custom-content vs-trigger-click>
-                                            <vs-button class="a-icons" href.prevent icon="more_vert" type="border"></vs-button>
-                                            <vs-dropdown-menu style="width: 320px;" class="cursor">
-                                                <vs-dropdown-item>
-                                                    <vs-button class="w-full" icon-pack="feather" icon="icon-edit"
-                                                            @click="agregarActivo = false; editarFormulario(data[indextr]); popupEditEval = true; id_evaluacion = data[indextr].id;"
-                                                            color="success" type="line">Editar evaluación</vs-button>
-                                                </vs-dropdown-item>
-                                                <vs-dropdown-item>
-                                                    <vs-button class="w-full"  icon-pack="feather"
-                                                        icon="icon-eye" @click="irRevision(data[indextr], 1);" color="dark"
-                                                        type="line">Previsualizar</vs-button>
-                                                </vs-dropdown-item>
-                                                <vs-dropdown-item>
-                                                    <vs-button class="w-full"  icon-pack="feather"
-                                                            icon="icon-check-circle" @click="irRevision(data[indextr], 0);"
-                                                            color="primary" type="line">Revisar evaluación</vs-button>
-                                                </vs-dropdown-item>
-                                                <vs-dropdown-item>
-                                                    <vs-button class="w-full"  icon-pack="feather"
-                                                            icon="icon-trash" @click="openConfirmEliminar(data[indextr]);"
-                                                            color="danger" type="line">Eliminar evaluación</vs-button>
-                                                </vs-dropdown-item>
-                                                <vs-dropdown-item>
-                                                    <vs-button class="w-full"  icon-pack="feather" icon="icon-link"
-                                                        @click="copiarLink(data[indextr]);" color="warning"
-                                                        type="line">Copiar link de evaluación</vs-button>
-                                                </vs-dropdown-item>
-                                            </vs-dropdown-menu>
-                                        </vs-dropdown>
-                                    </vs-td>
-                                </vs-tr>
-                            </template>
-                        </vs-table>
-
-                        <vs-button v-if="evaluaciones == 0" class="mt-6 mb-6" type="line"
-                            @click="limpiar(); popupEditEval = true; agregarActivo = true;" color="primary">Crear
-                            evaluación</vs-button>
-
+        </div>
+                <!----modal exportar--------->
+        <div v-if="activePrompt" class="evc-modal-fondo evc-modal-fondo-alto">
+            <div class="evc-modal evc-modal-chico" role="dialog" aria-modal="true">
+                <div class="evc-modal-cab">
+                    <h3 class="evc-modal-titulo">Exportar a Excel</h3>
+                    <button type="button" class="evc-modal-x" aria-label="Cerrar" @click="activePrompt = false; clearFields()"><feather-icon icon="XIcon" svgClasses="w-4 h-4" /></button>
+                </div>
+                <div class="evc-modal-cuerpo">
+                    <div class="evc-pop evc-root evc-pop-chico">
+                <div class="evc-campo">
+                    <label class="evc-label" for="evc-export-nombre">Nombre del archivo</label>
+                    <input id="evc-export-nombre" v-model="fileName" class="evc-input" type="text" placeholder="Ingrese el nombre del archivo" autocomplete="off">
+                </div>
+                <div class="evc-campo">
+                    <label class="evc-label">Formato</label>
+                    <v-select v-model="selectedFormat" :options="formats" />
+                </div>
+            </div>
+                    <div class="evc-acciones evc-acciones-sep">
+                        <button type="button" class="evc-btn evc-btn-sec" @click="activePrompt = false; clearFields()">Cancelar</button>
+                        <button type="button" class="evc-btn evc-btn-pri" @click="activePrompt = false; exportToExcel()">Exportar</button>
                     </div>
-                </vs-tab>
-                <vs-tab label="Calificaciones" @click="verCalificaciones()">
-                    <div v-if="respuestas.length === 0" class="mt-6">No existen calificaciones para este curso</div>
-                    <vs-table stripe v-else pagination max-items="25" search :data="respuestas">
-                        <template slot="header">
-                            <vs-button color="warning" size="small" style="font-size: 14px;"
-                                @click="activePrompt = true">Exportar</vs-button>
-                        </template>
-                        <template slot="thead">
-                            <vs-th sort-key="nombres">Estudiante</vs-th>
-                            <vs-th v-for="(item, index) in respuestas[0].calificaciones" :key="index">
-                                Ev{{ index }}
-                            </vs-th>
+                </div>
+            </div>
+        </div>
+        <!-- Confirmación -->
+        <div v-if="confirmacion" class="evc-modal-fondo evc-modal-fondo-alto">
+            <div class="evc-modal evc-modal-confirma" role="alertdialog" aria-modal="true" aria-labelledby="evc-confirma-titulo">
+                <div class="evc-modal-cab"><h3 id="evc-confirma-titulo" class="evc-modal-titulo">{{ confirmacion.titulo }}</h3></div>
+                <div class="evc-modal-cuerpo">
+                    <p class="evc-confirma-texto">{{ confirmacion.texto }}</p>
+                    <div class="evc-acciones">
+                        <button type="button" class="evc-btn evc-btn-sec" @click="resolverConfirmacion(false)">{{ confirmacion.cancelarTexto || 'Cancelar' }}</button>
+                        <button type="button" class="evc-btn" :class="confirmacion.peligro ? 'evc-btn-peligro-solido' : 'evc-btn-pri'" @click="resolverConfirmacion(true)">{{ confirmacion.aceptarTexto || 'Aceptar' }}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!----fin modal exportar--------->
+        <!---==============FIN MODALES============-->
 
-                        </template>
-                        <template slot-scope="{data}">
-                            <vs-tr :key="indextr" v-for="(tr, indextr) in data">
-                                <vs-td :data="tr">
-                                    {{ tr.Estudiante }}
-                                </vs-td>
+        <!-----===PROCESO====-->
+        <!-- Encabezado (en administración, embebido: solo el título del curso) -->
+        <encabezado-curso v-if="!modoAdmin" titulo="Evaluaciones" icono="CheckSquareIcon" color="violeta">
+            <template slot="subtitulo">
+                <template v-if="evaluaciones[0] != null"><b>{{ evaluaciones[0].nombre_curso }}</b> · Aula {{ evaluaciones[0].aula }} · </template>Código {{ setCurso }}
+            </template>
+        </encabezado-curso>
+        <div v-else class="evc-admin-cab">
+            <h2 v-if="evaluaciones[0] != null" class="evc-admin-titulo">{{ evaluaciones[0].nombre_curso }} · Aula {{ evaluaciones[0].aula }}</h2>
+            <span class="evc-admin-codigo">Código curso: {{ setCurso }}</span>
+        </div>
 
-                                <vs-td :key="$indexs" v-for="(item, $indexs) in tr.calificaciones">
-                                    <span v-if="item">
-                                        {{ item }}
+        <!-- Pestañas -->
+        <div class="evc-tabs" role="tablist">
+            <button type="button" role="tab" class="evc-tab" :class="{ 'evc-tab-activa': tab === 'evaluaciones' }"
+                :aria-selected="String(tab === 'evaluaciones')" @click="tab = 'evaluaciones'; getDatosInstitucion(); getEvalDoc()">
+                <feather-icon icon="CheckSquareIcon" svgClasses="w-4 h-4" /> Evaluaciones
+                <span class="evc-cont">{{ evaluaciones.length }}</span>
+            </button>
+            <button type="button" role="tab" class="evc-tab" :class="{ 'evc-tab-activa': tab === 'calificaciones' }"
+                :aria-selected="String(tab === 'calificaciones')" @click="tab = 'calificaciones'; verCalificaciones()">
+                <feather-icon icon="AwardIcon" svgClasses="w-4 h-4" /> Calificaciones
+                <span v-if="respuestas.length" class="evc-cont">{{ respuestas.length }}</span>
+            </button>
+            <button type="button" role="tab" class="evc-tab" :class="{ 'evc-tab-activa': tab === 'estudiantes' }"
+                :aria-selected="String(tab === 'estudiantes')" @click="tab = 'estudiantes'">
+                <feather-icon icon="UsersIcon" svgClasses="w-4 h-4" /> Lista estudiantes
+            </button>
+        </div>
+
+        <!--LISTADO DE EVALUACIONES-->
+        <section v-show="tab === 'evaluaciones'" role="tabpanel">
+            <div class="evc-barra">
+                <div class="evc-buscar">
+                    <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="evc-buscar-icono" />
+                    <input v-model="busquedaEval" type="search" class="evc-buscar-input" placeholder="Buscar evaluación…" aria-label="Buscar evaluación">
+                </div>
+                <span class="evc-espacio"></span>
+                <button type="button" class="evc-btn evc-btn-pri"
+                    @click="limpiar(); intento = false; tabEdit = 'datos'; popupEditEval = true; agregarActivo = true;">
+                    <feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Nueva evaluación
+                </button>
+            </div>
+
+            <p v-if="!evaluaciones.length" class="evc-vacio">
+                {{ evaluacionesCargadas ? 'Aún no hay evaluaciones en este curso. Crea la primera con «Nueva evaluación».' : 'Cargando evaluaciones…' }}
+            </p>
+            <p v-else-if="!evalFiltradas.length" class="evc-vacio">No hay evaluaciones que coincidan con la búsqueda.</p>
+
+            <ul v-else class="evc-grid">
+                <li v-for="tr in evalVisibles" :key="tr.id" class="evc-card">
+                    <div class="evc-chips">
+                        <span class="evc-chip" :class="tr.estado == 1 ? 'evc-chip-verde' : 'evc-chip-gris'">{{ tr.estado == 1 ? 'Activa' : 'Inactiva' }}</span>
+                        <span v-if="evalFinalizada(tr)" class="evc-chip evc-chip-ambar">Finalizada</span>
+                        <span v-if="tr.tipo_nombre" class="evc-chip evc-chip-violeta">{{ tr.tipo_nombre }}</span>
+                    </div>
+
+                    <h3 class="evc-card-titulo">{{ tr.nombre_evaluacion }}</h3>
+                    <p class="evc-card-asig">{{ tr.nombreasignatura }}</p>
+                    <p v-if="tr.descripcion && String(tr.descripcion).trim()" class="evc-card-desc">{{ tr.descripcion }}</p>
+
+                    <dl class="evc-meta">
+                        <div class="evc-meta-item"><dt>Puntos</dt><dd>{{ tr.puntos }}</dd></div>
+                        <div class="evc-meta-item"><dt>Duración</dt><dd>{{ tr.duracion }} min</dd></div>
+                        <div class="evc-meta-item"><dt>Inicio</dt><dd>{{ fechaCorta(tr.fecha_inicio) }}</dd></div>
+                        <div class="evc-meta-item"><dt>Fin</dt><dd>{{ fechaCorta(tr.fecha_fin) }}</dd></div>
+                    </dl>
+
+                    <p class="evc-card-nota">
+                        <feather-icon :icon="tr.ver_calificaciones == 1 ? 'EyeIcon' : 'EyeOffIcon'" svgClasses="w-4 h-4" />
+                        {{ tr.ver_calificaciones == 1 ? 'Los estudiantes pueden ver las respuestas' : 'Los estudiantes no pueden ver las respuestas' }}
+                    </p>
+                    <div v-if="datosInstitucion.length > 0 && datosInstitucion[0].ifcodigoEvaluacion === 1" class="evc-codigo">
+                        <span>Código de evaluación:</span>
+                        <b v-if="tr.codigo_evaluacion">{{ tr.codigo_evaluacion }}</b>
+                        <span v-else class="evc-codigo-falta">código no configurado</span>
+                    </div>
+
+                    <div class="evc-card-acciones">
+                        <button type="button" class="evc-btn evc-btn-pri evc-btn-peq" @click="irRevision(tr, 0);">
+                            <feather-icon icon="CheckCircleIcon" svgClasses="w-4 h-4" /> Revisar
+                        </button>
+                        <button type="button" class="evc-btn evc-btn-sec evc-btn-peq" @click="irRevision(tr, 1);">
+                            <feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Previsualizar
+                        </button>
+                        <button type="button" class="evc-btn evc-btn-sec evc-btn-peq"
+                            @click="agregarActivo = false; intento = false; tabEdit = 'datos'; editarFormulario(tr); popupEditEval = true; id_evaluacion = tr.id;">
+                            <feather-icon icon="EditIcon" svgClasses="w-4 h-4" /> Editar
+                        </button>
+                        <span class="evc-espacio"></span>
+                        <button type="button" class="evc-icono" title="Copiar link de evaluación" aria-label="Copiar link de evaluación" @click="copiarLink(tr);">
+                            <feather-icon icon="LinkIcon" svgClasses="w-4 h-4" />
+                        </button>
+                        <button type="button" class="evc-icono evc-icono-peligro" title="Eliminar evaluación" aria-label="Eliminar evaluación" @click="openConfirmEliminar(tr);">
+                            <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" />
+                        </button>
+                    </div>
+                </li>
+            </ul>
+
+            <div v-if="evalTotalPaginas > 1" class="evc-paginas">
+                <button type="button" class="evc-pag" :disabled="evalPagina === 1" @click="paginaEval = evalPagina - 1" aria-label="Página anterior"><feather-icon icon="ChevronLeftIcon" svgClasses="w-4 h-4" /></button>
+                <button v-for="p in evalTotalPaginas" :key="p" type="button" class="evc-pag" :class="{ 'evc-pag-activa': p === evalPagina }" @click="paginaEval = p">{{ p }}</button>
+                <button type="button" class="evc-pag" :disabled="evalPagina === evalTotalPaginas" @click="paginaEval = evalPagina + 1" aria-label="Página siguiente"><feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" /></button>
+            </div>
+        </section>
+
+        <!--CALIFICACIONES-->
+        <section v-show="tab === 'calificaciones'" role="tabpanel">
+            <p v-if="respuestas.length === 0" class="evc-vacio">No existen calificaciones para este curso</p>
+            <template v-else>
+                <div class="evc-barra">
+                    <span class="evc-cantidad">{{ califFiltradas.length }} {{ califFiltradas.length === 1 ? 'estudiante' : 'estudiantes' }}</span>
+                    <div class="evc-buscar">
+                        <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="evc-buscar-icono" />
+                        <input v-model="busquedaCalif" type="search" class="evc-buscar-input" placeholder="Buscar estudiante…" aria-label="Buscar estudiante">
+                    </div>
+                    <span class="evc-espacio"></span>
+                    <button type="button" class="evc-btn evc-btn-sec" @click="activePrompt = true">
+                        <feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /> Exportar
+                    </button>
+                </div>
+
+                <p v-if="!califFiltradas.length" class="evc-vacio">No hay estudiantes que coincidan con la búsqueda.</p>
+                <div v-else class="evc-tabla-caja evc-tabla-scroll">
+                    <table class="evc-tabla evc-tabla-notas">
+                        <thead>
+                            <tr>
+                                <th class="evc-col-fija">Estudiante</th>
+                                <th v-for="col in califColumnas" :key="col" class="evc-centro">Ev{{ col }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="(tr, indextr) in califVisibles" :key="indextr">
+                                <td class="evc-col-fija evc-estudiante">{{ tr.Estudiante }}</td>
+                                <td v-for="col in califColumnas" :key="col" class="evc-centro">
+                                    <span v-if="tr.calificaciones[col]" class="evc-nota-celda">
+                                        <b>{{ tr.calificaciones[col] }}</b>
                                         <!--boton mostrar detalles-->
-                                        <vs-button @click="verDetalles(tr, $indexs)" color="primary" class="ml-3"
-                                            type="filled" size="small"><i class="fa-solid fa-eye"></i>
-                                            Detalles</vs-button>
+                                        <button type="button" class="evc-btn evc-btn-sec evc-btn-mini" @click="verDetalles(tr, col)">
+                                            <feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Detalles
+                                        </button>
                                     </span>
-                                    <span v-else>0</span>
-                                </vs-td>
+                                    <span v-else class="evc-nota-cero">0</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
 
-                            </vs-tr>
-                        </template>
-                    </vs-table>
-                </vs-tab>
-                <vs-tab label="Lista estudiantes">
-                    <estudianteCursoVue :setCurso="setCurso" />
-                </vs-tab>
-            </vs-tabs>
-        </vx-card>
+                <div v-if="califTotalPaginas > 1" class="evc-paginas">
+                    <button type="button" class="evc-pag" :disabled="califPagina === 1" @click="paginaCalif = califPagina - 1" aria-label="Página anterior"><feather-icon icon="ChevronLeftIcon" svgClasses="w-4 h-4" /></button>
+                    <button v-for="p in califTotalPaginas" :key="p" type="button" class="evc-pag" :class="{ 'evc-pag-activa': p === califPagina }" @click="paginaCalif = p">{{ p }}</button>
+                    <button type="button" class="evc-pag" :disabled="califPagina === califTotalPaginas" @click="paginaCalif = califPagina + 1" aria-label="Página siguiente"><feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" /></button>
+                </div>
+            </template>
+        </section>
+
+        <!--LISTA DE ESTUDIANTES-->
+        <section v-show="tab === 'estudiantes'" role="tabpanel">
+            <estudianteCursoVue :setCurso="setCurso" />
+        </section>
+
         <!--========NUEVOS MODALES==========-->
         <!-- Modal Editar Evaluaciones-->
         <div class="demo-alignment">
-            <vs-popup fullscreen classContent="popup-example" v-bind:title="'Evaluación - GRUPO ' + radios1"
-                :active.sync="popupEditEval">
-                <vs-tabs alignment="fixed">
-                    <vs-tab label="Evaluación">
-                        <div class="vx-row mt-4">
-                            <div class="vx-col sm:w-1/2 w-full" align="left">
-                                <div style="font-size: 12px; margin-top: 15px;">Asignatura: </div>
-                                <vs-input disabled class="w-full" :value="local_nombreasignatura"></vs-input>
+            <div v-if="popupEditEval" class="evc-modal-fondo">
+            <div class="evc-modal" :class="popupSelecPreg ? 'evc-modal-lista' : 'evc-modal-ancho'" role="dialog" aria-modal="true">
+                <div class="evc-modal-cab">
+                    <h3 class="evc-modal-titulo">{{ popupSelecPreg ? 'Cargar preguntas del banco · Grupo ' + radios1 : (agregarActivo ? 'Nueva evaluación' : 'Editar evaluación') }}</h3>
+                    <button type="button" class="evc-modal-x" aria-label="Cerrar" @click="popupEditEval = false; popupSelecPreg = false"><feather-icon icon="XIcon" svgClasses="w-5 h-5" /></button>
+                </div>
+                <div class="evc-modal-cuerpo">
+                <div class="evc-pop evc-root evc-pop-ancho">
+                    <div v-if="!popupSelecPreg" class="evc-tabs" role="tablist">
+                        <button type="button" role="tab" class="evc-tab" :class="{ 'evc-tab-activa': tabEdit === 'datos' }" :aria-selected="String(tabEdit === 'datos')" @click="tabEdit = 'datos'">
+                            <feather-icon icon="SettingsIcon" svgClasses="w-4 h-4" /> Evaluación
+                        </button>
+                        <button type="button" role="tab" class="evc-tab" :class="{ 'evc-tab-activa': tabEdit === 'preguntas' }" :aria-selected="String(tabEdit === 'preguntas')" @click="tabEdit = 'preguntas'">
+                            <feather-icon icon="HelpCircleIcon" svgClasses="w-4 h-4" /> Preguntas
+                            <span v-if="evaluacion.id" class="evc-cont">{{ listaPreguntasEval.length }}</span>
+                        </button>
+                    </div>
+
+                    <!-- Datos de la evaluación -->
+                    <div v-show="tabEdit === 'datos'" class="evc-form">
+                        <div class="evc-fila">
+                            <div class="evc-campo">
+                                <label class="evc-label">Asignatura</label>
+                                <input disabled class="evc-input evc-input-bloqueado" type="text" :value="local_nombreasignatura">
                             </div>
-                            <div class="vx-col sm:w-1/2 w-full" align="left">
-                                <div style="font-size: 12px; margin-top: 15px;">Unidades </div>
-                                <v-select multiple :closeOnSelect="false" v-model="unidadSelected" class="mb-4"
+                            <div class="evc-campo">
+                                <label class="evc-label">Unidades</label>
+                                <v-select multiple :closeOnSelect="false" v-model="unidadSelected"
                                     :options="unidades" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
                             </div>
-                            <div class="vx-col sm:w-1/2 w-full" align="left">
-                                <div style="font-size: 12px;">Tipo de evaluación: </div>
-                                <v-select class="mb-4 w-full" v-model="tipoevaluacionselect" :options="tiposeval"
+                            <div class="evc-campo">
+                                <label class="evc-label">Tipo de evaluación *</label>
+                                <v-select :class="{ 'evc-select-error': intento && !tipoevaluacionselect }" v-model="tipoevaluacionselect" :options="tiposeval"
                                     :value="tipoevaluacionselect" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
                             </div>
-                            <div class="vx-col sm:w-1/2 w-full" align="left">
-                                <div style="font-size: 12px;">Cuántos grupos de evaluaciones desea crear </div>
-                                <v-select class="mb-4" v-if="agregarActivo === true" v-model="grupo_selected"
+                            <div class="evc-campo">
+                                <label class="evc-label">Cuántos grupos de evaluaciones desea crear *</label>
+                                <v-select v-if="agregarActivo === true" :class="{ 'evc-select-error': intento && !grupo_selected }" v-model="grupo_selected"
                                     :options="grupo_opciones" :value="grupo_selected" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
-                                <v-select class="mb-4" v-else v-model="grupo_selected" :options="grupo_opciones"
+                                <v-select v-else v-model="grupo_selected" :options="grupo_opciones"
                                     :value="grupo_selected" :dir="$vs.rtl ? 'rtl' : 'ltr'"
                                     @input="openConfirmgrupo(evaluacion)" />
                             </div>
-                            <div class="vx-col sm:w-1/2 w-full">
-                                <div style="font-size: 12px;">Fecha inicio: </div>
-                                <flat-pickr class="mb-4 w-full" :config="configdateTimePicker"
+                            <div class="evc-campo">
+                                <label class="evc-label">Fecha inicio *</label>
+                                <flat-pickr class="evc-input" :class="{ 'evc-input-error': intento && !evaluacion.fecha_inicio }" :config="configdateTimePicker"
                                     v-model="evaluacion.fecha_inicio" placeholder="Fecha inicio" />
                             </div>
-                            <div class="vx-col sm:w-1/2 w-full" align="left">
-                                <div style="font-size: 12px;">Fecha fin: </div>
-                                <flat-pickr class="mb-4 w-full" :config="configdateTimePicker"
+                            <div class="evc-campo">
+                                <label class="evc-label">Fecha fin *</label>
+                                <flat-pickr class="evc-input" :class="{ 'evc-input-error': intento && !evaluacion.fecha_fin }" :config="configdateTimePicker"
                                     v-model="evaluacion.fecha_fin" placeholder="Fecha fin" />
                             </div>
-                            <div class="vx-col sm:w-1/2 w-full">
-                                <vs-input type="number" class="inputx w-full mb-4" label="Duración (minutos)"
-                                    v-model="evaluacion.duracion" />
+                            <div class="evc-campo">
+                                <label class="evc-label" for="evc-duracion">Duración (minutos) *</label>
+                                <input id="evc-duracion" type="number" class="evc-input" :class="{ 'evc-input-error': intento && evaluacion.duracion === '' }"
+                                    v-model="evaluacion.duracion">
                             </div>
-                            <div class="vx-col sm:w-1/2 w-full">
-                                <vs-input type="number" class="inputx w-full mb-6" label="Puntos"
-                                    v-model="evaluacion.puntos" />
+                            <div class="evc-campo">
+                                <label class="evc-label" for="evc-puntos">Puntos *</label>
+                                <input id="evc-puntos" type="number" class="evc-input" :class="{ 'evc-input-error': intento && evaluacion.puntos === '' }"
+                                    v-model="evaluacion.puntos">
                             </div>
-                            <div class="vx-col sm:w-1/2 w-full">
-                                <vs-textarea class="inputx w-full mb-6" label="Nombre de Evaluación"
-                                   v-model="evaluacion.nombre_evaluacion" />
+                            <div class="evc-campo evc-campo-completo">
+                                <label class="evc-label" for="evc-nombre">Nombre de Evaluación *</label>
+                                <textarea id="evc-nombre" rows="2" class="evc-input evc-textarea" :class="{ 'evc-input-error': intento && !String(evaluacion.nombre_evaluacion || '').trim() }"
+                                    v-model="evaluacion.nombre_evaluacion"></textarea>
                             </div>
-                            <div class="vx-col sm:w-1/2 w-full">
-                                <vs-textarea class="inputx w-full mb-6" label="Descripción"
-                                   v-model="evaluacion.descripcion" />
+                            <div class="evc-campo evc-campo-completo">
+                                <label class="evc-label" for="evc-descripcion">Descripción</label>
+                                <textarea id="evc-descripcion" rows="3" class="evc-input evc-textarea"
+                                    v-model="evaluacion.descripcion"></textarea>
                             </div>
-                            <div class="vx-col sm:w-1/2 w-full mt-4" align="center">
-                                <vs-switch vs-icon-on="check" color="success" v-model="evaluacion.estado"
-                                    style="width: 120px;" class="mt-6 mb-4">
-                                    <span slot="on">Activa</span>
-                                    <span slot="off">Inactiva</span>
-                                </vs-switch>
+                        </div>
+
+                        <div class="evc-opciones">
+                            <div class="evc-opcion">
+                                <span class="evc-label">Estado</span>
+                                <label class="evc-switch">
+                                    <input type="checkbox" :checked="evaluacion.estado == true" @change="evaluacion.estado = $event.target.checked">
+                                    <span class="evc-switch-pista"></span>
+                                    <span class="evc-switch-texto">{{ evaluacion.estado == true ? 'Activa' : 'Inactiva' }}</span>
+                                </label>
                             </div>
-                            <div class="vx-col sm:w-1/2 w-full mt-4" align="center">
-                                <ul class="flex mt-2">
-                                    <li>
-                                        Estudiantes puede ver calificaciones:
-                                    </li>
-                                    <li class="ml-5">
-                                        <vs-radio v-model="evaluacion.ver_calificaciones"
-                                            vs-name="radios1ver_calificaciones" vs-value="1">Si</vs-radio>
-                                    </li>
-                                    <li>
-                                        <vs-radio v-model="evaluacion.ver_calificaciones" class="ml-2"
-                                            vs-name="radios1ver_calificaciones" vs-value="0">No</vs-radio>
-                                    </li>
-                                </ul>
-                            </div>
-                            <div class="vx-col sm:w-1/2 w-full mt-4" align="center"
-                                v-if="datosInstitucion.length > 0 && datosInstitucion[0].ifcodigoEvaluacion === 1">
-                                <ul class="flex mt-2">
-                                    <li>
-                                        Código que debe ingresar el estudiante:
-                                    </li>
-                                    <li class="ml-1" v-if="evaluacion.codigo_evaluacion"><b>{{
-                                        evaluacion.codigo_evaluacion
-                                            }}</b></li>
-                                    <li class="ml-2 text-warning" v-else>(Guarde para que se genere el código de
-                                        evaluación)
-                                    </li>
-                                </ul>
-                            </div>
-                            <vs-divider />
-                            <!--CARGAR PREGUNTAS ALEATORIAS-->
-                            <div class="vx-col sm:w-1/2 w-full mt-4" align="center">
-                                <vs-button class="mt-2 mb-2 w-full" v-if="agregarActivo === false" color="warning"
-                                    type="border"
-                                    @click="verPreguntasxEval(evaluacion.id); puntajeTotalGrupo = 0; popupEvalAleatoria = true">Cargar
-                                    preguntas aleatorias</vs-button>
-                            </div>
-                            <div class="vx-col sm:w-1/2 w-full mt-4" align="center">
-                                <vs-button class="mt-2 mb-2 w-full" v-if="agregarActivo === false" color="primary"
-                                    type="gradient" @click="editarEvaluacion(evaluacion)">Guardar</vs-button>
-                                <div v-else>
-                                    <vs-button class="mt-2 mb-2 w-full" v-if="guardadoActivo === false" color="success"
-                                        type="gradient" @click="agregar()">Guardar</vs-button>
+                            <div class="evc-opcion">
+                                <span class="evc-label">Los estudiantes pueden ver calificaciones</span>
+                                <div class="evc-segmento">
+                                    <label class="evc-radio">
+                                        <input type="radio" name="radios1ver_calificaciones" value="1" v-model="evaluacion.ver_calificaciones"><span>Sí</span>
+                                    </label>
+                                    <label class="evc-radio">
+                                        <input type="radio" name="radios1ver_calificaciones" value="0" v-model="evaluacion.ver_calificaciones"><span>No</span>
+                                    </label>
                                 </div>
                             </div>
-                        </div>
-                    </vs-tab>
-                    <vs-tab label="Preguntas">
-                        <div v-if="ifNoExistePreguntas && evaluacion.id" >
-                            <!--validacion si mi institucion tiene evaluacion personalizada-->
-                            <div v-if="datosInstitucion[0].evaluacion_personalizada == 1" align="center"  style="padding: 5px; border-radius: 5px; background-color: #FFDCD1; color: #1360BA;" class="mb-2">
-                                <p>Su <span class="font-bold">evaluación es personalizada</span>, no hay preguntas asignadas a su institución.</p>
+                            <div class="evc-opcion" v-if="datosInstitucion.length > 0 && datosInstitucion[0].ifcodigoEvaluacion === 1">
+                                <span class="evc-label">Código que debe ingresar el estudiante</span>
+                                <b v-if="evaluacion.codigo_evaluacion" class="evc-codigo-grande">{{ evaluacion.codigo_evaluacion }}</b>
+                                <span v-else class="evc-codigo-falta">(Guarde para que se genere el código de evaluación)</span>
                             </div>
                         </div>
-                        <!------lista preguntas por evaluacion----->
-                        <div v-if="evaluacion.id === undefined || evaluacion.id === ''"></div>
-                        <ul align="center" v-else class="mt-6 mb-2"
-                            style="border: 1px solid #D5D5D5; border-radius: 5px;">
-                            <vs-radio v-for="(itemp, indexp) in cant_gruposSelec" :key="indexp" v-model="radios1"
-                                v-bind:vs-value="indexp + 1" class="m-3" @input="verPreguntasxEval(evaluacion.id)">
-                                Grupo {{ indexp + 1 }}
-                            </vs-radio>
-                        </ul>
-                        <vs-table stripe v-if="preguntasEvaluaciones != 0" v-model="pregSelected" pagination
-                            max-items="25" search :data="preguntasEvaluaciones.items">
-                            <template slot="header">
-                                <vs-button @click="popupEditEval = false; popupSelecPreg = true; verPreguntas();"
-                                    class="mr-1" size="small" style="font-size: 14px;" color="dark" type="filled">Cargar
-                                    preguntas</vs-button>
-                                <vs-button @click="irPreguntas" size="small" style="font-size: 14px;" color="primary"
-                                    type="filled" class="mr-3">Crear mis preguntas</vs-button>
-                            </template>
-                            <template slot="thead">
-                                <vs-th sort-key="descripcion" style="font-size: 15px; color: #18DE8A;">Preguntas de mi
-                                    evaluación - Cantidad: {{ preguntasEvaluaciones.items.length }} - Puntaje:
-                                    {{ puntajeTotalGrupo }}
-                                </vs-th>
-                                <vs-th sort-key="nombre_tipo">Detalle</vs-th>
-                                <vs-th>Acciones</vs-th>
-                            </template>
-                            <template slot-scope="{data}">
-                                <vs-tr :data="tr" :key="indextr" v-for="(tr, indextr) in data">
-                                    <vs-td :data="data[indextr].descripcion">
-                                        Tema: {{ data[indextr].nombre_tema }}<br>
-                                        <span v-html="renderLatex(data[indextr].descripcion)"></span>
-                                        {{data[indextr].img_pregunta  }}
-                                        <img v-if="data[indextr].img_pregunta != '' && data[indextr].img_pregunta != 'null' && data[indextr].img_pregunta != null"
-                                            v-bind:src="$data_url + 'archivos/img/img_preguntas/' + data[indextr].img_pregunta"
-                                            class="img-responsive" style="border-radius: 5px;" width="100px">
-                                        <vs-collapse>
-                                            <vs-collapse-item>
-                                                <div slot="header">
-                                                    Opciones
-                                                </div>
-                                                <div class="mb-5" :key="indexitem"
-                                                    v-for="(item, indexitem) in data[indextr].opciones">
-                                                    <div style="width: 100%; font-size: 12px; color: #0DCD88;"
-                                                        v-if="item.tipo === 1">Respuesta correcta<br></div>
-                                                    <div style="width: 100%; font-size: 12px; color: #FD5858;" v-else>
-                                                        Respuesta incorrecta<br></div>
-                                                    <div style="width: 100%"><span v-html="renderLatex(item.opcion)"></span><br></div>
-                                                    <div style="width: 100%"><img
-                                                            v-if="item.img_opcion != '' && item.img_opcion != 'null' && item.img_opcion != null"
-                                                            v-bind:src="$data_url + 'archivos/img/img_preguntas/' + item.img_opcion"
-                                                            class="img-responsive" style="border-radius: 5px;"
-                                                            width="100px"></div>
-                                                </div>
-                                                <div v-if="data[indextr].opciones.length == 0">
-                                                    <p class="text-center text-danger">No hay opciones para esta pregunta</p>
-                                                </div>
-                                            </vs-collapse-item>
-                                        </vs-collapse>
-                                    </vs-td>
 
-                                    <vs-td :data="data[indextr].nombre_tipo">
-                                        {{ data[indextr].clasificacion }}<br>
-                                        <b>Puntaje:</b> {{ data[indextr].puntaje_pregunta }}<br>
-                                        <b>Tipo:</b> {{ data[indextr].nombre_tipo }}
-                                    </vs-td>
+                        <p v-if="intento && camposIncompletos" class="evc-error" role="alert">Completa los campos marcados en rojo.</p>
 
-                                    <vs-td>
-                                        <vs-button @click="quitarPregunta(data[indextr], data[indextr].id_pre_evas)"
-                                            color="danger" style="font-size: 13px;" type="filled"
-                                            size="small">eliminar</vs-button>
-                                    </vs-td>
-                                </vs-tr>
+                        <div class="evc-acciones evc-acciones-sep">
+                            <!--CARGAR PREGUNTAS ALEATORIAS-->
+                            <button type="button" v-if="agregarActivo === false" class="evc-btn evc-btn-ambar"
+                                @click="verPreguntasxEval(evaluacion.id); puntajeTotalGrupo = 0; popupEvalAleatoria = true">
+                                <feather-icon icon="ShuffleIcon" svgClasses="w-4 h-4" /> Cargar preguntas aleatorias
+                            </button>
+                            <span class="evc-espacio"></span>
+                            <button type="button" class="evc-btn evc-btn-sec" @click="popupEditEval = false">Cancelar</button>
+                            <button type="button" v-if="agregarActivo === false" class="evc-btn evc-btn-pri"
+                                @click="intento = true; editarEvaluacion(evaluacion)">Guardar</button>
+                            <template v-else>
+                                <button type="button" v-if="guardadoActivo === false" class="evc-btn evc-btn-pri"
+                                    @click="intento = true; agregar()">Guardar</button>
                             </template>
-                        </vs-table>
-                        <div align="center" class="mb-5 mt-5" color="#842993" v-if="preguntasEvaluaciones == 0">
-                            <div class="mt-6" v-if="evaluacion.id === undefined || evaluacion.id === ''">
-                                Debe crear una evaluación antes de cargar preguntas.
-                            </div>
-                            <div v-else class="mt-6">
-                                <vs-button color="primary" type="line" class="ml-4"
-                                    @click="popupEditEval = false; popupSelecPreg = true; verPreguntas(evaluacion.id);">Cargar
-                                    preguntas</vs-button>
-                                <vs-button @click="irPreguntas" color="primary" type="line" class="ml-3">Crear mis
-                                    preguntas</vs-button>
-                            </div>
                         </div>
-                    </vs-tab>
-                    <!-----------fin lista preguntas por evaluacion------------->
-                </vs-tabs>
-            </vs-popup>
-        </div>
-        <!----fin modal editar--->
-        <!-- Modal Preguntas-->
-        <div class="demo-alignment">
-            <vs-popup fullscreen classContent="popup-example"
-                v-bind:title="'Seleccione las preguntas para esta Evaluación - GRUPO ' + radios1"
-                :active.sync="popupSelecPreg">
-                <b>Asignaturas:</b> {{ local_nombreasignatura }}<br>
-                <div v-if="preguntas != 0"> <b>Cantidad preguntas:</b> {{ preguntas.items.length }}</div>
-                <vs-table stripe v-if="preguntas != 0" v-model="pregSelected" pagination max-items="25" search
-                    :data="preguntas.items">
+                    </div>
 
-                    <template slot="header">
-                        <vs-button @click="popupSelecPreg = false; popupEditEval = true;" class="mr-2" size="small"
-                            style="font-size: 14px;" color="primary" type="filled"> ← Volver</vs-button>
-
-                        <v-select v-model="unidadSelectedFiltrar" class="mr-2" :options="unidadesFiltrar"
-                            @input="filtrarPreguntasxUnidad()" style="width: 180px; min-width: 60px;"
-                            :dir="$vs.rtl ? 'rtl' : 'ltr'" />
-
-                        <v-select v-model="tipoSelected" class="mr-2" :options="tipos" @input="filtrarTipos()"
-                            style="width: 250px; min-width: 60px;" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
-
-                        <v-select v-model="bancoSelected" class="mr-2" :options="bancos" @input="filtrarBancos()"
-                            style="width: 250px; min-width: 60px;" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
-                    </template>
-
-                    <template slot="thead">
-                        <vs-th width="60%" sort-key="descripcion">Pregunta</vs-th>
-                        <vs-th width="20%" sort-key="tipo">Tipo</vs-th>
-                        <vs-th width="20%">Acciones</vs-th>
-                    </template>
-
-                    <template slot-scope="{data}">
-                        <vs-tr :data="tr" :key="indextr" v-for="(tr, indextr) in data">
-                            <vs-td :data="data[indextr].descripcion">
-                                Tema: {{ data[indextr].nombre_tema }} <br>
-                                <span v-html="renderLatex(data[indextr].descripcion)"></span>
-                                <img v-if="data[indextr].img_pregunta != '' && data[indextr].img_pregunta != 'null' && data[indextr].img_pregunta != null"
-                                    v-bind:src="$data_url + 'archivos/img/img_preguntas/' + data[indextr].img_pregunta"
-                                    class="img-responsive" width="100px" style="border-radius: 5px;">
-
-                                <vs-collapse>
-                                    <vs-collapse-item>
-                                        <div slot="header">
-                                            Opciones
+                    <!-- Preguntas de la evaluación -->
+                    <div v-show="tabEdit === 'preguntas'" class="evc-form">
+                        <!-- Banco de preguntas: vista dentro del mismo modal -->
+                        <div v-if="popupSelecPreg" class="evc-subvista">
+                    <div class="evc-pop evc-root evc-pop-ancho">
+                                    <div class="evc-barra">
+                                        <button type="button" class="evc-btn evc-btn-sec" @click="popupSelecPreg = false; verPreguntasxEval(evaluacion.id);">
+                                            <feather-icon icon="ArrowLeftIcon" svgClasses="w-4 h-4" /> Volver
+                                        </button>
+                                        <span class="evc-asig"><b>Asignatura:</b> {{ local_nombreasignatura }}</span>
+                                        <span class="evc-espacio"></span>
+                                        <span v-if="listaPreguntasSel.length" class="evc-chip evc-chip-azul">Cantidad preguntas: {{ listaPreguntasSel.length }}</span>
+                                    </div>
+                
+                                    <div class="evc-filtros">
+                                        <div class="evc-campo">
+                                            <label class="evc-label">Unidad</label>
+                                            <v-select v-model="unidadSelectedFiltrar" :options="unidadesFiltrar"
+                                                @input="filtrarPreguntasxUnidad()" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
                                         </div>
-                                        <div class="mb-5" :key="indexitem"
-                                            v-for="(item, indexitem) in data[indextr].opciones">
-                                            <div style="width: 100%; font-size: 12px; color: #0DCD88;"
-                                                v-if="item.tipo === 1">Respuesta correcta<br></div>
-                                            <div style="width: 100%; font-size: 12px; color: #FD5858;" v-else>Respuesta
-                                                incorrecta<br></div>
-                                            <div style="width: 100%"><span v-html="renderLatex(item.opcion)"></span><br></div>
-                                            <div style="width: 100%"><img
-                                                    v-if="item.img_opcion != '' && item.img_opcion != 'null' && item.img_opcion != null"
-                                                    v-bind:src="$data_url + 'archivos/img/img_preguntas/' + item.img_opcion"
-                                                    class="img-responsive" style="border-radius: 5px;" width="100px">
+                                        <div class="evc-campo">
+                                            <label class="evc-label">Tipo de pregunta</label>
+                                            <v-select v-model="tipoSelected" :options="tipos" @input="filtrarTipos()"
+                                                :dir="$vs.rtl ? 'rtl' : 'ltr'" />
+                                        </div>
+                                        <div class="evc-campo">
+                                            <label class="evc-label">Banco de preguntas</label>
+                                            <v-select v-model="bancoSelected" :options="bancos" @input="filtrarBancos()"
+                                                :dir="$vs.rtl ? 'rtl' : 'ltr'" />
+                                        </div>
+                                        <div v-if="listaPreguntasSel.length" class="evc-campo">
+                                            <label class="evc-label" for="evc-buscar-sel">Buscar</label>
+                                            <div class="evc-buscar evc-buscar-ancho">
+                                                <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="evc-buscar-icono" />
+                                                <input id="evc-buscar-sel" v-model="busquedaPregSel" type="search" class="evc-buscar-input" placeholder="Buscar pregunta…">
                                             </div>
                                         </div>
-                                    </vs-collapse-item>
-                                </vs-collapse>
-                            </vs-td>
+                                    </div>
+                
+                                    <template v-if="listaPreguntasSel.length">
+                                        <p v-if="!pregSelFiltradas.length" class="evc-vacio">No hay preguntas que coincidan con la búsqueda.</p>
+                                        <ul v-else class="evc-lista-preg">
+                                            <pregunta-tarjeta v-for="(tr, indextr) in pregSelVisibles" :key="tr.id || indextr" :pregunta="tr">
+                                                <button type="button" class="evc-btn evc-btn-ok evc-btn-peq" @click="cargarPregunta(tr, tr)">
+                                                    <feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Agregar
+                                                </button>
+                                            </pregunta-tarjeta>
+                                        </ul>
+                
+                                        <div v-if="pregSelTotalPaginas > 1" class="evc-paginas">
+                                            <button type="button" class="evc-pag" :disabled="pregSelPagina === 1" @click="paginaPregSel = pregSelPagina - 1" aria-label="Página anterior"><feather-icon icon="ChevronLeftIcon" svgClasses="w-4 h-4" /></button>
+                                            <button v-for="p in pregSelTotalPaginas" :key="p" type="button" class="evc-pag" :class="{ 'evc-pag-activa': p === pregSelPagina }" @click="paginaPregSel = p">{{ p }}</button>
+                                            <button type="button" class="evc-pag" :disabled="pregSelPagina === pregSelTotalPaginas" @click="paginaPregSel = pregSelPagina + 1" aria-label="Página siguiente"><feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" /></button>
+                                        </div>
+                                    </template>
+                
+                                    <template v-else>
+                                        <p class="evc-vacio">
+                                            <span v-if="unidadSelected === ''">Seleccione una unidad</span>
+                                            <span v-else>No existen preguntas para esta unidad.</span>
+                                            <br>
+                                            <span v-if="tipoSelected === '' && unidadSelected != ''">Seleccione un tipo</span>
+                                            <span v-else>No existen preguntas para el tipo seleccionado</span>
+                                        </p>
+                                    </template>
+                                </div>
+                        </div>
+                        <template v-else>
+                        <div v-if="ifNoExistePreguntas && evaluacion.id">
+                            <!--validacion si mi institucion tiene evaluacion personalizada-->
+                            <p v-if="datosInstitucion.length > 0 && datosInstitucion[0].evaluacion_personalizada == 1" class="evc-aviso evc-aviso-rojo">
+                                Su <b>evaluación es personalizada</b>, no hay preguntas asignadas a su institución.
+                            </p>
+                        </div>
 
-                            <vs-td :data="data[indextr].nombre_tipo">
-                                {{ data[indextr].clasificacion }}<br>
-                                <b>Puntaje:</b> {{ data[indextr].puntaje_pregunta }}<br>
-                                <b>Tipo:</b> {{ data[indextr].nombre_tipo }}
-                            </vs-td>
+                        <p v-if="evaluacion.id === undefined || evaluacion.id === ''" class="evc-vacio">
+                            Debe crear una evaluación antes de cargar preguntas.
+                        </p>
+                        <template v-else>
+                            <!------lista preguntas por evaluacion----->
+                            <div class="evc-grupos" role="group" aria-label="Grupo de preguntas">
+                                <button v-for="(itemp, indexp) in cant_gruposSelec" :key="indexp" type="button" class="evc-grupo"
+                                    :class="{ 'evc-grupo-activo': radios1 === indexp + 1 }"
+                                    @click="radios1 = indexp + 1; verPreguntasxEval(evaluacion.id)">
+                                    Grupo {{ indexp + 1 }}
+                                </button>
+                            </div>
 
-                            <vs-td :data="data[indextr].id">
-                                <vs-button @click="cargarPregunta(data[indextr], data[indextr])" size="small"
-                                    style="font-size: 13px;" color="success" type="filled">Agregar</vs-button>
-                            </vs-td>
+                            <div class="evc-barra">
+                                <div class="evc-resumen">
+                                    <span class="evc-chip evc-chip-verde">Cantidad: {{ listaPreguntasEval.length }}</span>
+                                    <span class="evc-chip evc-chip-azul">Puntaje: {{ puntajeTotalGrupo }}<template v-if="evaluacion.puntos !== ''"> / {{ evaluacion.puntos }}</template></span>
+                                </div>
+                                <div v-if="listaPreguntasEval.length" class="evc-buscar">
+                                    <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="evc-buscar-icono" />
+                                    <input v-model="busquedaPregEval" type="search" class="evc-buscar-input" placeholder="Buscar pregunta…" aria-label="Buscar pregunta">
+                                </div>
+                                <span class="evc-espacio"></span>
+                                <button type="button" class="evc-btn evc-btn-sec"
+                                    @click="popupSelecPreg = true; verPreguntas();">
+                                    <feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /> Cargar preguntas
+                                </button>
+                                <button type="button" class="evc-btn evc-btn-pri" @click="irPreguntas">
+                                    <feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Crear mis preguntas
+                                </button>
+                            </div>
 
-                        </vs-tr>
-                    </template>
-                </vs-table>
+                            <p v-if="!listaPreguntasEval.length" class="evc-vacio">Este grupo aún no tiene preguntas. Usa «Cargar preguntas» para agregar del banco o «Crear mis preguntas».</p>
+                            <p v-else-if="!pregEvalFiltradas.length" class="evc-vacio">No hay preguntas que coincidan con la búsqueda.</p>
+                            <ul v-else class="evc-lista-preg">
+                                <pregunta-tarjeta v-for="(tr, indextr) in pregEvalVisibles" :key="tr.id_pre_evas || indextr" :pregunta="tr">
+                                    <button type="button" class="evc-btn evc-btn-peligro evc-btn-peq" @click="quitarPregunta(tr, tr.id_pre_evas)">
+                                        <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" /> Quitar
+                                    </button>
+                                </pregunta-tarjeta>
+                            </ul>
 
-                <div class="mb-6 mt-5" color="#842993" v-if="preguntas == 0">
-                    <vs-button @click="popupSelecPreg = false; popupEditEval = true;" class="mr-2" size="small"
-                        style="font-size: 14px;" color="primary" type="filled"> ← Volver</vs-button>
-
-                    <v-select v-model="unidadSelectedFiltrar" class="mr-2" :options="unidadesFiltrar"
-                        @input="filtrarPreguntasxUnidad()" style="display: inline-block; width: 180px; min-width: 60px;"
-                        :dir="$vs.rtl ? 'rtl' : 'ltr'" />
-
-                    <v-select v-model="tipoSelected" class="mb-6" :options="tipos" @input="filtrarTipos()"
-                        style="width: 250px; min-width: 60px; display: inline-block;" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
-
-                    <v-select v-model="bancoSelected" class="mr-2" :options="bancos" @input="filtrarBancos()"
-                        style="display: inline-block; width: 250px; min-width: 60px;" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
-
-                    <div class="w-full mt-6" align="center" style="height: 700px;" v-if="unidadSelected === ''">
-                        Seleccione
-                        una
-                        unidad</div>
-
-                    <div class="w-full mt-6" align="center" style="height: 700px;" v-else>No existen preguntas para esta
-                        unidad.
+                            <div v-if="pregEvalTotalPaginas > 1" class="evc-paginas">
+                                <button type="button" class="evc-pag" :disabled="pregEvalPagina === 1" @click="paginaPregEval = pregEvalPagina - 1" aria-label="Página anterior"><feather-icon icon="ChevronLeftIcon" svgClasses="w-4 h-4" /></button>
+                                <button v-for="p in pregEvalTotalPaginas" :key="p" type="button" class="evc-pag" :class="{ 'evc-pag-activa': p === pregEvalPagina }" @click="paginaPregEval = p">{{ p }}</button>
+                                <button type="button" class="evc-pag" :disabled="pregEvalPagina === pregEvalTotalPaginas" @click="paginaPregEval = pregEvalPagina + 1" aria-label="Página siguiente"><feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" /></button>
+                            </div>
+                        </template>
+                        </template>
                     </div>
-
-                    <div class="w-full mt-6" align="center" style="height: 700px;"
-                        v-if="tipoSelected === '' && unidadSelected != ''">Seleccione un tipo</div>
-
-                    <div class="w-full mt-6" align="center" style="height: 700px;" v-else>No existen preguntas para el
-                        tipo
-                        seleccionado</div>
                 </div>
-
-            </vs-popup>
-        </div>
-        <!----fin modal preguntas--->
-        <!--MODAL PARA MOSTRAR LOS DETALLES DE LA CALIFICACION-->
-        <vs-popup classContent="popup-example" title="Detalle de calificación" :active.sync="popupDetalleCalificacion">
-            <div v-if="popupDetalleCalificacion">
-                <div v-if="arrayDetalleCalificacion.length > 0">
-                    <vs-list>
-                        <vs-list-header :title="arrayDetalleCalificacion[0].estudiante"></vs-list-header>
-                        <vs-list-item title="Calificación"
-                            :subtitle="arrayDetalleCalificacion[0].calificacion"></vs-list-item>
-                        <vs-list-item title="Cédula" :subtitle="arrayDetalleCalificacion[0].cedula"></vs-list-item>
-                        <vs-list-item title="Fecha que realiza la evaluación"
-                            :subtitle="arrayDetalleCalificacion[0].fecha_inicio_evaluacion"></vs-list-item>
-                        <vs-list-item title="Fecha que finaliza"
-                            :subtitle="arrayDetalleCalificacion[0].fecha_fin_evaluacion !== null ? arrayDetalleCalificacion[0].fecha_fin_evaluacion : (arrayDetalleCalificacion[0].updated_at === arrayDetalleCalificacion[0].fecha_inicio_evaluacion ? 'Evaluación en curso' : arrayDetalleCalificacion[0].updated_at)">
-                        </vs-list-item>
-                        <vs-list-item title="Dirección IP" :subtitle="arrayDetalleCalificacion[0].ip"></vs-list-item>
-                    </vs-list>
-                    <div class="flex justify-center">
-                        <!--boton para resetear evaluación-->
-                        <vs-button @click="confirmResetearEvaluacion(ObjectResetSelected = arrayDetalleCalificacion[0])"
-                            color="danger" type="filled" class="mt-4">Resetear evaluación</vs-button>
-                    </div>
-                </div>
-                <div v-else>
-                    <p>No se enconto datos del estudiante</p>
                 </div>
             </div>
-        </vs-popup>
+            </div>
+        </div>
+        <!----fin modal editar--->
+
+        <!-- Crear pregunta: modal aparte, angosto, encima del de la evaluación -->
+        <div v-if="popupCrearPreguntas" class="evc-modal-fondo evc-modal-fondo-alto">
+            <div class="evc-modal evc-modal-crear" role="dialog" aria-modal="true">
+                <div class="evc-modal-cab">
+                    <h3 class="evc-modal-titulo">Crear pregunta</h3>
+                    <button type="button" class="evc-modal-x" aria-label="Cerrar" @click="cerrarCrearPreguntas"><feather-icon icon="XIcon" svgClasses="w-5 h-5" /></button>
+                </div>
+                <div class="evc-modal-cuerpo">
+                    <crear-preguntas modo-evaluacion @cerrar="cerrarCrearPreguntas" @agregada="verPreguntasxEval(evaluacion.id)" />
+                </div>
+            </div>
+        </div>
+
+
+        <!--MODAL PARA MOSTRAR LOS DETALLES DE LA CALIFICACION-->
+        <div v-if="popupDetalleCalificacion" class="evc-modal-fondo">
+            <div class="evc-modal evc-modal-chico" role="dialog" aria-modal="true">
+                <div class="evc-modal-cab">
+                    <h3 class="evc-modal-titulo">Detalle de calificación</h3>
+                    <button type="button" class="evc-modal-x" aria-label="Cerrar" @click="popupDetalleCalificacion = false"><feather-icon icon="XIcon" svgClasses="w-5 h-5" /></button>
+                </div>
+                <div class="evc-modal-cuerpo">
+            <div v-if="popupDetalleCalificacion" class="evc-pop evc-root evc-pop-chico">
+                <div v-if="arrayDetalleCalificacion.length > 0">
+                    <h4 class="evc-det-nombre">{{ arrayDetalleCalificacion[0].estudiante }}</h4>
+                    <dl class="evc-det">
+                        <div class="evc-det-fila"><dt>Calificación</dt><dd><b>{{ arrayDetalleCalificacion[0].calificacion }}</b></dd></div>
+                        <div class="evc-det-fila"><dt>Cédula</dt><dd>{{ arrayDetalleCalificacion[0].cedula }}</dd></div>
+                        <div class="evc-det-fila"><dt>Fecha que realiza la evaluación</dt><dd>{{ arrayDetalleCalificacion[0].fecha_inicio_evaluacion }}</dd></div>
+                        <div class="evc-det-fila"><dt>Fecha que finaliza</dt>
+                            <dd>{{ arrayDetalleCalificacion[0].fecha_fin_evaluacion !== null ? arrayDetalleCalificacion[0].fecha_fin_evaluacion : (arrayDetalleCalificacion[0].updated_at === arrayDetalleCalificacion[0].fecha_inicio_evaluacion ? 'Evaluación en curso' : arrayDetalleCalificacion[0].updated_at) }}</dd>
+                        </div>
+                        <div class="evc-det-fila"><dt>Dirección IP</dt><dd>{{ arrayDetalleCalificacion[0].ip }}</dd></div>
+                    </dl>
+                    <div class="evc-acciones evc-acciones-sep">
+                        <button type="button" class="evc-btn evc-btn-sec" @click="popupDetalleCalificacion = false">Cerrar</button>
+                        <!--boton para resetear evaluación-->
+                        <button type="button" class="evc-btn evc-btn-peligro" @click="confirmResetearEvaluacion(ObjectResetSelected = arrayDetalleCalificacion[0])">
+                            <feather-icon icon="RefreshCwIcon" svgClasses="w-4 h-4" /> Resetear evaluación
+                        </button>
+                    </div>
+                </div>
+                <p v-else class="evc-vacio">No se encontró datos del estudiante</p>
+            </div>
+            </div>
+            </div>
+        </div>
         <!--========FIN NUEVOS MODALES==========-->
     </div>
 </template>
@@ -601,6 +586,8 @@ import moment from 'moment'
 import VueRouter from 'vue-router'
 import $ from 'jquery'
 import estudianteCursoVue from '@/views/docentes/components/estudianteCurso.vue'
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
+import PreguntaTarjeta from './PreguntaTarjeta.vue'
 import historicoMixin from "@/mixins/historicomix";
 import { renderLatex } from '@/utils/renderLatex'
 import 'mathlive/mathlive-static.css'
@@ -744,14 +731,15 @@ export default {
                 { id: '5', label: 'Grupo 5' }
             ],
             estudiantesEval: [],
-            activePromptGrupo: false,
+            confirmacion: null,
             textoConfirmgrup: '',
             puntajeTotalGrupo: 0,
             popupEvalAleatoria: false,
             tipospreguntas: [],
             configdateTimePicker: {
                 enableTime: true,
-                dateFormat: 'Y-m-d H:i:s'
+                // «S» (mayúscula) rellena el cero de los segundos: antes con «s» se veía «10:00:0»
+                dateFormat: 'Y-m-d H:i:S'
             },
             bancoSelected: { id: '3', label: 'Ambas' },
             bancos: [
@@ -783,6 +771,22 @@ export default {
             setCurso: '',
             idInstitucionConsulta: '',
             ifNoExistePreguntas: false,
+            // --- solo diseño (pestañas, búsquedas y paginación propias) ---
+            tab: 'evaluaciones',
+            tabEdit: 'datos',
+            intento: false,
+            evaluacionesCargadas: false,
+            busquedaEval: '',
+            paginaEval: 1,
+            porPaginaEval: 6,
+            busquedaCalif: '',
+            paginaCalif: 1,
+            porPaginaCalif: 25,
+            busquedaPregEval: '',
+            paginaPregEval: 1,
+            busquedaPregSel: '',
+            paginaPregSel: 1,
+            porPaginaPreg: 10,
         }
     },
     components: {
@@ -790,6 +794,85 @@ export default {
         'crear-preguntas': crearPreguntas,
         flatPickr,
         estudianteCursoVue,
+        EncabezadoCurso,
+        PreguntaTarjeta,
+    },
+    computed: {
+        // true cuando la pantalla va embebida en administración (sin encabezado de curso)
+        modoAdmin() {
+            return Object.keys(this.evaluacionAdmin || {}).length > 0 || Object.keys(this.nuevaEvaluacionAdmin || {}).length > 0
+        },
+        evalFiltradas() {
+            const q = this.normalizar(this.busquedaEval).trim()
+            if (!q) return this.evaluaciones
+            return this.evaluaciones.filter(e => this.normalizar([e.nombre_evaluacion, e.descripcion, e.tipo_nombre, e.nombreasignatura].join(' ')).includes(q))
+        },
+        evalTotalPaginas() {
+            return Math.max(1, Math.ceil(this.evalFiltradas.length / this.porPaginaEval))
+        },
+        evalPagina() {
+            return Math.min(this.paginaEval, this.evalTotalPaginas)
+        },
+        evalVisibles() {
+            return this.evalFiltradas.slice((this.evalPagina - 1) * this.porPaginaEval, this.evalPagina * this.porPaginaEval)
+        },
+        califColumnas() {
+            return this.respuestas.length ? Object.keys(this.respuestas[0].calificaciones || {}) : []
+        },
+        califFiltradas() {
+            const q = this.normalizar(this.busquedaCalif).trim()
+            if (!q) return this.respuestas
+            return this.respuestas.filter(r => this.normalizar(r.Estudiante).includes(q))
+        },
+        califTotalPaginas() {
+            return Math.max(1, Math.ceil(this.califFiltradas.length / this.porPaginaCalif))
+        },
+        califPagina() {
+            return Math.min(this.paginaCalif, this.califTotalPaginas)
+        },
+        califVisibles() {
+            return this.califFiltradas.slice((this.califPagina - 1) * this.porPaginaCalif, this.califPagina * this.porPaginaCalif)
+        },
+        listaPreguntasEval() {
+            return (this.preguntasEvaluaciones && this.preguntasEvaluaciones.items) || []
+        },
+        pregEvalFiltradas() {
+            return this.filtrarPreguntasTexto(this.listaPreguntasEval, this.busquedaPregEval)
+        },
+        pregEvalTotalPaginas() {
+            return Math.max(1, Math.ceil(this.pregEvalFiltradas.length / this.porPaginaPreg))
+        },
+        pregEvalPagina() {
+            return Math.min(this.paginaPregEval, this.pregEvalTotalPaginas)
+        },
+        pregEvalVisibles() {
+            return this.pregEvalFiltradas.slice((this.pregEvalPagina - 1) * this.porPaginaPreg, this.pregEvalPagina * this.porPaginaPreg)
+        },
+        listaPreguntasSel() {
+            return (this.preguntas && this.preguntas.items) || []
+        },
+        pregSelFiltradas() {
+            return this.filtrarPreguntasTexto(this.listaPreguntasSel, this.busquedaPregSel)
+        },
+        pregSelTotalPaginas() {
+            return Math.max(1, Math.ceil(this.pregSelFiltradas.length / this.porPaginaPreg))
+        },
+        pregSelPagina() {
+            return Math.min(this.paginaPregSel, this.pregSelTotalPaginas)
+        },
+        pregSelVisibles() {
+            return this.pregSelFiltradas.slice((this.pregSelPagina - 1) * this.porPaginaPreg, this.pregSelPagina * this.porPaginaPreg)
+        },
+        camposIncompletos() {
+            const e = this.evaluacion
+            return !String(e.nombre_evaluacion || '').trim() || e.puntos === '' || e.duracion === '' || !e.fecha_inicio || !e.fecha_fin || !this.tipoevaluacionselect || !this.grupo_selected
+        },
+    },
+    watch: {
+        busquedaEval() { this.paginaEval = 1 },
+        busquedaCalif() { this.paginaCalif = 1 },
+        busquedaPregEval() { this.paginaPregEval = 1 },
+        busquedaPregSel() { this.paginaPregSel = 1 },
     },
     created() {
         let me = this;
@@ -850,6 +933,24 @@ export default {
     },
     methods: {
         renderLatex,
+        normalizar(t) {
+            return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        },
+        filtrarPreguntasTexto(lista, texto) {
+            const q = this.normalizar(texto).trim()
+            if (!q) return lista
+            return lista.filter(p => this.normalizar([p.nombre_tema, String(p.descripcion || '').replace(/<[^>]*>/g, ' '), p.nombre_tipo, p.clasificacion].join(' ')).includes(q))
+        },
+        fechaCorta(f) {
+            if (!f) return '—'
+            const m = moment(f, 'YYYY-MM-DD HH:mm:ss')
+            return m.isValid() ? m.format('DD/MM/YYYY HH:mm') : f
+        },
+        evalFinalizada(e) {
+            if (!e.fecha_fin) return false
+            const m = moment(e.fecha_fin, 'YYYY-MM-DD HH:mm:ss')
+            return m.isValid() && m.isBefore(moment())
+        },
         f_inicio() {
             let me = this;
             this.$http.get(this.$server_url + 'asignaturasDoc/' + me.docente)
@@ -901,18 +1002,13 @@ export default {
         confirmResetearEvaluacion() {
             let me = this
             me.popupDetalleCalificacion = false
-            me.$vs.dialog({
-                type: 'confirm',
-                color: 'danger',
-                title: 'Resetear evaluación',
-                text: '¿Está seguro que desea resetear la evaluación del estudiante' + ' ' + me.ObjectResetSelected.estudiante,
-                acceptText: 'Aceptar',
-                accept: () => {
-                    me.resetearEvaluacion(me.ObjectResetSelected)
-                },
-                cancel: () => {
-                    me.popupDetalleCalificacion = true
-                }
+            me.pedirConfirmacion({
+                titulo: 'Resetear evaluación',
+                texto: '¿Está seguro que desea resetear la evaluación del estudiante ' + me.ObjectResetSelected.estudiante + '?',
+                aceptarTexto: 'Sí, resetear',
+                peligro: true,
+                aceptar: () => me.resetearEvaluacion(me.ObjectResetSelected),
+                cancelar: () => { me.popupDetalleCalificacion = true },
             })
         },
         resetearEvaluacion() {
@@ -1004,6 +1100,7 @@ export default {
             me.$http.post(this.$server_url + 'evaluacionesDocente', formData1)
                 .then(res => {
                     me.evaluaciones = res.data;
+                    me.evaluacionesCargadas = true
                     me.$vs.loading.close()
                     // console.log(me.evaluaciones)
                 })
@@ -1028,6 +1125,7 @@ export default {
             this.guardadoActivo = false;
             this.unidadSelected = [];
             this.grupo_selected = '';
+            this.tipoevaluacionselect = '';
             this.radios1 = 1;
             this.puntajeIngresado = 0;
             this.cantidadesField = [0, 0, 0, 0, 0];
@@ -1159,10 +1257,26 @@ export default {
                 })
 
         },
+        pedirConfirmacion(c) {
+            this.confirmacion = c
+        },
+        resolverConfirmacion(ok) {
+            const c = this.confirmacion
+            this.confirmacion = null
+            if (!c) return
+            if (ok && c.aceptar) c.aceptar()
+            else if (!ok && c.cancelar) c.cancelar()
+        },
         openConfirmEliminar(item) {
             let me = this;
             me.evalElimin = item
-            me.activePromptEliminar = true;
+            me.pedirConfirmacion({
+                titulo: 'Eliminar evaluación',
+                texto: '¿Está seguro de eliminar esta evaluación? Esta acción no se puede deshacer.',
+                aceptarTexto: 'Sí, eliminar',
+                peligro: true,
+                aceptar: () => me.eliminarEvaluacion(),
+            })
         },
         eliminarEvaluacion() {
             let me = this;
@@ -1228,7 +1342,13 @@ export default {
             } else {
                 me.textoConfirmgrup = 'Ha seleccionado un grupo mayor de evaluaciones, debe asignar preguntas a los nuevos grupos.';
             }
-            me.activePromptGrupo = true;
+            me.pedirConfirmacion({
+                titulo: 'Cambiar grupos de evaluación',
+                texto: me.textoConfirmgrup,
+                aceptarTexto: 'Continuar',
+                aceptar: () => { me.popupEditEval = true; me.editarEvaluacion() },
+                cancelar: () => { me.popupEditEval = true },
+            })
         },
         editarEvaluacion(item) {
             let me = this;
@@ -1408,6 +1528,12 @@ export default {
         removeItemFromArr(arr, item) {
             const i = arr.indexOf(item)
             arr.splice(i, 1)
+        },
+        cerrarCrearPreguntas() {
+            this.popupCrearPreguntas = false
+            this.tabEdit = 'preguntas'
+            this.verPreguntasxEval(this.evaluacion.id)
+            this.verPreguntas(this.evaluacion.id)
         },
         irPreguntas() {
             if (this.id_evaluacion === '') {
@@ -1839,3 +1965,214 @@ export default {
     },
 }
 </script>
+
+<style>
+/* Controles vue-select dentro de Evaluaciones (incluye los de los modales) */
+.evc-root .v-select .vs__dropdown-toggle { min-height: 40px; padding: 0 4px 2px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.evc-root .v-select.vs--open .vs__dropdown-toggle { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.evc-root .v-select .vs__search, .evc-root .v-select .vs__selected { font-size: 0.9rem; color: #0f172a; }
+.evc-root .v-select .vs__selected { margin: 4px 4px 0; }
+.evc-root .v-select.vs--multiple .vs__selected { padding: 0 8px; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; }
+.evc-root .v-select .vs__dropdown-menu { border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
+.evc-root .v-select .vs__dropdown-option--highlight { background: #0284c7; }
+.evc-root .v-select.evc-select-error .vs__dropdown-toggle { border-color: #ef4444; }
+</style>
+
+<style scoped>
+/* ---- Pestañas ---- */
+.evc-tabs { display: flex; gap: 4px; margin-bottom: 20px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; }
+/* sin barra de desplazamiento visible (se sigue pudiendo deslizar) */
+.evc-tabs { scrollbar-width: none; -ms-overflow-style: none; }
+.evc-tabs::-webkit-scrollbar { display: none; }
+.evc-tab { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 16px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
+.evc-tab:hover { color: #0f172a; }
+.evc-tab-activa { color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
+.evc-cont { min-width: 20px; padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 18px; text-align: center; color: #475569; background: #f1f5f9; border-radius: 999px; }
+.evc-tab-activa .evc-cont { color: #0369a1; background: #e0f2fe; }
+
+/* ---- Cabecera en administración ---- */
+.evc-admin-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 16px; }
+.evc-admin-titulo { margin: 0; font-size: 1.2rem; font-weight: 600; color: #0f172a; }
+.evc-admin-codigo { font-size: 0.85rem; color: #64748b; }
+
+/* ---- Barra de herramientas ---- */
+.evc-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 16px; }
+.evc-espacio { flex: 1; }
+.evc-cantidad { font-size: 0.85rem; font-weight: 600; color: #64748b; }
+.evc-buscar { position: relative; }
+.evc-buscar .evc-buscar-icono { position: absolute !important; left: 12px; top: 50%; display: flex; color: #94a3b8; pointer-events: none; transform: translateY(-50%); }
+.evc-buscar-input { width: 280px; max-width: 100%; height: 40px; padding: 6px 12px 6px 34px; font-family: inherit; font-size: 0.875rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.evc-buscar-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.evc-buscar-ancho .evc-buscar-input { width: 100%; }
+.evc-asig { font-size: 0.85rem; color: #475569; }
+.evc-resumen { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---- Estados vacíos ---- */
+.evc-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; line-height: 1.6; color: #64748b; background: #fff; border: 1px dashed #cbd5e1; border-radius: 12px; }
+
+/* ---- Botones ---- */
+.evc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px; font-family: inherit; font-size: 0.875rem; font-weight: 500; white-space: nowrap; border: 1px solid transparent; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+.evc-btn-peq { height: 34px; padding: 0 12px; font-size: 0.82rem; }
+.evc-btn-mini { height: 28px; padding: 0 9px; font-size: 0.75rem; border-radius: 8px; }
+.evc-btn-pri { color: #fff; background: #0284c7; }
+.evc-btn-pri:hover { background: #0369a1; }
+.evc-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
+.evc-btn-sec:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.evc-btn-ok { color: #fff; background: #059669; }
+.evc-btn-ok:hover { background: #047857; }
+.evc-btn-ambar { color: #b45309; background: #fffbeb; border-color: #fde68a; }
+.evc-btn-ambar:hover { background: #fef3c7; }
+.evc-btn-peligro { color: #dc2626; background: #fff; border-color: #fecaca; }
+.evc-btn-peligro:hover { background: #fef2f2; border-color: #fca5a5; }
+.evc-icono { display: grid; place-items: center; width: 34px; height: 34px; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+.evc-icono:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.evc-icono-peligro:hover { color: #dc2626; background: #fef2f2; border-color: #fecaca; }
+
+/* ---- Chips ---- */
+.evc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.evc-chip { padding: 2px 10px; font-size: 0.72rem; font-weight: 600; color: #475569; background: #f1f5f9; border-radius: 999px; }
+.evc-chip-verde { color: #047857; background: #ecfdf5; }
+.evc-chip-gris { color: #64748b; background: #f1f5f9; }
+.evc-chip-ambar { color: #b45309; background: #fffbeb; }
+.evc-chip-violeta { color: #6d28d9; background: #f5f3ff; }
+.evc-chip-azul { color: #0369a1; background: #f0f9ff; }
+
+/* ---- Tarjetas de evaluaciones ---- */
+.evc-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.evc-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.evc-card-titulo { margin: 0; font-size: 1.02rem; font-weight: 600; line-height: 1.3; color: #0f172a; word-break: break-word; }
+.evc-card-asig { margin: -6px 0 0; font-size: 0.78rem; font-weight: 600; color: #6d28d9; }
+.evc-card-desc { margin: 0; font-size: 0.875rem; line-height: 1.45; color: #475569; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+.evc-meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 12px; margin: 0; padding: 10px 12px; background: #f8fafc; border-radius: 10px; }
+.evc-meta-item { display: flex; flex-direction: column; min-width: 0; }
+.evc-meta dt { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #94a3b8; }
+.evc-meta dd { margin: 0; font-size: 0.85rem; font-weight: 500; color: #0f172a; }
+.evc-card-nota { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.8rem; color: #64748b; }
+.evc-codigo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.82rem; color: #047857; }
+.evc-codigo-falta { font-size: 0.82rem; color: #b45309; }
+.evc-card-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid #f1f5f9; }
+
+/* ---- Paginación ---- */
+.evc-paginas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 18px; }
+.evc-pag { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; font-size: 0.85rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; cursor: pointer; }
+.evc-pag:hover:not(:disabled) { color: #0369a1; border-color: #bae6fd; }
+.evc-pag:disabled { opacity: 0.4; cursor: not-allowed; }
+.evc-pag-activa, .evc-pag-activa:hover { color: #fff !important; background: #0284c7; border-color: #0284c7 !important; }
+
+/* ---- Tablas ---- */
+.evc-tabla-caja { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); overflow: hidden; }
+.evc-tabla-scroll { overflow-x: auto; }
+.evc-tabla { width: 100%; border-collapse: collapse; font-size: 0.875rem; color: #0f172a; }
+.evc-tabla th { padding: 10px 14px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-align: left; text-transform: uppercase; color: #64748b; background: #f8fafc; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+.evc-tabla td { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; }
+.evc-tabla tbody tr:last-child td { border-bottom: 0; }
+.evc-tabla tbody tr:hover td { background: #f8fafc; }
+.evc-tabla .evc-centro { text-align: center; }
+.evc-tabla-notas th.evc-centro { font-size: 0.8rem; letter-spacing: 0; text-transform: none; }
+.evc-tabla-notas .evc-col-fija { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 #e2e8f0; }
+.evc-tabla-notas th.evc-col-fija { background: #f8fafc; }
+.evc-tabla-notas tbody tr:hover td.evc-col-fija { background: #f8fafc; }
+.evc-estudiante { min-width: 200px; font-weight: 500; }
+.evc-nota-celda { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.evc-nota-celda b { color: #0369a1; }
+.evc-nota-cero { color: #94a3b8; }
+
+/* ---- Totales (evaluación aleatoria) ---- */
+.evc-totales { display: flex; flex-direction: column; gap: 8px; }
+.evc-total { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; font-size: 0.875rem; font-weight: 600; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+.evc-total-ok { color: #047857; }
+.evc-total-mal { color: #dc2626; }
+
+/* ---- Modales ---- */
+.evc-modal-fondo { position: fixed; inset: 0; z-index: 60000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.5); }
+.evc-modal-fondo-alto { z-index: 60100; }
+.evc-modal { display: flex; flex-direction: column; width: 100%; max-width: 760px; max-height: calc(100vh - 64px); background: #fff; border-radius: 16px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); }
+.evc-modal-ancho { max-width: 820px; }
+.evc-modal-lista { max-width: 960px; }
+.evc-modal-chico { max-width: 600px; }
+.evc-subvista { display: flex; flex-direction: column; gap: 14px; }
+.evc-volver-eval { align-self: flex-start; }
+.evc-subvista .evc-pop { width: 100%; max-width: none; margin: 0; padding: 0; }
+.evc-modal-crear { max-width: 680px; }
+.evc-modal-xl { max-width: 860px; }
+.evc-modal-confirma { max-width: 440px; }
+.evc-confirma-texto { margin: 0 0 20px; font-size: 0.95rem; line-height: 1.5; color: #475569; }
+.evc-btn-peligro-solido { color: #fff; background: #dc2626; border-color: #dc2626; }
+.evc-btn-peligro-solido:hover { background: #b91c1c; border-color: #b91c1c; }
+.evc-modal-cab { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; padding: 18px 24px 8px; }
+.evc-modal-titulo { margin: 0; font-size: 1.15rem; font-weight: 600; color: #0f172a; }
+.evc-modal-x { display: grid; place-items: center; width: 32px; height: 32px; color: #64748b; background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.evc-modal-x:hover { color: #0f172a; background: #f1f5f9; }
+.evc-modal-cuerpo { padding: 8px 24px 24px; overflow-y: auto; }
+.evc-modal-cuerpo .evc-pop { max-width: none; padding: 0; }
+.evc-pop { display: flex; flex-direction: column; gap: 14px; padding: 4px 6px 8px; text-align: left; }
+.evc-pop-chico { max-width: 560px; margin: 0 auto; }
+.evc-pop-ancho { max-width: 980px; margin: 0 auto; }
+.evc-pop .evc-tabs { margin-bottom: 4px; }
+.evc-form { display: flex; flex-direction: column; gap: 16px; }
+.evc-fila { display: grid; grid-template-columns: 1fr; gap: 14px 16px; }
+.evc-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.evc-campo-completo { grid-column: 1 / -1; }
+.evc-label { font-size: 0.8rem; font-weight: 600; color: #475569; }
+.evc-input { width: 100%; height: 40px; padding: 9px 12px; font-family: inherit; font-size: 0.9rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.evc-input::placeholder { color: #94a3b8; }
+.evc-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.evc-input-error, .evc-input-error:focus { border-color: #ef4444; }
+.evc-input-bloqueado { color: #64748b; background: #f1f5f9; cursor: not-allowed; }
+.evc-input-bloqueado:focus { border-color: #cbd5e1; box-shadow: none; }
+.evc-input-num { width: 84px; text-align: center; }
+.evc-textarea { height: auto; min-height: 40px; resize: vertical; line-height: 1.4; }
+.evc-opciones { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 40px; padding: 14px 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
+.evc-opcion { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.evc-opcion > .evc-switch, .evc-opcion > .evc-segmento { min-height: 38px; }
+.evc-codigo-grande { font-size: 1.05rem; letter-spacing: 0.06em; color: #047857; }
+.evc-switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.evc-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.evc-switch-pista { position: relative; width: 42px; height: 24px; background: #cbd5e1; border-radius: 999px; transition: background 0.15s ease; }
+.evc-switch-pista::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25); transition: transform 0.15s ease; }
+.evc-switch input:checked + .evc-switch-pista { background: #059669; }
+.evc-switch input:checked + .evc-switch-pista::after { transform: translateX(18px); }
+.evc-switch input:focus-visible + .evc-switch-pista { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35); }
+.evc-switch-texto { min-width: 58px; font-size: 0.875rem; font-weight: 600; color: #334155; }
+.evc-segmento { display: inline-flex; align-items: stretch; padding: 3px; background: #e2e8f0; border-radius: 10px; }
+.evc-radio { cursor: pointer; }
+.evc-radio input { position: absolute; opacity: 0; pointer-events: none; }
+.evc-radio span { display: block; min-width: 60px; padding: 6px 18px; text-align: center; font-size: 0.85rem; font-weight: 600; color: #64748b; border-radius: 8px; }
+.evc-radio input:checked + span { color: #0369a1; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+.evc-radio input:focus-visible + span { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35); }
+.evc-acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.evc-acciones-sep { margin-top: 4px; padding-top: 14px; border-top: 1px solid #eef2f7; }
+.evc-aviso { margin: 0; padding: 10px 12px; font-size: 0.85rem; line-height: 1.4; border: 1px solid transparent; border-radius: 10px; }
+.evc-aviso-ambar { color: #b45309; background: #fffbeb; border-color: #fde68a; }
+.evc-aviso-azul { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.evc-aviso-rojo { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+.evc-error { margin: 0; padding: 10px 12px; font-size: 0.85rem; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; }
+.evc-grupos { display: flex; flex-wrap: wrap; gap: 6px; }
+.evc-grupo { padding: 6px 16px; font-size: 0.85rem; font-weight: 600; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; cursor: pointer; transition: all 0.15s ease; }
+.evc-grupo:hover { color: #0369a1; border-color: #bae6fd; }
+.evc-grupo-activo, .evc-grupo-activo:hover { color: #0369a1; background: #f0f9ff; border-color: #0284c7; }
+.evc-lista-preg { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.evc-filtros { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
+.evc-det-nombre { margin: 0 0 10px; font-size: 1.05rem; font-weight: 600; color: #0f172a; }
+.evc-det { margin: 0; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+.evc-det-fila { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 14px; border-bottom: 1px solid #f1f5f9; }
+.evc-det-fila:last-child { border-bottom: 0; }
+.evc-det dt { font-size: 0.82rem; font-weight: 600; color: #64748b; }
+.evc-det dd { margin: 0; font-size: 0.875rem; color: #0f172a; }
+
+@media (min-width: 700px) {
+    .evc-fila { grid-template-columns: repeat(2, 1fr); }
+    .evc-filtros { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1100px) {
+    .evc-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1600px) {
+    .evc-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 480px) {
+    .evc-buscar, .evc-buscar-input { width: 100%; }
+    .evc-btn { flex: 1 1 auto; }
+    .evc-card-acciones .evc-btn { flex: 1 1 auto; }
+}
+</style>

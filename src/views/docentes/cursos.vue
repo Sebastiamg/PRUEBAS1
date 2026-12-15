@@ -89,82 +89,73 @@
         <!-------fin modal cargar asignaturas---------->
         <!-- <div class="vx-col w-full mb-0 text-center"><h2><b>{{nombrelibro}}</b></h2></div> -->
         <!-- <vs-button color="primary" type="border" class="m-1" @click="$router.go(-1)"><b>← Volver</b></vs-button> -->
-         <!-- si es director no mostrar el agregar curso -->
-         <div>
-            <vs-button class="m-1" color="dark" type="relief" @click="datosStorage(libros[0]);nuevo_editar()">Agregar Curso</vs-button>
-          </div>
-        <div class="vx-row mt-4 match-height">
-
-            <div class="vx-col w-full sm:w-1/2 md:w-1/3 mb-base" v-for="section in curso" :key="section.id">
-                <vx-card :title="section.nombre">
-                    <p class="text-center">
-                        <img src="@/assets/images/pages/graphic-3.png" alt="graphic" width="100" class="mx-auto">
-                    </p>
-                    <vs-list>
-                        <!-- {{section}} -->
-                        <vs-list-item icon-pack="feather" icon="icon-check" title="Área"
-                            :subtitle="section.seccion"></vs-list-item>
-                        <vs-list-item icon-pack="feather" icon="icon-check" title="Paralelo"
-                            :subtitle="section.aula"></vs-list-item>
-                        <vs-list-item icon-pack="feather" icon="icon-check" title="Código"
-                            :subtitle="section.codigo"></vs-list-item>
-                        <vs-list-item icon-pack="feather" icon="icon-check" title="Actualizado"
-                            :subtitle="section.updated_at"></vs-list-item>
-                    </vs-list>
-                    <div class=" mt-2" align="center">
-                        <span v-if="grupo_usuario == 10">
-                            <!-- perfil del director, solo visualiza el contenido del curso del docente -->
-                            <vs-button color="success" type="border" @click="verClase(section)" class="m-2"> Ver
-                                contenido</vs-button>
-                        </span>
-                        <span v-else>
-                            <div style="display:flex;width:100%;justify-content:center;">
-                                <div>
-                                    <vx-tooltip color="primary" text="Ver curso" style="display: inline-block;">
-                                        <vs-button radius color="primary" type="border" icon-pack="feather"
-                                            icon="icon-eye" @click="datosStorage(libros[0]);verClase(section)" class="m-2"></vs-button>
-                                    </vx-tooltip>
-                                </div>
-                                <div>
-                                    <div v-if="usuario.id_group == 16">
-                                        <vx-tooltip v-if="cursos.editar == '1'" color="success" text="Editar curso"
-                                            style="display: inline-block;">
-                                            <vs-button radius color="success" type="border" icon-pack="feather"
-                                                icon="icon-edit" @click="datosStorage(libros[0]);editar(section.idcurso)"
-                                                class="m-2"></vs-button>
-                                        </vx-tooltip>
-                                    </div>
-                                    <vx-tooltip v-else color="success" text="Editar curso"
-                                        style="display: inline-block;">
-                                        <vs-button radius color="success" type="border" icon-pack="feather"
-                                            icon="icon-edit" @click="datosStorage(libros[0]);nuevo_editar(section)" class="m-2"></vs-button>
-                                    </vx-tooltip>
-                                </div>
-                                <div>
-                                    <div v-if="usuario.id_group == 16">
-                                        <vx-tooltip v-if="cursos.eliminar == '1'" color="danger" text="Eliminar curso"
-                                            style="display: inline-block;">
-                                            <vs-button radius color="danger" type="border" icon-pack="feather"
-                                                icon="icon-trash" @click="eliminar(); idcurso = section.idcurso"
-                                                class="m-2"></vs-button>
-                                        </vx-tooltip>
-                                    </div>
-                                    <vx-tooltip v-else color="danger" text="Eliminar curso"
-                                        style="display: inline-block;">
-                                        <vs-button radius color="danger" type="border" icon-pack="feather"
-                                            icon="icon-trash" @click="datosStorage(libros[0]);eliminar(); idcurso = section.idcurso"
-                                            class="m-2"></vs-button>
-                                    </vx-tooltip>
-                                </div>
-                            </div>
-                        </span>
-                    </div>
-                </vx-card>
-            </div>
+        <!-- Encabezado: texto y crear curso -->
+        <div class="cu-cab">
+            <p class="cu-desc">Entra a un curso para ver sus estudiantes y evaluaciones. Comparte el código con tus estudiantes para que se unan.</p>
+            <button type="button" class="cu-btn-pri" :disabled="!libros || !libros.length" :title="(!libros || !libros.length) ? 'Espera a que cargue el libro' : ''" @click="datosStorage(libros[0]);nuevo_editar()">
+                <feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Agregar curso
+            </button>
         </div>
+
+        <!-- Sin cursos -->
+        <div v-if="cursosCargados && !curso.length" class="cu-vacio">
+            <feather-icon icon="UsersIcon" svgClasses="w-8 h-8" class="cu-vacio-icono" />
+            <p class="cu-vacio-titulo">Aún no tienes cursos con este libro</p>
+            <p class="cu-vacio-detalle">Crea uno y comparte el código con tus estudiantes para que se unan.</p>
+        </div>
+
+        <!-- Cursos -->
+        <ul v-else class="cu-grid">
+            <li v-for="section in curso" :key="section.id" class="cu-tarjeta">
+                <div class="cu-tarjeta-cab">
+                    <span class="cu-icono"><feather-icon icon="UsersIcon" svgClasses="w-5 h-5" /></span>
+                    <div class="cu-tarjeta-texto">
+                        <h3 class="cu-nombre">{{ section.nombre }} <span class="cu-paralelo">· {{ section.aula }}</span></h3>
+                        <p class="cu-area" :title="section.seccion">{{ section.seccion }}</p>
+                    </div>
+                </div>
+
+                <div class="cu-codigo">
+                    <span class="cu-codigo-etiqueta">Código</span>
+                    <span class="cu-codigo-valor">{{ section.codigo }}</span>
+                    <button type="button" class="cu-copiar" title="Copiar código" aria-label="Copiar código" @click="copiarCodigo(section.codigo)">
+                        <feather-icon icon="CopyIcon" svgClasses="w-4 h-4" />
+                    </button>
+                </div>
+                <p class="cu-fecha">Actualizado {{ fechaCorta(section.updated_at) }}</p>
+
+                <div class="cu-acciones">
+                    <!-- perfil del director: solo visualiza el contenido del curso del docente -->
+                    <template v-if="grupo_usuario == 10">
+                        <button type="button" class="cu-btn-pri cu-btn-ver" @click="verClase(section)">Ver contenido</button>
+                    </template>
+                    <template v-else>
+                        <button type="button" class="cu-btn-pri cu-btn-ver" @click="datosStorage(libros[0]);verClase(section)">
+                            <feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Ver curso
+                        </button>
+                        <template v-if="usuario.id_group == 16">
+                            <button v-if="cursos.editar == '1'" type="button" class="cu-icon-btn" title="Editar curso" aria-label="Editar curso" @click="datosStorage(libros[0]);editar(section.idcurso)">
+                                <feather-icon icon="EditIcon" svgClasses="w-4 h-4" />
+                            </button>
+                            <button v-if="cursos.eliminar == '1'" type="button" class="cu-icon-btn cu-icon-peligro" title="Eliminar curso" aria-label="Eliminar curso" @click="eliminar(); idcurso = section.idcurso">
+                                <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" />
+                            </button>
+                        </template>
+                        <template v-else>
+                            <button type="button" class="cu-icon-btn" title="Editar curso" aria-label="Editar curso" @click="datosStorage(libros[0]);nuevo_editar(section)">
+                                <feather-icon icon="EditIcon" svgClasses="w-4 h-4" />
+                            </button>
+                            <button type="button" class="cu-icon-btn cu-icon-peligro" title="Eliminar curso" aria-label="Eliminar curso" @click="datosStorage(libros[0]);eliminar(); idcurso = section.idcurso">
+                                <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" />
+                            </button>
+                        </template>
+                    </template>
+                </div>
+            </li>
+        </ul>
         <!-- CREAR NUEVO CURSO -->
         <vs-popup :title="titulo_modal_curso" :active.sync="modalNuevoCurso" v-if="modalNuevoCurso">
-            <NuevoCursoVue :libros="libros" :docente="usuario" @cursoCreadoOk="f_cursoCreadoOk" :editarCurso="editarCurso" />
+            <NuevoCursoVue :libros="libros" :docente="usuario" @cursoCreadoOk="f_cursoCreadoOk" @cancelar="modalNuevoCurso = false" :editarCurso="editarCurso" />
         </vs-popup>
 
     </div>
@@ -177,6 +168,9 @@ import vSelect from 'vue-select'
 Vue.use(axios)
 const NuevoCursoVue = () => import("@/views/cursos/nuevoCurso.vue");
 
+// Lo último que se cargó de los cursos de cada libro: al volver se muestran al instante y se actualizan por detrás
+const cacheCursos = {}
+
 export default {
     props:{
         libros:{
@@ -187,6 +181,7 @@ export default {
     data() {
         return {
             editarCurso:{},
+            cursosCargados: false,
             modalNuevoCurso: false,
             docente:{},
             popupActive: false,
@@ -281,6 +276,8 @@ export default {
     created() {
         let me = this;
         this.usuario = JSON.parse(localStorage.getItem('usuario'));
+        const cc = cacheCursos[this.claveCache()]
+        if (cc) { this.curso = cc; this.cursosCargados = true }
         this.grupo_usuario = this.usuario.id_group;
         this.idusuario = this.usuario.idusuario;
         this.institucion = this.usuario.institucion_idInstitucion;
@@ -317,10 +314,13 @@ export default {
                 })
                 .catch(function (error) { })
         },
+        claveCache() {
+            return [this.usuario.idusuario, localStorage.idlibro, localStorage.idasignatura, localStorage.periodo_id].join('|')
+        },
         getCurso() {
             let me = this;
             // console.log('idasignatura: ' + localStorage.idasignatura)
-            me.$vs.loading();
+            if (!me.cursosCargados) me.$vs.loading();
             let formData = new FormData();
             formData.append('id_usuario', me.idusuario);
             formData.append('id_libro', localStorage.idlibro);
@@ -329,12 +329,31 @@ export default {
             this.$http.post(this.$server_url + 'curso_libro_docente', formData)
                 .then(function (response) {
                     me.curso = response.data;
+                    cacheCursos[me.claveCache()] = me.curso;
+                    me.cursosCargados = true;
                     me.$vs.loading.close();
                 })
-                .catch(function (error) {me.$vs.loading.close(); })
+                .catch(function (error) {me.cursosCargados = true; me.$vs.loading.close(); })
+        },
+        // 2026-11-24 17:04:31 → 24 nov 2026
+        fechaCorta(t) {
+            if (!t) return ''
+            const [y, m, d] = String(t).split(' ')[0].split('-').map(Number)
+            if (!y) return String(t)
+            return new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(y, m - 1, d)).replace('.', '')
+        },
+        copiarCodigo(codigo) {
+            const ok = () => this.$vs.notify({ color: 'success', title: 'Código copiado', text: codigo, time: 2500 })
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(codigo).then(ok).catch(() => {})
+            else {
+                const t = document.createElement('textarea'); t.value = codigo; document.body.appendChild(t); t.select()
+                try { document.execCommand('copy'); ok() } catch (e) {}
+                document.body.removeChild(t)
+            }
         },
         datosStorage(url){
           let me = this
+          if (!url) return // el libro todavía está cargando
           localStorage.nombrelibroSelec = url.nombrelibro
           localStorage.carpetaLibroSelec = url.weblibro
         },
@@ -576,3 +595,40 @@ export default {
     }
 }
 </script>
+
+<style scoped>
+.cu-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.cu-desc { flex: 1; min-width: 220px; margin: 0; font-size: 0.875rem; color: #64748b; }
+.cu-btn-pri { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; font-size: 0.875rem; font-weight: 500; color: #fff; background: #0284c7; border: 0; border-radius: 10px; cursor: pointer; transition: background 0.15s ease; }
+.cu-btn-pri:hover:not(:disabled) { background: #0369a1; }
+.cu-btn-pri:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.cu-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 40px 16px; text-align: center; background: #fff; border: 1px dashed #cbd5e1; border-radius: 12px; }
+.cu-vacio-icono { color: #94a3b8; }
+.cu-vacio-titulo { margin: 0; font-weight: 600; color: #0f172a; }
+.cu-vacio-detalle { margin: 0; font-size: 0.875rem; color: #64748b; }
+
+.cu-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.cu-tarjeta { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.cu-tarjeta:hover { border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08); }
+.cu-tarjeta-cab { display: flex; align-items: center; gap: 12px; }
+.cu-icono { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; color: #047857; background: #ecfdf5; border-radius: 12px; }
+.cu-tarjeta-texto { flex: 1; min-width: 0; }
+.cu-nombre { margin: 0; font-size: 1rem; font-weight: 600; color: #0f172a; }
+.cu-paralelo { font-weight: 500; color: #64748b; }
+.cu-area { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: #64748b; }
+.cu-codigo { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+.cu-codigo-etiqueta { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #64748b; }
+.cu-codigo-valor { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.04em; color: #0f172a; }
+.cu-copiar { display: grid; place-items: center; width: 30px; height: 30px; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; }
+.cu-copiar:hover { color: #0369a1; border-color: #7dd3fc; }
+.cu-fecha { margin: -4px 0 0; font-size: 0.75rem; color: #94a3b8; }
+.cu-acciones { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
+.cu-btn-ver { flex: 1; }
+.cu-icon-btn { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+.cu-icon-btn:hover { color: #0369a1; border-color: #7dd3fc; background: #f0f9ff; }
+.cu-icon-peligro:hover { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+
+@media (min-width: 640px) { .cu-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1280px) { .cu-grid { grid-template-columns: repeat(3, 1fr); } }
+</style>

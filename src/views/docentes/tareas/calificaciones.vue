@@ -1,138 +1,113 @@
 <template>
-<vx-card title="Tareas Entregadas">
-    <vs-button color="black" class="mt-4 mb-4" icon-pack="feather" icon="icon-arrow-left" @click="regresar">Listado de tareas</vs-button>
+<div class="tc">
+    <button type="button" class="tc-volver" @click="regresar">
+        <feather-icon icon="ArrowLeftIcon" svgClasses="w-4 h-4" /> Listado de tareas
+    </button>
 
-    <div class="demo-alignment">
-        <!-- <vs-prompt title="Ingresar Calificación" @cancel="val=''" @accept="acceptAlert" @close="close" :active.sync="activePrompt">
-            <div class="con-exemple-prompt"> -->
-        <vs-popup fullscreen title="Ingresar Calificación" :active.sync="activePrompt">
-            <div class="vx-row mb-6">
-                <div class="vx-col sm:w-1/3 w-full">
-                    <b>Fecha de Entrega</b>
-                </div>
-                <div class="vx-col sm:w-2/3 w-full">
-                    {{estudiante.fecha}}
-                </div>
-            </div>
-            <div class="vx-row mb-6">
-                <div class="vx-col sm:w-1/3 w-full">
-                    <b>Correo</b>
-                </div>
-                <div class="vx-col sm:w-2/3 w-full">
-                    {{estudiante.email}}
-                </div>
-            </div>
-            <div class="vx-row mb-6">
-                <div class="vx-col sm:w-1/3 w-full">
-                    <b>Cedula</b>
-                </div>
-                <div class="vx-col sm:w-2/3 w-full">
-                    {{estudiante.cedula}}
-                </div>
-            </div>
-            <div class="vx-row mb-6">
-                <div class="vx-col sm:w-1/3 w-full">
-                    <b>Estudiante</b>
-                </div>
-                <div class="vx-col sm:w-2/3 w-full">
-                    {{estudiante.nombres}} {{estudiante.apellidos}}
-                </div>
-            </div>
-            <div class="vx-row mb-6">
-                <div class="vx-col sm:w-1/3 w-full">
-                    <b>Tarea Entregada</b>
-                </div>
-                <div class="vx-col sm:w-2/3 w-full">
-                    <a :href="$data_url+'tareas/'+estudiante.url" target="_blank">{{estudiante.url}}</a>
-                </div>
-            </div>
-            <div class="vx-row mb-6">
-                <div class="vx-col sm:w-1/3 w-full">
-                    <b>Comentario Estudiante</b>
-                </div>
-                <div class="vx-col sm:w-2/3 w-full">
-                    {{estudiante.comentario_estudiante}}
-                </div>
-            </div>
-            <div class="vx-row mb-6">
-                <div class="vx-col sm:w-1/3 w-full">
-                    <b>Nota</b>
-                </div>
-                <div class="vx-col sm:w-2/3 w-full">
-                    <vs-input type="number" min="0" class="w-full" v-model="estudiante.nota" />
-                </div>
-            </div>
-            <div class="vx-row mb-6">
-                <div class="vx-col sm:w-1/3 w-full">
-                    <b>Observación</b>
-                </div>
-                <div class="vx-col sm:w-2/3 w-full">
-                    <vs-textarea v-model="estudiante.observacion" />
-                </div>
-            </div>
-            <div class="vx-row mb-6">
-                <div class="vx-col sm:w-1/2 w-full">
-                </div>
-                <div class="vx-col sm:w-1/2 w-full">
-                    <vs-button class="mr-2" color="success" @click="acceptAlert()">Guardar</vs-button>
-                </div>
-            </div>
-            <!-- </div>
-        </vs-prompt> -->
-        </vs-popup>
+    <div class="tc-cab">
+        <h2 class="tc-titulo">Tareas Entregadas</h2>
+        <p v-if="tarea && tarea.tarea && (tarea.tarea.nombre || tarea.tarea.descripcion)" class="tc-sub">{{ tarea.tarea.nombre }}<template v-if="tarea.tarea.nombre && tarea.tarea.descripcion"> · </template>{{ tarea.tarea.descripcion }}</p>
     </div>
-    <vs-table max-items="10" search pagination :data="respuestas">
-        <template slot="thead">
-            <vs-th>Nombres</vs-th>
-            <vs-th>Archivo Entregado</vs-th>
-            <vs-th>Fecha de Entrega</vs-th>
-            <vs-th>Nota</vs-th>
-            <vs-th>Calificar</vs-th>
-        </template>
-        <template slot-scope="{data}">
-            <vs-tr :key="indextr" v-for="(tr, indextr) in data">
-                <vs-td :data="data[indextr].nombres">
 
-                    <div class="twitter-feed-header flex items-center">
-                        <div class="con-vs-avatar m-0 35px" style="width: 35px; height: 35px; background: rgb(195, 195, 195);">
-                            <div class="con-img vs-avatar--con-img"><img :src="$data_url+'archivos/perfil/'+data[indextr].foto_user" alt=""></div>
-                        </div>
-                        <div class="leading-tight ml-3">
-                            <p class="feed-author font-semibold">{{data[indextr].nombres}} {{data[indextr].apellidos}}</p>
-                            <span class="flex items-center">
-                                <small>{{data[indextr].email}}</small>
-                                <span class="ml-1 feather-icon select-none relative">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check h-3 w-3 bg-primary rounded-full text-white">
-                                        <polyline points="20 6 9 17 4 12"></polyline>
-                                    </svg>
-                                </span>
-                            </span>
-                            <span class="flex items-center">
-                                <small>{{data[indextr].cedula}}</small>
-                            </span>
-                        </div>
-                    </div>
-                </vs-td>
-                <vs-td :data="data[indextr].url">
-                    <a :href="$data_url+'tareas/'+data[indextr].url" target="_blank">{{data[indextr].url}}</a>
-                </vs-td>
-                <vs-td :data="data[indextr].fecha">
-                    {{data[indextr].fecha}}
-                </vs-td>
-                <vs-td :data="data[indextr].nota">
-                    {{data[indextr].nota}}
-                </vs-td>
-                <vs-td :data="tr">
-                    <div class="flex">
-                        <vs-button type="border" class="mr-2" color="success" @click="calificar(tr)">Calificar</vs-button>
+    <!-- Ingresar calificación -->
+    <vs-popup class="tc-popup" title="Ingresar Calificación" :active.sync="activePrompt">
+        <dl class="tc-detalle">
+            <div class="tc-fila">
+                <dt>Fecha de Entrega</dt>
+                <dd>{{estudiante.fecha}}</dd>
+            </div>
+            <div class="tc-fila">
+                <dt>Correo</dt>
+                <dd>{{estudiante.email}}</dd>
+            </div>
+            <div class="tc-fila">
+                <dt>Cedula</dt>
+                <dd>{{estudiante.cedula}}</dd>
+            </div>
+            <div class="tc-fila">
+                <dt>Estudiante</dt>
+                <dd>{{estudiante.nombres}} {{estudiante.apellidos}}</dd>
+            </div>
+            <div class="tc-fila">
+                <dt>Tarea Entregada</dt>
+                <dd><a :href="$data_url+'tareas/'+estudiante.url" target="_blank">{{estudiante.url}}</a></dd>
+            </div>
+            <div class="tc-fila">
+                <dt>Comentario Estudiante</dt>
+                <dd>{{estudiante.comentario_estudiante}}</dd>
+            </div>
+        </dl>
 
-                        <vs-button type="border" class="mr-2" color="danger" @click="quitar(tr)">Devolver Tarea</vs-button>
-                    </div>
-                </vs-td>
-            </vs-tr>
-        </template>
-    </vs-table>
-</vx-card>
+        <div class="tc-campo">
+            <label class="tc-etiqueta" for="tc-nota">Nota</label>
+            <input id="tc-nota" type="number" min="0" class="tc-input" v-model="estudiante.nota" />
+        </div>
+        <div class="tc-campo">
+            <label class="tc-etiqueta" for="tc-obs">Observación</label>
+            <textarea id="tc-obs" class="tc-input" rows="4" v-model="estudiante.observacion"></textarea>
+        </div>
+        <div class="tc-pie">
+            <button type="button" class="tc-btn tc-btn-sec" @click="activePrompt = false">Cancelar</button>
+            <button type="button" class="tc-btn tc-btn-pri" @click="acceptAlert()">
+                <feather-icon icon="SaveIcon" svgClasses="w-4 h-4" /> Guardar
+            </button>
+        </div>
+    </vs-popup>
+
+    <!-- Barra -->
+    <div class="tc-barra">
+        <span class="tc-cantidad">{{ filtradas.length }} {{ filtradas.length === 1 ? 'entrega' : 'entregas' }}</span>
+        <div class="tc-buscar">
+            <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="tc-buscar-icono" />
+            <input v-model="busqueda" type="search" class="tc-buscar-input" placeholder="Buscar estudiante…" aria-label="Buscar estudiante">
+        </div>
+    </div>
+
+    <p v-if="!filtradas.length" class="tc-vacio">{{ respuestas && respuestas.length ? 'No hay entregas que coincidan con la búsqueda.' : 'Aún no hay tareas entregadas.' }}</p>
+
+    <ul v-else class="tc-lista">
+        <li v-for="(tr, indextr) in visibles" :key="tr.id || indextr" class="tc-tarjeta">
+            <div class="tc-persona">
+                <img class="tc-avatar" :src="$data_url+'archivos/perfil/'+tr.foto_user" alt="">
+                <div class="tc-persona-texto">
+                    <p class="tc-nombre">{{tr.nombres}} {{tr.apellidos}}</p>
+                    <span class="tc-meta">{{tr.email}}</span>
+                    <span class="tc-meta">{{tr.cedula}}</span>
+                </div>
+                <span class="tc-nota" :class="{ 'tc-nota-vacia': tr.nota === null || tr.nota === undefined || tr.nota === '' }">
+                    <template v-if="tr.nota === null || tr.nota === undefined || tr.nota === ''">Sin nota</template>
+                    <template v-else>Nota: {{tr.nota}}</template>
+                </span>
+            </div>
+
+            <div class="tc-datos">
+                <div class="tc-dato">
+                    <span class="tc-dato-etiqueta">Archivo Entregado</span>
+                    <a class="tc-archivo" :href="$data_url+'tareas/'+tr.url" target="_blank">{{tr.url}}</a>
+                </div>
+                <div class="tc-dato">
+                    <span class="tc-dato-etiqueta">Fecha de Entrega</span>
+                    <span class="tc-dato-valor">{{tr.fecha}}</span>
+                </div>
+            </div>
+
+            <div class="tc-acciones">
+                <button type="button" class="tc-btn tc-btn-ok" @click="calificar(tr)">
+                    <feather-icon icon="CheckCircleIcon" svgClasses="w-4 h-4" /> Calificar
+                </button>
+                <button type="button" class="tc-btn tc-btn-peligro" @click="quitar(tr)">
+                    <feather-icon icon="CornerUpLeftIcon" svgClasses="w-4 h-4" /> Devolver Tarea
+                </button>
+            </div>
+        </li>
+    </ul>
+
+    <div v-if="totalPaginas > 1" class="tc-paginas">
+        <button type="button" class="tc-pag" :disabled="paginaActual === 1" @click="pagina = paginaActual - 1" aria-label="Página anterior"><feather-icon icon="ChevronLeftIcon" svgClasses="w-4 h-4" /></button>
+        <button v-for="p in totalPaginas" :key="p" type="button" class="tc-pag" :class="{ 'tc-pag-activa': p === paginaActual }" @click="pagina = p">{{ p }}</button>
+        <button type="button" class="tc-pag" :disabled="paginaActual === totalPaginas" @click="pagina = paginaActual + 1" aria-label="Página siguiente"><feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" /></button>
+    </div>
+</div>
 </template>
 
 <script>
@@ -152,7 +127,32 @@ export default {
         grupo_usuario: '',
         idusuario: '',
         datoU: '',
+        busqueda: '',
+        pagina: 1,
+        porPagina: 10,
     }),
+    computed: {
+        filtradas() {
+            const lista = Array.isArray(this.respuestas) ? this.respuestas : []
+            const q = this.busqueda.trim().toLowerCase()
+            if (!q) return lista
+            return lista.filter(r => [r.nombres, r.apellidos, r.email, r.cedula, r.url, r.fecha, r.nota]
+                .some(v => v != null && String(v).toLowerCase().includes(q)))
+        },
+        totalPaginas() {
+            return Math.max(1, Math.ceil(this.filtradas.length / this.porPagina))
+        },
+        paginaActual() {
+            return Math.min(this.pagina, this.totalPaginas)
+        },
+        visibles() {
+            const ini = (this.paginaActual - 1) * this.porPagina
+            return this.filtradas.slice(ini, ini + this.porPagina)
+        },
+    },
+    watch: {
+        busqueda() { this.pagina = 1 },
+    },
     mounted() {
         console.log(this.tarea.respuesta)
         this.respuestas = this.tarea.respuesta;
@@ -238,3 +238,63 @@ export default {
     },
 }
 </script>
+
+<style scoped>
+button, select, input, textarea { font-family: inherit; }
+.tc-volver { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; padding: 7px 14px 7px 10px; font-size: 0.875rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+.tc-volver:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.tc-cab { margin-bottom: 16px; }
+.tc-titulo { margin: 0; font-size: 1.1rem; font-weight: 600; color: #0f172a; }
+.tc-sub { margin: 2px 0 0; font-size: 0.85rem; color: #64748b; }
+.tc-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.tc-cantidad { font-size: 0.85rem; font-weight: 600; color: #64748b; }
+.tc-buscar { position: relative; }
+.tc-buscar .tc-buscar-icono { position: absolute !important; left: 12px; top: 50%; display: flex; color: #94a3b8; pointer-events: none; transform: translateY(-50%); }
+.tc-buscar-input { width: 260px; max-width: 100%; height: 36px; padding: 6px 12px 6px 34px; font-family: inherit; font-size: 0.875rem; color: #0f172a; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; outline: none; }
+.tc-buscar-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.tc-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
+.tc-lista { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.tc-tarjeta { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.tc-persona { display: flex; align-items: center; gap: 12px; }
+.tc-avatar { flex-shrink: 0; width: 44px; height: 44px; object-fit: cover; background: #e2e8f0; border-radius: 50%; }
+.tc-persona-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tc-nombre { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.95rem; font-weight: 600; color: #0f172a; }
+.tc-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; color: #64748b; }
+.tc-nota { flex-shrink: 0; padding: 3px 12px; font-size: 0.78rem; font-weight: 700; color: #047857; background: #ecfdf5; border-radius: 999px; }
+.tc-nota-vacia { color: #64748b; background: #f1f5f9; font-weight: 600; }
+.tc-datos { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 12px; background: #f8fafc; border-radius: 10px; }
+.tc-dato { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tc-dato-etiqueta { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #94a3b8; }
+.tc-dato-valor { font-size: 0.85rem; color: #0f172a; }
+.tc-archivo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 500; color: #0369a1; }
+.tc-archivo:hover { text-decoration: underline; }
+.tc-acciones { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid #f1f5f9; }
+.tc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; font-size: 0.82rem; font-weight: 600; border: 1px solid transparent; border-radius: 10px; cursor: pointer; transition: background 0.15s ease; }
+.tc-btn-ok { color: #047857; background: #fff; border-color: #a7f3d0; }
+.tc-btn-ok:hover { background: #ecfdf5; }
+.tc-btn-peligro { color: #dc2626; background: #fff; border-color: #fecaca; }
+.tc-btn-peligro:hover { background: #fef2f2; }
+.tc-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
+.tc-btn-sec:hover { background: #f8fafc; }
+.tc-btn-pri { height: 40px; color: #fff; background: #0284c7; }
+.tc-btn-pri:hover { background: #0369a1; }
+.tc-detalle { margin: 0 0 16px; padding: 12px 14px; background: #f8fafc; border-radius: 10px; }
+.tc-fila { display: grid; grid-template-columns: 1fr; gap: 2px; padding: 6px 0; }
+.tc-fila + .tc-fila { border-top: 1px solid #eef2f7; }
+.tc-fila dt { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #94a3b8; }
+.tc-fila dd { margin: 0; font-size: 0.875rem; color: #0f172a; word-break: break-word; }
+.tc-fila a { color: #0369a1; }
+.tc-campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.tc-etiqueta { font-size: 0.8rem; font-weight: 600; color: #334155; }
+.tc-input { width: 100%; height: 40px; padding: 0 12px; font-family: inherit; font-size: 0.875rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+textarea.tc-input { height: auto; padding: 10px 12px; line-height: 1.45; resize: vertical; }
+.tc-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.tc-pie { display: flex; justify-content: flex-end; gap: 10px; padding-top: 14px; border-top: 1px solid #f1f5f9; }
+.tc-paginas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 18px; }
+.tc-pag { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; font-size: 0.85rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; cursor: pointer; }
+.tc-pag:hover:not(:disabled) { border-color: #7dd3fc; color: #0369a1; }
+.tc-pag:disabled { opacity: 0.4; cursor: not-allowed; }
+.tc-pag-activa, .tc-pag-activa:hover { color: #fff !important; background: #0284c7; border-color: #0284c7 !important; }
+@media (min-width: 640px) { .tc-datos { grid-template-columns: 1fr 1fr; } .tc-fila { grid-template-columns: 180px 1fr; gap: 12px; } }
+@media (min-width: 1100px) { .tc-lista { grid-template-columns: repeat(2, 1fr); } }
+</style>

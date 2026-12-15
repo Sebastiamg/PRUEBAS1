@@ -40,6 +40,28 @@
         <span class="seccion-etiqueta">Sección</span>
         <h2 v-if="paginaActual.seccion.titulo">{{ paginaActual.seccion.titulo }}</h2>
         <p v-if="paginaActual.seccion.descripcion">{{ paginaActual.seccion.descripcion }}</p>
+
+        <div v-if="paginaActual.seccion.video_url" class="seccion-video">
+          <video
+            :key="'video-' + paginaActual.seccion.id + (videoDirecto ? '-d' : '')"
+            :src="videoDirecto ? urlVideoDirecta(paginaActual.seccion.video_url, $data_url) : urlVideo(paginaActual.seccion.video_url, $data_url)"
+            controls
+            playsinline
+            preload="metadata"
+            controlslist="nodownload noplaybackrate"
+            disablepictureinpicture
+            @contextmenu.prevent
+            @loadedmetadata="videoCargado"
+            @timeupdate="videoAvanza"
+            @seeking="videoBusca"
+            @ratechange="videoVelocidad"
+            @ended="videoTermino"
+            @error="videoFallo"
+          ></video>
+          <p v-if="videoError" class="video-aviso error">No se pudo cargar el video. Avisa al encargado de la encuesta.</p>
+          <p v-else-if="videosVistos[paginaActual.seccion.id]" class="video-aviso visto">✓ Video visto. Ya puedes continuar.</p>
+          <p v-else class="video-aviso">Mira el video completo para continuar con las preguntas.</p>
+        </div>
       </div>
 
       <!-- Página de pregunta -->
@@ -116,34 +138,11 @@
         </button>
       </div>
     </div>
-
-    <div v-if="mostrarConfirmacionSalida" class="modal-overlay" @click="cancelarSalir">
-      <div class="modal-content" @click.stop>
-        <h3>¿Salir de la encuesta?</h3>
-        <p>Tus respuestas no se guardarán si sales ahora.</p>
-        <div class="modal-buttons">
-          <button @click="cancelarSalir" class="btn-cancelar">Cancelar</button>
-          <button @click="salir" class="btn-confirmar">Salir</button>
-        </div>
-      </div>
-    </div>
-
-    <div v-if="mostrarConfirmacionEnvio" class="modal-overlay" @click="cancelarEnvio">
-      <div class="modal-content" @click.stop>
-        <h3>¿Enviar respuestas?</h3>
-        <p>Una vez enviada, no podrás modificar tus respuestas.</p>
-        <div class="modal-buttons">
-          <button @click="cancelarEnvio" class="btn-cancelar">Cancelar</button>
-          <button @click="enviarRespuestas" class="btn-confirmar" :disabled="enviando">
-            {{ enviando ? 'Enviando...' : 'Confirmar Envío' }}
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
 <script>
+import { urlVideo, urlVideoDirecta } from '../components/urlVideo';
 export default {
   name: 'ResponderEncuesta',
   props: {
@@ -166,6 +165,12 @@ export default {
       respuestasMultiples: {},
       paginas: [],
       indicePagina: 0,
+      // Video por sección: hasta dónde llegó (seg) y si ya lo terminó, por id de sección
+      videosVistos: {},
+      videoProgreso: {},
+      videoError: false,
+      // Si api/video falla (files sin actualizar) se usa la URL directa
+      videoDirecto: false,
       mostrarConfirmacionSalida: false,
       mostrarConfirmacionEnvio: false
     };
@@ -183,6 +188,9 @@ export default {
     },
     puedeAvanzar() {
       const pagina = this.paginaActual;
+      if (pagina && pagina.tipo === 'seccion' && pagina.seccion.video_url) {
+        return !!this.videosVistos[pagina.seccion.id];
+      }
       if (!pagina || pagina.tipo !== 'pregunta') return true;
 
       const pregunta = pagina.pregunta;
@@ -246,7 +254,7 @@ export default {
       const paginas = [{ tipo: 'intro' }];
 
       (this.encuesta.secciones || []).forEach(seccion => {
-        if (seccion.titulo || seccion.descripcion) {
+        if (seccion.titulo || seccion.descripcion || seccion.video_url) {
           paginas.push({ tipo: 'seccion', seccion });
         }
         (seccion.preguntas || []).forEach(pregunta => {
@@ -270,19 +278,88 @@ export default {
       return this.encuesta.secciones.flatMap(seccion => seccion.preguntas);
     },
 
+    seccionDelVideo() {
+      const pagina = this.paginaActual;
+      return pagina && pagina.tipo === 'seccion' ? pagina.seccion : null;
+    },
+    urlVideo,
+    urlVideoDirecta,
+    videoFallo() {
+      if (!this.videoDirecto) {
+        this.videoDirecto = true;
+        return;
+      }
+      this.videoError = true;
+    },
+    videoCargado(e) {
+      this.videoError = false;
+      const seccion = this.seccionDelVideo();
+      // Al volver a la página, retomar donde se quedó
+      const llegado = seccion ? (this.videoProgreso[seccion.id] || 0) : 0;
+      if (llegado > 0 && !this.videosVistos[seccion.id]) {
+        e.target.currentTime = llegado;
+      }
+    },
+    videoAvanza(e) {
+      const seccion = this.seccionDelVideo();
+      if (!seccion || e.target.seeking) return;
+      const actual = e.target.currentTime;
+      const llegado = this.videoProgreso[seccion.id] || 0;
+      // Solo cuenta el avance normal (los saltos hacia adelante se corrigen en videoBusca)
+      if (actual > llegado && actual - llegado < 2) {
+        this.$set(this.videoProgreso, seccion.id, actual);
+      }
+    },
+    videoBusca(e) {
+      const seccion = this.seccionDelVideo();
+      if (!seccion || this.videosVistos[seccion.id]) return;
+      const llegado = this.videoProgreso[seccion.id] || 0;
+      // Puede retroceder, pero no adelantarse más allá de lo que ya vio
+      if (e.target.currentTime > llegado + 1) {
+        e.target.currentTime = llegado;
+      }
+    },
+    videoVelocidad(e) {
+      const seccion = this.seccionDelVideo();
+      if (seccion && !this.videosVistos[seccion.id] && e.target.playbackRate > 1) {
+        e.target.playbackRate = 1;
+      }
+    },
+    videoTermino(e) {
+      const seccion = this.seccionDelVideo();
+      if (!seccion) return;
+      const llegado = this.videoProgreso[seccion.id] || 0;
+      // Si "terminó" por un salto que no se alcanzó a corregir, no cuenta
+      if (e.target.duration && llegado < e.target.duration - 3) {
+        e.target.currentTime = llegado;
+        return;
+      }
+      this.$set(this.videosVistos, seccion.id, true);
+    },
+
     siguiente() {
       if (this.indicePagina < this.paginas.length - 1) {
         this.indicePagina++;
+        this.videoError = false;
       }
     },
     anterior() {
       if (this.indicePagina > 0) {
         this.indicePagina--;
+        this.videoError = false;
       }
     },
 
     confirmarSalir() {
-      this.mostrarConfirmacionSalida = true;
+      this.$vs.dialog({
+        type: 'confirm',
+        color: 'warning',
+        title: '¿Salir de la encuesta?',
+        text: 'Tus respuestas no se guardarán si sales ahora.',
+        acceptText: 'Salir',
+        cancelText: 'Cancelar',
+        accept: this.salir
+      });
     },
     cancelarSalir() {
       this.mostrarConfirmacionSalida = false;
@@ -292,7 +369,15 @@ export default {
     },
 
     confirmarEnviar() {
-      this.mostrarConfirmacionEnvio = true;
+      this.$vs.dialog({
+        type: 'confirm',
+        color: 'primary',
+        title: '¿Enviar respuestas?',
+        text: 'Una vez enviada, no podrás modificar tus respuestas.',
+        acceptText: 'Confirmar envío',
+        cancelText: 'Cancelar',
+        accept: this.enviarRespuestas
+      });
     },
     cancelarEnvio() {
       this.mostrarConfirmacionEnvio = false;
@@ -344,17 +429,17 @@ export default {
 
 <style scoped>
 .responder-encuesta {
-  background-color: #0b0f19;
+  background-color: var(--cp-fondo);
   min-height: 100vh;
-  color: #f8fafc;
+  color: var(--cp-texto);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
 }
 
 .encuesta-header {
-  background-color: #0f172a;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-superficie);
+  border-bottom: 1px solid var(--cp-linea);
   padding: 12px 24px;
   display: flex;
   align-items: center;
@@ -366,7 +451,7 @@ export default {
   align-items: center;
   gap: 8px;
   background: rgba(96, 165, 250, 0.1);
-  color: #60a5fa;
+  color: var(--cp-acento);
   border: 1px solid rgba(96, 165, 250, 0.3);
   padding: 10px 18px;
   border-radius: 8px;
@@ -396,7 +481,7 @@ export default {
 .progreso-bar {
   flex: 1;
   height: 6px;
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: var(--cp-linea);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -410,7 +495,7 @@ export default {
 
 .progreso-texto {
   font-size: 0.8rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-weight: 600;
   white-space: nowrap;
   min-width: 44px;
@@ -424,7 +509,7 @@ export default {
   align-items: center;
   justify-content: center;
   padding: 80px 20px;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   gap: 16px;
   flex: 1;
 }
@@ -490,7 +575,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #60a5fa;
+  color: var(--cp-acento);
 }
 
 .intro-icono svg {
@@ -500,7 +585,7 @@ export default {
 
 .pagina-intro h1 {
   font-size: 2.1rem;
-  color: #ffffff;
+  color: var(--cp-texto);
   margin: 0;
   font-weight: 700;
   line-height: 1.3;
@@ -515,7 +600,7 @@ export default {
 }
 
 .pagina-intro p {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 1.05rem;
   line-height: 1.7;
   max-width: 520px;
@@ -526,7 +611,7 @@ export default {
 .seccion-etiqueta {
   display: inline-block;
   background-color: rgba(96, 165, 250, 0.12);
-  color: #60a5fa;
+  color: var(--cp-acento);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -538,13 +623,13 @@ export default {
 
 .pagina-seccion h2 {
   font-size: 1.7rem;
-  color: #ffffff;
+  color: var(--cp-texto);
   margin: 0 0 14px 0;
   font-weight: 700;
 }
 
 .pagina-seccion p {
-  color: #cbd5e1;
+  color: var(--cp-texto-medio);
   font-size: 1rem;
   line-height: 1.7;
   max-width: 480px;
@@ -552,9 +637,38 @@ export default {
   white-space: pre-line;
 }
 
+.seccion-video {
+  width: 100%;
+  margin-top: 24px;
+}
+
+.seccion-video video {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  background: #000;
+  border-radius: 12px;
+  border: 1px solid var(--cp-linea-fuerte);
+}
+
+.pagina-seccion .video-aviso {
+  margin: 12px 0 0;
+  font-size: 0.9rem;
+  color: var(--cp-texto-suave);
+  max-width: none;
+}
+
+.pagina-seccion .video-aviso.visto {
+  color: var(--cp-verde);
+}
+
+.pagina-seccion .video-aviso.error {
+  color: var(--cp-rojo);
+}
+
 .pagina-pregunta {
-  background-color: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background-color: var(--cp-superficie);
+  border: 1px solid var(--cp-linea);
   border-radius: 18px;
   padding: 36px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
@@ -564,7 +678,7 @@ export default {
   font-size: 1.25rem;
   line-height: 1.55;
   margin-bottom: 26px;
-  color: #ffffff;
+  color: var(--cp-texto);
   font-weight: 600;
   white-space: pre-line;
 }
@@ -586,15 +700,15 @@ export default {
   display: flex;
   align-items: center;
   padding: 16px 20px;
-  background-color: rgba(30, 41, 59, 0.5);
-  border: 2px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-panel);
+  border: 2px solid var(--cp-linea);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .opcion-item:hover {
-  background-color: rgba(30, 41, 59, 0.8);
+  background-color: var(--cp-panel-fuerte);
   border-color: rgba(139, 92, 246, 0.3);
 }
 
@@ -659,7 +773,7 @@ export default {
   display: flex;
   justify-content: space-between;
   font-size: 0.85rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .escala-opciones {
@@ -675,8 +789,8 @@ export default {
   align-items: center;
   justify-content: center;
   padding: 14px 8px;
-  background-color: rgba(30, 41, 59, 0.5);
-  border: 2px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-panel);
+  border: 2px solid var(--cp-linea);
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.2s;
@@ -695,17 +809,17 @@ export default {
 .escala-opcion.selected {
   background-color: #60a5fa;
   border-color: #60a5fa;
-  color: white;
+  color: var(--cp-texto);
 }
 
 .texto-container input,
 .texto-container textarea {
   width: 100%;
   padding: 14px 16px;
-  background-color: rgba(30, 41, 59, 0.5);
-  border: 2px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-panel);
+  border: 2px solid var(--cp-linea);
   border-radius: 10px;
-  color: #f8fafc;
+  color: var(--cp-texto);
   font-size: 1rem;
   font-family: inherit;
   box-sizing: border-box;
@@ -723,8 +837,8 @@ export default {
   align-items: center;
   padding: 20px 24px 28px;
   flex-shrink: 0;
-  background: #0b0f19;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--cp-fondo);
+  border-top: 1px solid var(--cp-linea);
   z-index: 10;
   min-height: 90px;
 }
@@ -743,7 +857,7 @@ export default {
 .btn-anterior,
 .btn-siguiente {
   background-color: rgba(96, 165, 250, 0.1);
-  color: #60a5fa;
+  color: var(--cp-acento);
   border: 1px solid rgba(139, 92, 246, 0.3);
 }
 
@@ -787,8 +901,8 @@ export default {
 }
 
 .modal-content {
-  background-color: #1e293b;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--cp-superficie-2);
+  border: 1px solid var(--cp-linea-fuerte);
   border-radius: 16px;
   padding: 32px;
   max-width: 500px;
@@ -798,12 +912,12 @@ export default {
 .modal-content h3 {
   margin: 0 0 16px 0;
   font-size: 1.5rem;
-  color: #ffffff;
+  color: var(--cp-texto);
 }
 
 .modal-content p {
   margin: 0 0 12px 0;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   line-height: 1.6;
 }
 
@@ -826,7 +940,7 @@ export default {
 
 .btn-cancelar {
   background-color: rgba(148, 163, 184, 0.1);
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   border: 1px solid rgba(148, 163, 184, 0.3);
 }
 
@@ -987,9 +1101,9 @@ export default {
     padding: 20px 16px 24px;
     gap: 10px;
     flex-direction: column-reverse;
-    background: #0b0f19;
+    background: var(--cp-fondo);
     min-height: auto;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    border-top: 1px solid var(--cp-linea);
     margin-top: 40px;
   }
 

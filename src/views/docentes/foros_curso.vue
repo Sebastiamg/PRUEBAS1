@@ -1,112 +1,112 @@
 <template>
-<div>
+<div class="fc">
+    <!-- Confirmación: eliminar foro -->
     <vs-prompt @cancel="activePromptEliminar=false;" @accept="eliminarForo()" title="Confirmar" acceptText="Aceptar" cancelText="Cancelar" @close="activePromptEliminar=false;" :active.sync="activePromptEliminar" color="danger">
         <div class="con-example-prompt">
             ¿Está seguro de eliminar este foro?
         </div>
     </vs-prompt>
 
-    <vs-popup fullscreen title="Crear foro" title-color="primary" :active.sync="popupActive" class="p-5">
-        <div class="vx-row mb-6">
-            <div class="vx-col sm:w-full">
-                <b>Titulo del foro</b>
-                <vs-input type="text" class="inputx w-full mb-6" v-model="tema" placeholder="Nombre o titulo del foro" />
+    <!-- Crear / editar foro -->
+    <div v-if="popupActive" class="fc-modal-fondo" @mousedown.self="cerrarModal">
+        <div class="fc-modal" role="dialog" aria-modal="true" aria-labelledby="fc-modal-titulo">
+            <div class="fc-modal-cab">
+                <h3 id="fc-modal-titulo" class="fc-modal-titulo">{{ agregarActivo ? 'Crear foro' : 'Editar foro' }}</h3>
+                <button type="button" class="fc-modal-x" aria-label="Cerrar" @click="cerrarModal"><feather-icon icon="XIcon" svgClasses="w-5 h-5" /></button>
+            </div>
+            <form class="fc-modal-cuerpo" novalidate @submit.prevent="intentarGuardar">
+                <div v-if="errorTema" class="fc-modal-error" role="alert">Ingrese el nombre o titulo del foro.</div>
+                <div class="fc-campo">
+                    <label class="fc-label" for="fc-tema">Titulo del foro</label>
+                    <input id="fc-tema" v-model="tema" class="fc-input" :class="{ 'fc-input-error': errorTema }" type="text" placeholder="Nombre o titulo del foro" autocomplete="off" @input="errorTema = false">
+                </div>
+                <div class="fc-fila2">
+                    <div class="fc-campo">
+                        <label class="fc-label">Fecha de inicio</label>
+                        <flat-pickr class="fc-input" :config="configdateTimePicker" v-model="fecha_inicio" />
+                    </div>
+                    <div class="fc-campo">
+                        <label class="fc-label">Fecha de final</label>
+                        <flat-pickr class="fc-input" :config="configdateTimePicker" v-model="fecha_final" />
+                    </div>
+                </div>
+                <div class="fc-fila2">
+                    <div class="fc-opcion">
+                        <div class="fc-opcion-texto">
+                            <span class="fc-opcion-titulo">Estado</span>
+                            <span class="fc-opcion-sub">{{ esSi(estado) ? 'Activo' : 'Inactivo' }}</span>
+                        </div>
+                        <button type="button" class="fc-switch" :class="{ 'fc-switch-on': esSi(estado) }" role="switch" :aria-checked="esSi(estado) ? 'true' : 'false'" aria-label="Estado del foro" @click="estado = !esSi(estado)"><span class="fc-switch-bola"></span></button>
+                    </div>
+                    <div class="fc-opcion">
+                        <div class="fc-opcion-texto">
+                            <span class="fc-opcion-titulo">Todos pueden ver los comentarios</span>
+                            <span class="fc-opcion-sub">{{ esSi(ver_comentarios) ? 'Habilitado' : 'Deshabilitado' }}</span>
+                        </div>
+                        <button type="button" class="fc-switch" :class="{ 'fc-switch-on': esSi(ver_comentarios) }" role="switch" :aria-checked="esSi(ver_comentarios) ? 'true' : 'false'" aria-label="Todos pueden ver los comentarios" @click="ver_comentarios = !esSi(ver_comentarios)"><span class="fc-switch-bola"></span></button>
+                    </div>
+                </div>
+                <div class="fc-campo">
+                    <label class="fc-label">Agregue contenido a su foro</label>
+                    <quill-editor class="fc-editor" v-model="descripcion"></quill-editor>
+                </div>
+                <div class="fc-modal-acciones">
+                    <button type="button" class="fc-btn-sec" @click="cerrarModal">Cancelar</button>
+                    <button type="submit" class="fc-btn-pri">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <EncabezadoCurso titulo="Foros" :subtitulo="nombre_curso" icono="MessageSquareIcon" color="violeta" regresarA="/docente/desglose_curso">
+        <button v-if="grupo_usuario != 10" type="button" class="fc-btn-pri fc-btn-crear" @click="id_foro_selec=''; popupActive=true; agregarActivo=true;">
+            <feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Crear foro
+        </button>
+    </EncabezadoCurso>
+
+    <!-- LISTADO FOROS POR CURSO -->
+    <section class="fc-panel">
+        <div class="fc-barra">
+            <h2 class="fc-barra-titulo">Foros <span class="fc-cuenta">{{ foros.length }}</span></h2>
+            <div class="fc-buscar">
+                <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="fc-buscar-icono" />
+                <input v-model="busqueda" type="search" class="fc-buscar-input" placeholder="Buscar foro…" aria-label="Buscar foro">
             </div>
         </div>
-        <div class="vx-row mb-6">
-            <div class="vx-col sm:w-1/2 w-full">
-                <b>Fecha de inicio</b>
-                <flat-pickr class="w-full" :config="configdateTimePicker" v-model="fecha_inicio" />
-            </div>
-            <div class="vx-col sm:w-1/2 w-full">
-                <b>Fecha de final</b>
-                <flat-pickr class="w-full" :config="configdateTimePicker" v-model="fecha_final" />
-            </div>
+
+        <ul v-if="forosPagina.length" class="fc-lista">
+            <li v-for="tr in forosPagina" :key="tr.id_foro" class="fc-fila">
+                <span class="fc-fila-icono"><feather-icon icon="MessageSquareIcon" svgClasses="w-5 h-5" /></span>
+                <span class="fc-fila-texto">
+                    <span class="fc-fila-titulo">{{ tr.tema }}</span>
+                    <span class="fc-fila-sub">Fecha final: {{ tr.fecha_final | fecha }}</span>
+                </span>
+                <span v-if="tr.estado==1" class="fc-estado fc-estado-ok">Publicado</span>
+                <span v-else class="fc-estado fc-estado-no">Inactivo</span>
+                <span class="fc-acciones">
+                    <button type="button" class="fc-btn fc-btn-pri" title="Ver foro" @click="irForo(tr.id_foro)">
+                        <feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Ver
+                    </button>
+                    <button type="button" class="fc-btn fc-btn-icono" title="Editar foro" aria-label="Editar foro" @click="agregarActivo=false; id_foro_selec=tr.id_foro; editarFormulario(tr); popupEditEval=true;">
+                        <feather-icon icon="EditIcon" svgClasses="w-4 h-4" />
+                    </button>
+                    <button type="button" class="fc-btn fc-btn-icono fc-btn-peligro" title="Eliminar foro" aria-label="Eliminar foro" @click="openConfirmEliminar(tr);">
+                        <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" />
+                    </button>
+                </span>
+            </li>
+        </ul>
+        <div v-else-if="cargado" class="fc-vacio">{{ busqueda ? 'Ningún foro coincide con la búsqueda.' : 'Aún no hay foros en este curso.' }}</div>
+
+        <div v-if="totalPaginas > 1" class="fc-paginas">
+            <button type="button" class="fc-btn" :disabled="pagina <= 1" @click="pagina--">Anterior</button>
+            <span class="fc-paginas-txt">Página {{ pagina }} de {{ totalPaginas }}</span>
+            <button type="button" class="fc-btn" :disabled="pagina >= totalPaginas" @click="pagina++">Siguiente</button>
         </div>
-        <div class="vx-row mb-6">
-            <div class="vx-col sm:w-1/2 w-full">
-                <b>Estado</b>
-                <vs-switch class="" vs-icon-on="check" color="success" v-model="estado" style="width: 100px;">
-                    <span slot="on">Activo</span>
-                    <span slot="off">Inactivo</span>
-                </vs-switch>
-            </div>
-            <div class="vx-col sm:w-1/2 w-full">
-                <b>TODOS PUEDEN VER LOS COMENTARIOS</b>
-                <vs-switch class="" vs-icon-on="check" color="success" v-model="ver_comentarios" style="width: 100px;">
-                    <span slot="on">Habilitado</span>
-                    <span slot="off">Deshabilitado</span>
-                </vs-switch>
-            </div>
-        </div>
-        <div class="vx-row mb-6">
-            <!-- <div class="vx-col sm:w-1/3 w-full">
-            </div> -->
-        </div>
-        <div class="w-full">
-            <b>Agregue contenido a su foro:</b>
-        </div>
-        <div class="vx-col mt-4 w-full">
-            <quill-editor class="w-full h-25" style="height:250px" v-model="descripcion"></quill-editor>
-        </div>
-        <br>
-        <div class="vx-row mt-6">
-            <div class="vx-col mt-8 sm:w-2/3 w-full ml-auto">
-                <vs-button class="mr-3 mb-2" @click="guardar">Guardar</vs-button>
-                <vs-button color="danger" type="border" @click="vaciar();popupActive = false" class="mb-2">Cancelar</vs-button>
-            </div>
-        </div>
-    </vs-popup>
-
-    <vx-card>
-        <center>
-            <h1>{{nombre_curso}}</h1>
-        </center>
-
-        <!-- LISTADO FOROS POR CURSO -->
-        <vs-table pagination max-items="25" search :data="foros">
-            <template slot="header" v-if="grupo_usuario != 10">
-                <!-- <vs-button color="primary" type="border" class="m-1" @click="$router.go(-1)"><b>← Volver</b></vs-button> -->
-                <vs-button @click="id_foro_selec=''; popupActive=true; agregarActivo=true;" color="dark" type="filled" class="m-1">Crear foro</vs-button>
-            </template>
-
-            <template slot="thead">
-                <vs-th sort-key="nombre_evaluacion">Foro</vs-th>
-                <vs-th sort-key="fecha_final">Fecha final</vs-th>
-                <vs-th sort-key="estado">Estado</vs-th>
-                <vs-th>Acciones</vs-th>
-            </template>
-
-            <template slot-scope="{data}">
-                <vs-tr :data="tr" :key="indextr" v-for="(tr, indextr) in data">
-                    <vs-td>{{data[indextr].tema}}</vs-td>
-                    <vs-td>{{data[indextr].fecha_final | fecha}}</vs-td>
-                    <vs-td>
-                        <span v-if="data[indextr].estado==1" class="text-success">Publicado</span>
-                        <span v-else class="text-danger">Inactivo</span>
-                    </vs-td>
-                    <vs-td>
-                        <vx-tooltip style="display: inline-block;" text="Ver foro" position="top" color="primary">
-                            <vs-button size="large" radius icon-pack="feather" icon="icon-eye" @click="irForo(data[indextr].id_foro)" color="primary" type="line"></vs-button>
-                        </vx-tooltip>
-
-                        <vx-tooltip style="display: inline-block;" text="Editar foro" position="top" color="success">
-                            <vs-button size="large" radius icon-pack="feather" icon="icon-edit" @click="agregarActivo=false; id_foro_selec=data[indextr].id_foro; editarFormulario(data[indextr]); popupEditEval=true;" color="success" type="line"></vs-button>
-                        </vx-tooltip>
-
-                        <vx-tooltip style="display: inline-block;" text="Eliminar foro" position="top" color="danger">
-                            <vs-button size="large" radius icon-pack="feather" icon="icon-trash" @click="openConfirmEliminar(data[indextr]);" color="danger" type="line"></vs-button>
-                        </vx-tooltip>
-
-                    </vs-td>
-
-                </vs-tr>
-            </template>
-        </vs-table>
-        <!--FIN LISTADO FOROS POR CURSO -->
-    </vx-card>
+    </section>
 </div>
 </template>
+
 
 <script>
 import "quill/dist/quill.core.css";
@@ -127,6 +127,7 @@ import {
     getIdFromUrl
 } from "vue-youtube";
 import VueYoutube from "vue-youtube";
+import EncabezadoCurso from "@/views/docentes/components/EncabezadoCurso.vue";
 Vue.use(VueYoutube);
 Vue.use(axios);
 import moment from "moment";
@@ -137,6 +138,7 @@ Vue.filter('fecha', function (value) {
 });
 export default {
     components: {
+        EncabezadoCurso,
         StarRating,
         quillEditor,
         flatPickr,
@@ -177,7 +179,30 @@ export default {
             conteo: [],
             ver_comentarios: false, //eldocente puede permitir a los estudiantes, ver las respuestas de sus compañeros
             grupo_usuario: '',
+            busqueda: '',
+            pagina: 1,
+            porPagina: 25,
+            errorTema: false,
+            cargado: false,
         };
+    },
+    computed: {
+        forosFiltrados() {
+            const q = this.busqueda.trim().toLowerCase()
+            if (!q) return this.foros
+            return this.foros.filter(f => String(f.tema || '').toLowerCase().includes(q))
+        },
+        totalPaginas() {
+            return Math.max(1, Math.ceil(this.forosFiltrados.length / this.porPagina))
+        },
+        forosPagina() {
+            const desde = (this.pagina - 1) * this.porPagina
+            return this.forosFiltrados.slice(desde, desde + this.porPagina)
+        },
+    },
+    watch: {
+        busqueda() { this.pagina = 1 },
+        totalPaginas(n) { if (this.pagina > n) this.pagina = n },
     },
     created() {
         this.usuario = JSON.parse(localStorage.getItem("usuario"))
@@ -190,6 +215,29 @@ export default {
         this.vaciar();
     },
     methods: {
+        // 1, '1' o true = activado (el servidor devuelve 1/0)
+        esSi(v) {
+            return v == true
+        },
+        intentarGuardar() {
+            if (!String(this.tema).trim()) {
+                this.errorTema = true
+                this.$vs.notify({
+                    text: 'Ingrese el nombre o titulo del foro.',
+                    color: 'warning',
+                    iconPack: 'feather',
+                    icon: 'icon-alert-triangle'
+                })
+                return
+            }
+            this.errorTema = false
+            this.guardar()
+        },
+        cerrarModal() {
+            this.vaciar()
+            this.errorTema = false
+            this.popupActive = false
+        },
         showCurrentRating: function (rating) {
             this.currentRating = (rating === 0) ? this.currentSelectedRating : "Click to select " + rating + " stars"
         },
@@ -207,9 +255,10 @@ export default {
             this.$http.get(this.$server_url + 'foros_curso/'+localStorage.codigo)
                 .then(function (response) {
                     me.foros = response.data;
+                    me.cargado = true;
                     me.vaciar();
                 })
-                .catch(function (error) {});
+                .catch(function (error) { me.cargado = true; });
         },
         contarRespuestas(item) {
             let me = this;
@@ -324,3 +373,88 @@ export default {
     },
 };
 </script>
+
+<style scoped>
+/* Botones */
+.fc-btn { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; font-family: inherit; font-size: 0.8rem; font-weight: 500; color: #334155; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+.fc-btn:hover:not(:disabled) { background: #f8fafc; }
+.fc-btn:disabled { opacity: 0.5; cursor: default; }
+.fc-btn-icono { width: 32px; padding: 6px 0; color: #64748b; }
+.fc-btn-icono:hover:not(:disabled) { color: #0369a1; border-color: #7dd3fc; background: #f0f9ff; }
+.fc-btn-peligro:hover:not(:disabled) { color: #dc2626; border-color: #fca5a5; background: #fef2f2; }
+.fc-btn-pri, .fc-btn.fc-btn-pri { color: #fff; background: #0284c7; border-color: #0284c7; }
+.fc-btn-pri:hover:not(:disabled), .fc-btn.fc-btn-pri:hover:not(:disabled) { color: #fff; background: #0369a1; border-color: #0369a1; }
+.fc-btn-crear { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; font-family: inherit; font-size: 0.875rem; font-weight: 500; border: 1px solid #0284c7; border-radius: 10px; cursor: pointer; }
+
+/* Panel de la lista */
+.fc-panel { padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.fc-barra { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.fc-barra-titulo { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; font-weight: 600; color: #0f172a; }
+.fc-cuenta { padding: 1px 8px; font-size: 0.72rem; font-weight: 600; color: #64748b; background: #f1f5f9; border-radius: 999px; }
+.fc-buscar { position: relative; }
+.fc-buscar-icono { position: absolute !important; top: 50%; left: 12px; color: #94a3b8; transform: translateY(-50%); pointer-events: none; }
+.fc-buscar-input { width: 100%; height: 40px; padding: 0 12px 0 36px; font-family: inherit; font-size: 0.875rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.fc-buscar-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+
+/* Filas */
+.fc-lista { margin: 0; padding: 0; list-style: none; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+.fc-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 14px; }
+.fc-fila + .fc-fila { border-top: 1px solid #f1f5f9; }
+.fc-fila:hover { background: #f8fafc; }
+.fc-fila-icono { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; color: #6d28d9; background: #f5f3ff; border-radius: 10px; }
+.fc-fila-texto { flex: 1 1 180px; min-width: 0; }
+.fc-fila-titulo { display: block; font-size: 0.875rem; font-weight: 500; color: #0f172a; overflow-wrap: anywhere; }
+.fc-fila-sub { display: block; margin-top: 1px; font-size: 0.75rem; color: #64748b; }
+.fc-estado { flex-shrink: 0; padding: 2px 10px; font-size: 0.72rem; font-weight: 600; border-radius: 999px; }
+.fc-estado-ok { color: #047857; background: #ecfdf5; }
+.fc-estado-no { color: #dc2626; background: #fef2f2; }
+.fc-acciones { display: flex; flex-shrink: 0; gap: 6px; }
+.fc-vacio { padding: 28px 16px; font-size: 0.875rem; color: #64748b; text-align: center; border: 1px dashed #cbd5e1; border-radius: 12px; }
+.fc-paginas { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
+.fc-paginas-txt { font-size: 0.8rem; color: #64748b; }
+
+/* Modal */
+.fc-modal-fondo { position: fixed; inset: 0; z-index: 60000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.5); }
+.fc-modal { display: flex; flex-direction: column; width: 100%; max-width: 760px; max-height: calc(100vh - 32px); background: #fff; border-radius: 16px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); }
+.fc-modal-cab { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; padding: 18px 24px 4px; }
+.fc-modal-titulo { margin: 0; font-size: 1.15rem; font-weight: 600; color: #0f172a; }
+.fc-modal-x { display: grid; place-items: center; width: 32px; height: 32px; color: #64748b; background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.fc-modal-x:hover { color: #0f172a; background: #f1f5f9; }
+.fc-modal-cuerpo { display: flex; flex-direction: column; gap: 16px; padding: 12px 24px 24px; overflow-y: auto; }
+.fc-modal-error { padding: 10px 12px; font-size: 0.85rem; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; }
+.fc-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fc-label { margin: 0; font-size: 0.8rem; font-weight: 600; color: #475569; }
+.fc-input { width: 100%; height: 40px; padding: 9px 12px; font-family: inherit; font-size: 0.9rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.fc-input::placeholder { color: #94a3b8; }
+.fc-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.fc-input-error { border-color: #ef4444; }
+.fc-fila2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.fc-opcion { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+.fc-opcion-texto { min-width: 0; }
+.fc-opcion-titulo { display: block; font-size: 0.8rem; font-weight: 600; color: #334155; }
+.fc-opcion-sub { display: block; font-size: 0.75rem; color: #64748b; }
+.fc-switch { position: relative; flex-shrink: 0; width: 42px; height: 24px; padding: 0; background: #cbd5e1; border: 0; border-radius: 999px; cursor: pointer; transition: background 0.15s ease; }
+.fc-switch-on { background: #059669; }
+.fc-switch-bola { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.3); transition: transform 0.15s ease; }
+.fc-switch-on .fc-switch-bola { transform: translateX(18px); }
+.fc-switch:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35); }
+.fc-modal-acciones { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.fc-btn-sec, .fc-modal-acciones .fc-btn-pri { padding: 9px 16px; font-family: inherit; font-size: 0.875rem; font-weight: 500; border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
+.fc-btn-sec { color: #475569; background: #fff; border-color: #cbd5e1; }
+.fc-btn-sec:hover { background: #f8fafc; }
+.fc-modal-acciones .fc-btn-pri { color: #fff; background: #0284c7; }
+.fc-modal-acciones .fc-btn-pri:hover { background: #0369a1; }
+
+@media (min-width: 640px) {
+    .fc-barra { flex-direction: row; align-items: center; justify-content: space-between; }
+    .fc-buscar { width: 280px; }
+    .fc-fila2 { grid-template-columns: 1fr 1fr; }
+}
+</style>
+
+<style>
+/* Editor y calendario dentro del modal de foros */
+.fc .fc-editor .ql-container { height: 220px; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; font-size: 0.9rem; }
+.fc .fc-editor .ql-toolbar { border-top-left-radius: 10px; border-top-right-radius: 10px; }
+.fc .fc-editor .ql-toolbar.ql-snow, .fc .fc-editor .ql-container.ql-snow { border-color: #cbd5e1; }
+</style>

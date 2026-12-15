@@ -4,20 +4,20 @@
           <vs-button color="primary" @click="imprimirEval()" type="border">Imprimir PDF</vs-button>
           <vs-button color="dark" class="ml-5" @click="ExportToDoc()" type="border">Imprimir Word</vs-button>
       </div>
-      <vx-card id="seccionImprimir2" style="padding-left: 35px!important;margin-right: 10px!important;">
+      <vx-card v-if="arregloContrato.length > 0" id="seccionImprimir2" style="padding-left: 35px!important;margin-right: 10px!important;">
           <p style="display: flex;justify-content: end;">
               <small  style="text-align: right;">{{ getFechaContrato(arregloContrato[0]) }} </small>
           </p>
           <h2 style="text-align: center;">ACUERDO DE COMPRA - VENTA <span style="margin-left: 45px;">{{ contrato }}</span></h2>
           <p class="letra" style="margin-top: 25px;">
               En la ciudad de Quito a los {{ day }} días del mes de {{ mes }} del {{ year }} convienen en celebrar el presente
-              ACUERDO DE COMPRA Y VENTA, por una parte {{ (arregloContrato[0].asesor).toUpperCase() }} a quien en adelante se denominará PROVEEDOR VENDEDOR
-              y {{ (arregloContrato[0].nombreInstitucion).toUpperCase() }} representada en este oportunidad por {{ arregloContrato[0].beneficiario.toUpperCase() }} con
+              ACUERDO DE COMPRA Y VENTA, por una parte {{ up(arregloContrato[0].asesor) }} a quien en adelante se denominará PROVEEDOR VENDEDOR
+              y {{ up(arregloContrato[0].nombreInstitucion) }} representada en este oportunidad por {{ up(arregloContrato[0].beneficiario) }} con
               C.I {{ arregloContrato[0].beneficiario_cedula }} al que en adelante  se denominará como COMPRADOR, contenido en las siguientes
               clausulas:
           </p>
           <p class="mt-3 letra">
-              PRIMERO.- {{ (arregloContrato[0].nombreInstitucion).toUpperCase() }}, ubicada en {{ arregloContrato[0].nombre_ciudad.toUpperCase() }}, {{ telefono }}
+              PRIMERO.- {{ up(arregloContrato[0].nombreInstitucion) }}, ubicada en {{ up(arregloContrato[0].nombre_ciudad) }}, {{ telefono }}
               solicita para impartir sus clases didácticas al proveedor vendedor, los siguientes textos:
           </p>
           <table class="letra" style="margin: 0 auto;margin-top: 31px;">
@@ -33,7 +33,7 @@
               <tbody>
                   <tr v-for="(tr,key) in arregloLibros" :key="key">
                       <td>{{ tr.codigo_liquidacion }}</td>
-                      <td>{{ tr.nombrelibro.toUpperCase() }}</td>
+                      <td>{{ up(tr.nombrelibro) }}</td>
                       <td>{{ tr.valor }}</td>
                       <td>{{ tr.precio}} </td>
                       <td>{{ tr.subtotal.toFixed(2) }}</td>
@@ -46,8 +46,8 @@
               </tbody>
           </table>
           <p class="letra" style="margin-top: 60px;">
-              SEGUNDO.- COMPROMISO DE COMPRA EL COMPRADOR, {{ (arregloContrato[0].nombreInstitucion).toUpperCase() }} a través de su
-              representante {{ arregloContrato[0].beneficiario.toUpperCase() }} se compromete a la adquisición
+              SEGUNDO.- COMPROMISO DE COMPRA EL COMPRADOR, {{ up(arregloContrato[0].nombreInstitucion) }} a través de su
+              representante {{ up(arregloContrato[0].beneficiario) }} se compromete a la adquisición
               del total de los libros detallados en la claúsula primera o en cantidad mayor al
               vendedor a través de listas de útiles en cualquier libreria de la localidad.
           </p>
@@ -80,12 +80,12 @@
               <table>
                   <tr>
                       <td colspan="3"></td>
-                      <td colspan="1"><p class="letra">{{ arregloContrato[0].beneficiario_nombres.toUpperCase() }}</p>
+                      <td colspan="1"><p class="letra">{{ up(arregloContrato[0].beneficiario_nombres) }}</p>
                       </td>
                   </tr>
                   <tr>
                       <td colspan="3">PROVEEDOR-VENDEDOR</td>
-                      <td colspan="1"><p class="letra">{{ arregloContrato[0].beneficiario_apellidos.toUpperCase() }}</p>
+                      <td colspan="1"><p class="letra">{{ up(arregloContrato[0].beneficiario_apellidos) }}</p>
                       </td>
                   </tr>
                   <tr>
@@ -95,7 +95,7 @@
                   </tr>
                   <tr>
                       <td colspan="3"></td>
-                      <td colspan="1"><p class="letra">{{ (arregloContrato[0].nombreInstitucion).toUpperCase() }}</p>
+                      <td colspan="1"><p class="letra">{{ up(arregloContrato[0].nombreInstitucion) }}</p>
                       </td>
                   </tr>
                   <tr>
@@ -107,7 +107,7 @@
               </table>
           </div>
           <p class="letra" style="margin-top: 65px;">
-              Elaborado por: {{ (arregloContrato[0].facturador).toUpperCase() }}
+              Elaborado por: {{ up(arregloContrato[0].facturador) }}
           </p>
       </vx-card>
     </div>
@@ -195,8 +195,12 @@ export default{
         me.getPedidos()
     },
     methods:{
+        up(valor){
+            return valor == null ? '' : String(valor).toUpperCase()
+        },
         getFechaContrato(item){
             let me = this;
+            if(!item || !item.fecha_generacion_contrato) return ''
             const fechaGenerarC =  item.fecha_generacion_contrato.substring(0,10)
             me.dayGenerar       = moment(fechaGenerarC).format('DD');
             me.mesGenerar       = moment(fechaGenerarC).format('MMMM');
@@ -210,7 +214,12 @@ export default{
             this.$http.get(this.$server_url+'get_pedidos_periodo_Only_contrato/'+me.contrato+'/'+me.id_beneficiario_pedido)
             .then(res => {
                 me.$vs.loading.close();
-                me.arregloContrato = res.data
+                me.arregloContrato = Array.isArray(res.data) ? res.data : []
+                if(me.arregloContrato.length == 0){
+                  me.$vs.notify({ text: "No se encontró información del contrato.", color: 'danger', iconPack: 'feather', icon: 'icon-file', time:4000 })
+                  me.$emit('change',true)
+                  return
+                }
                 if(me.arregloContrato[0].fecha_generacion_contrato == null || me.arregloContrato[0].fecha_generacion_contrato == ""  || me.arregloContrato[0].fecha_generacion_contrato == undefined){
                   me.$vs.notify({
                   text: "El contrato NO tiene fecha de creación. No se puede generar el contrato....",

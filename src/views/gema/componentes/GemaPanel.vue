@@ -100,21 +100,21 @@ export default {
 // transitionend siempre llega y <transition> desmonta el dialogo al cerrarlo.
 .gema-panel-fade-enter-active,
 .gema-panel-fade-leave-active {
-  transition: opacity 0.14s ease;
+  transition: opacity 0.12s ease-out;
 
-  ::v-deep .gema-panel { transition: transform 0.16s ease; }
+  ::v-deep .gema-panel { transition: transform 0.12s ease-out; }
 }
 
 .gema-panel-fade-enter,
 .gema-panel-fade-leave-to {
   opacity: 0;
 
-  ::v-deep .gema-panel { transform: translateX(16px); }
+  ::v-deep .gema-panel { transform: translateX(8px); }
 }
 
 // En modo modal el dialogo entra hacia arriba, no desde el costado.
 .modo-modal.gema-panel-fade-enter ::v-deep .gema-panel,
 .modo-modal.gema-panel-fade-leave-to ::v-deep .gema-panel {
-  transform: translateY(10px);
+  transform: translateY(4px);
 }
 </style>

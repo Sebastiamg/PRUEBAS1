@@ -38,6 +38,9 @@
       orden-inicial="unidad"
       texto-vacio="No hay categorias registradas"
     >
+      <template #vacio>
+        <span>Cree las categorías de trabajo que su equipo usará al registrar sus actividades.</span>
+      </template>
       <template #default="{ filas }">
         <tr v-for="c in filas" :key="c.categoria_id" :class="{ 'is-inactive': !c.estado }">
           <td class="gema-faint">{{ c.departamento ? c.departamento.tdp_nombre : '—' }}</td>
@@ -52,6 +55,10 @@
           <td>
             <span v-if="c.pide_referencia" class="gema-chip">Libro/pag.</span>
             <span v-if="c.pide_horas" class="gema-chip">Horas</span>
+            <span v-if="c.pide_rango_horas" class="gema-chip is-accent">Inicio/fin</span>
+            <span v-if="c.es_falla" class="gema-chip is-rojo">Falla</span>
+            <span v-if="c.horas_auto" class="gema-chip is-verde">Horas auto</span>
+            <span v-if="c.es_extra" class="gema-chip is-ambar">Extra</span>
           </td>
           <td class="is-num">{{ c.actividades_count }}</td>
           <td>
@@ -146,6 +153,44 @@
         El formulario le pedira cuantas horas dedico. Esas horas alimentan los KPIs
         de productividad de la unidad; desactivelo solo si esta categoria no debe
         contar como tiempo productivo medible.
+      </span>
+
+      <label class="gema-row">
+        <input v-model="form.pide_rango_horas" type="checkbox" />
+<span>Pedir hora de inicio y fin</span>
+      </label>
+      <span class="gema-faint gema-cat-pista">
+        Soporte tecnico, tareas administrativas: el colaborador registra hora de inicio
+        y de fin y las horas se calculan solas. Solo cuentan como tiempo de paro (MTTR)
+        las horas de las categorias marcadas como falla.
+      </span>
+
+      <label class="gema-row">
+        <input v-model="form.es_falla" type="checkbox" />
+        <span>Cada actividad cuenta como una falla</span>
+      </label>
+      <span class="gema-faint gema-cat-pista">
+        Alimenta el numero de fallas del MTBF y del MTTR (en Sistemas, solo Soporte tecnico).
+      </span>
+
+      <label class="gema-row">
+        <input v-model="form.horas_auto" type="checkbox" />
+        <span>Las horas se calculan solas (jornada de 8 h)</span>
+      </label>
+      <span class="gema-faint gema-cat-pista">
+        No se escriben horas: cada dia son 8 h menos lo que la persona registre en las otras
+        categorias, repartidas entre las paginas del dia segun sus actividades.
+      </span>
+
+      <label class="gema-row">
+        <input v-model="form.es_extra" type="checkbox" />
+        <span>Es un extra de produccion</span>
+      </label>
+      <span class="gema-faint gema-cat-pista">
+        Trabajo que el ciclo exige pero que no produce paginas (estilo y revision,
+        psicopedagogia, empaquetado). Sus horas bajan la meta de paginas de ese dia
+        para quien las registra y quedan en su registro diario; nunca suman paginas
+        al plan.
       </span>
 
       <label class="gema-row">
@@ -245,6 +290,10 @@ export default {
         kpi_id: null,
         pide_referencia: false,
         pide_horas: true,
+        pide_rango_horas: false,
+        es_falla: false,
+        horas_auto: false,
+        es_extra: false,
         orden: null,
         estado: true
       }
@@ -289,6 +338,10 @@ export default {
         kpi_id: categoria.kpi_id,
         pide_referencia: !!categoria.pide_referencia,
         pide_horas: !!categoria.pide_horas,
+        pide_rango_horas: !!categoria.pide_rango_horas,
+        es_falla: !!categoria.es_falla,
+        horas_auto: !!categoria.horas_auto,
+        es_extra: !!categoria.es_extra,
         orden: categoria.orden,
         estado: !!categoria.estado
       }

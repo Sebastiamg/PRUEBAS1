@@ -82,6 +82,8 @@ export default {
     state.impersonado = false
     state.flujo = { fases: [], siguiente: null, resumen: { total: 0, pendientes: 0, al_dia: true } }
     localStorage.removeItem(LLAVE_TOKEN)
+
+    try { sessionStorage.removeItem('gema_inicio_gerencia') } catch (e) { /* sin sessionStorage */ }
   },
 
   // ---------------------------------------------------------------------------

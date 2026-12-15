@@ -210,14 +210,16 @@
           </div>
 
           <button
-            v-if="encuesta.estado === 'borrador'"
+            v-if="puedeEditarContenido"
             @click="editarContenido"
             class="btn-secondary"
           >
             <Icon name="pencil" /> Editar Secciones y Preguntas
           </button>
           <p v-else class="hint-solo-borrador">
-            <Icon name="info" /> El contenido solo puede editarse mientras la encuesta está en borrador.
+            <Icon name="info" /> {{ (encuesta.respuestas_count || 0) > 0
+              ? 'El contenido ya no puede editarse porque la encuesta tiene respuestas.'
+              : 'Para editar el contenido, usa «Pasar a borrador» en la lista de encuestas.' }}
           </p>
         </div>
 
@@ -230,6 +232,13 @@
                 <h4 v-if="seccion.titulo">{{ seccion.titulo }}</h4>
               </div>
               <p v-if="seccion.descripcion" class="seccion-descripcion-preview">{{ seccion.descripcion }}</p>
+              <video
+                v-if="seccion.video_url"
+                :src="urlVideo(seccion.video_url, $data_url)"
+                controls
+                preload="metadata"
+                class="seccion-video-preview"
+              ></video>
 
               <div v-for="(pregunta, pIndex) in seccion.preguntas" :key="pregunta.id || pIndex" class="pregunta-preview-card">
                 <div class="pregunta-preview-header">
@@ -303,6 +312,7 @@
 </template>
 
 <script>
+import { urlVideo } from '../components/urlVideo';
 import Icon from '../components/Icon.vue';
 
 export default {
@@ -342,6 +352,10 @@ export default {
     };
   },
   computed: {
+    // El contenido se edita solo en borrador (y a borrador solo se pasa sin respuestas)
+    puedeEditarContenido() {
+      return !!this.encuesta && this.encuesta.estado === 'borrador' && (this.encuesta.respuestas_count || 0) === 0;
+    },
     estadoTexto() {
       const estados = { activa: 'Activa', inactiva: 'Inactiva', borrador: 'Borrador' };
       return estados[this.encuesta.estado] || 'Desconocido';
@@ -360,6 +374,7 @@ export default {
     this.cargarDepartamentos();
   },
   methods: {
+    urlVideo,
     async cargarEncuesta() {
       this.cargando = true;
       try {
@@ -822,6 +837,16 @@ export default {
 .btn-secondary:hover {
   background: #eff6ff;
   border-color: #2563eb;
+}
+
+.seccion-video-preview {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  max-height: 320px;
+  margin: 8px 0 14px;
+  background: #000;
+  border-radius: 8px;
 }
 
 .preview-secciones {

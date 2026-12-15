@@ -60,12 +60,13 @@
 // ///////////////////////////////////////////////
 // Zoom Out
 // ///////////////////////////////////////////////
+// Cambio de pantalla rápido: antes la página se encogía hasta desaparecer (0.45 s) y la nueva crecía desde cero,
+// lo que parecía una recarga completa. Ahora solo un desvanecido corto.
 .zoom-out-enter-active, .zoom-out-leave-active {
-  transition: opacity .35s ease-in-out, transform .45s ease-out;
+  transition: opacity .12s ease;
 }
 .zoom-out-enter, .zoom-out-leave-to {
   opacity: 0;
-  transform: scale(0);
 }
 
 

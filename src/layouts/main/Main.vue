@@ -117,6 +117,7 @@
         </div>
         <!-- <AIChat v-if="usuario.id_group == 6"/> -->
          <AIChat
+            :menu-items="navMenuItems"
             v-if="configuracionChat && configuracionChat.roles && configuracionChat.roles.includes(String(usuario.id_group))"
           />
     </div>

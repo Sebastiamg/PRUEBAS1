@@ -142,12 +142,12 @@ export default {
 .header-section h2 {
   margin: 0 0 4px 0;
   font-size: 1.8rem;
-  color: #60a5fa;
+  color: var(--cp-acento);
 }
 
 .header-section p {
   margin: 0;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 0.95rem;
 }
 
@@ -157,7 +157,7 @@ export default {
   align-items: center;
   justify-content: center;
   padding: 60px 20px;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .spinner {
@@ -180,8 +180,8 @@ export default {
 }
 
 .encuesta-item {
-  background-color: #1e293b;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-superficie-2);
+  border: 1px solid var(--cp-linea);
   border-radius: 12px;
   overflow: hidden;
   transition: all 0.3s;
@@ -217,7 +217,7 @@ export default {
 .enc-header h3 {
   margin: 0;
   font-size: 1.3rem;
-  color: #60a5fa;
+  color: var(--cp-acento);
 }
 
 .badge-respondida {
@@ -230,7 +230,7 @@ export default {
 }
 
 .enc-descripcion {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 0.95rem;
   line-height: 1.6;
   margin-bottom: 16px;
@@ -247,7 +247,7 @@ export default {
   align-items: center;
   gap: 6px;
   font-size: 0.9rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .enc-acciones {
@@ -271,7 +271,7 @@ export default {
 
 .btn-responder {
   background-color: #60a5fa;
-  color: white;
+  color: var(--cp-texto);
 }
 
 .btn-responder:hover {
@@ -296,7 +296,7 @@ export default {
 }
 
 .empty-state h3 {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   margin-bottom: 8px;
   font-size: 1.5rem;
 }

@@ -66,8 +66,23 @@
           </div>
         </div>
 
-        <div class="form-row dos-columnas">
+        <div class="form-row">
           <div class="form-group">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                v-model="form.sin_calificacion"
+              />
+              <span class="checkbox-text">
+                <Icon name="list" /> Sin calificación (solo recoger respuestas)
+              </span>
+            </label>
+            <small>No hay correcta ni incorrecta: todo el que termina la evaluación aprueba y recibe su certificado. En Analytics se ve cuántos eligieron cada opción.</small>
+          </div>
+        </div>
+
+        <div class="form-row dos-columnas">
+          <div class="form-group" v-if="!form.sin_calificacion">
             <label><Icon name="target" /> Puntaje Mínimo de Aprobación (%)</label>
             <input 
               type="number" 
@@ -101,11 +116,11 @@
           </div>
         </div>
 
-        <div class="form-row">
+        <div class="form-row" v-if="!form.sin_calificacion">
           <div class="form-group">
             <label class="checkbox-label">
-              <input 
-                type="checkbox" 
+              <input
+                type="checkbox"
                 v-model="form.mostrar_respuestas_correctas"
               />
               <span class="checkbox-text">
@@ -352,13 +367,17 @@
                 <img :src="pregunta.imagen_url" alt="Imagen" />
               </div>
 
+              <p v-if="pregunta.tipo_pregunta === 'abierta'" class="nota-abierta-preview">
+                El colaborador escribe su respuesta (no se califica).
+              </p>
+
               <!-- Opciones -->
-              <div class="pregunta-opciones-preview">
-                <div v-for="(opcion, oIndex) in pregunta.opciones" :key="opcion.id || oIndex" class="opcion-preview" :class="{ correcta: opcion.es_correcta }">
-                  <Icon v-if="pregunta.tipo_pregunta === 'multiple'" :name="opcion.es_correcta ? 'check-square' : 'square'" />
-                  <Icon v-else :name="opcion.es_correcta ? 'check-circle' : 'circle'" />
+              <div v-else class="pregunta-opciones-preview">
+                <div v-for="(opcion, oIndex) in pregunta.opciones" :key="opcion.id || oIndex" class="opcion-preview" :class="{ correcta: opcion.es_correcta && !capacitacion.sin_calificacion }">
+                  <Icon v-if="pregunta.tipo_pregunta === 'multiple'" :name="opcion.es_correcta && !capacitacion.sin_calificacion ? 'check-square' : 'square'" />
+                  <Icon v-else :name="opcion.es_correcta && !capacitacion.sin_calificacion ? 'check-circle' : 'circle'" />
                   <span>{{ opcion.texto_opcion }}</span>
-                  <span v-if="opcion.es_correcta" class="badge-correcta-small">
+                  <span v-if="opcion.es_correcta && !capacitacion.sin_calificacion" class="badge-correcta-small">
                     <Icon name="check" /> Correcta
                   </span>
                 </div>
@@ -394,7 +413,7 @@
                 </div>
                 <div class="meta-item">
                   <Icon name="target" />
-                  <span>{{ capacitacion.puntaje_minimo_aprobacion }}% para aprobar</span>
+                  <span>{{ capacitacion.sin_calificacion ? 'Sin calificación' : capacitacion.puntaje_minimo_aprobacion + '% para aprobar' }}</span>
                 </div>
                 <div class="meta-item" v-if="capacitacion.intentos_permitidos > 0">
                   <Icon name="refresh" />
@@ -435,7 +454,8 @@
               </h3>
               <div class="user-eval-info">
                 <p><Icon name="list" /> {{ capacitacion.preguntas.length }} preguntas en total</p>
-                <p><Icon name="target" /> Aprobación con {{ capacitacion.puntaje_minimo_aprobacion }}% o más</p>
+                <p v-if="capacitacion.sin_calificacion"><Icon name="target" /> Sin calificación: se aprueba al terminar</p>
+                <p v-else><Icon name="target" /> Aprobación con {{ capacitacion.puntaje_minimo_aprobacion }}% o más</p>
               </div>
 
               <!-- Muestra de preguntas -->
@@ -565,6 +585,7 @@ export default {
         intentos_permitidos: 3,
         duracion_estimada: null,
         mostrar_respuestas_correctas: true,
+        sin_calificacion: false,
         es_para_todos: true
       },
       formAlcance: {
@@ -610,6 +631,7 @@ export default {
             intentos_permitidos: this.capacitacion.intentos_permitidos,
             duracion_estimada: this.capacitacion.duracion_estimada,
             mostrar_respuestas_correctas: this.capacitacion.mostrar_respuestas_correctas !== undefined ? this.capacitacion.mostrar_respuestas_correctas : true,
+            sin_calificacion: !!this.capacitacion.sin_calificacion,
             es_para_todos: this.capacitacion.es_para_todos
           };
         }
@@ -638,6 +660,12 @@ export default {
           idusuario: this.idusuario,
           ...this.form
         };
+        // Sin calificación no usa puntaje mínimo (el campo está oculto y puede venir vacío);
+        // campos numéricos vacíos van como null para que el back conserve el valor guardado
+        if (payload.sin_calificacion) delete payload.puntaje_minimo_aprobacion;
+        ['puntaje_minimo_aprobacion', 'intentos_permitidos', 'duracion_estimada'].forEach(k => {
+          if (payload[k] === '') payload[k] = null;
+        });
 
         const response = await this.$http.put(
           `${this.$server_url}capacitaciones_prolipa/admin/capacitaciones/${this.capacitacionId}`,
@@ -790,7 +818,8 @@ export default {
       const labels = {
         simple: 'Selección Simple',
         multiple: 'Selección Múltiple',
-        vf: 'Verdadero/Falso'
+        vf: 'Verdadero/Falso',
+        abierta: 'Respuesta abierta'
       };
       return labels[tipo] || tipo;
     }
@@ -1309,7 +1338,7 @@ export default {
 }
 
 .tab-btn-small:hover {
-  color: #ffffff;
+  color: #1e293b;
 }
 
 .tab-btn-small.active {
@@ -1374,7 +1403,7 @@ export default {
 
 .recurso-info-small h4 {
   margin: 0 0 6px 0;
-  color: #ffffff;
+  color: #1e293b;
   font-size: 1rem;
 }
 
@@ -1475,13 +1504,27 @@ export default {
   color: #a78bfa;
 }
 
+.pregunta-tipo-badge.tipo-abierta {
+  background-color: rgba(100, 116, 139, 0.15);
+  color: #475569;
+}
+
+.nota-abierta-preview {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  color: #64748b;
+  font-style: italic;
+}
+
 .pregunta-tipo-badge.tipo-vf {
   background-color: rgba(251, 191, 36, 0.2);
   color: #fbbf24;
 }
 
 .pregunta-enunciado-text {
-  color: #ffffff;
+  color: #1e293b;
   font-size: 1rem;
   line-height: 1.6;
   margin: 0 0 12px 0;
@@ -1766,7 +1809,7 @@ export default {
 }
 
 .user-pregunta-texto {
-  color: #ffffff;
+  color: #1e293b;
   font-size: 1.1rem;
   line-height: 1.6;
   margin: 0 0 16px 0;

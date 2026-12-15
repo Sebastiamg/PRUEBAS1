@@ -1,28 +1,35 @@
 <template>
-<div>
-    <vx-card>
-        <vs-popup fullscreen title="Generar link" :active.sync="popupLinkLibro">
-            <div class="vx-row mb-base p-3">
-                <div class="vx-col sm:w-1/2 w-full mb-3">
-                    <vs-input type="number" class="w-full" label="Página inicio" v-model="link.pag_ini" />
+<div class="lb">
+    <!-- ===================== MODAL: GENERAR LINK ===================== -->
+    <vs-popup class="lb-popup" title="Generar link" :active.sync="popupLinkLibro">
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="feather icon-link"></i> Nuevo link</div>
+            <div class="lb-grid">
+                <div class="lb-campo">
+                    <label>Página inicio</label>
+                    <input type="number" class="lb-input" v-model="link.pag_ini" />
                 </div>
-                <div class="vx-col sm:w-1/2 w-full mb-3">
-                    <vs-input type="number" class="w-full" label="Página fin" v-model="link.pag_fin" />
+                <div class="lb-campo">
+                    <label>Página fin</label>
+                    <input type="number" class="lb-input" v-model="link.pag_fin" />
                 </div>
-                <div class="vx-col sm:w-1/2 w-full mb-3">
-                    <div style="color: gray; font-size: 12px;">Fecha inicio</div>
-                    <flat-pickr class="w-full" :config="configdateTimePicker" v-model="link.fecha_inicio" />
+                <div class="lb-campo">
+                    <label>Fecha inicio</label>
+                    <flat-pickr class="lb-input" :config="configdateTimePicker" v-model="link.fecha_inicio" />
                 </div>
-                <div class="vx-col sm:w-1/2 w-full mb-3">
-                    <div style="color: gray; font-size: 12px;">Fecha caducidad</div>
-                    <flat-pickr class="w-full" :config="configdateTimePicker" v-model="link.fecha_caducidad" />
-                </div>
-                <div class="vx-col w-full">
-                    <vs-button @click="guardarLink()">Guardar link</vs-button>
+                <div class="lb-campo">
+                    <label>Fecha caducidad</label>
+                    <flat-pickr class="lb-input" :config="configdateTimePicker" v-model="link.fecha_caducidad" />
                 </div>
             </div>
-            <vs-divider></vs-divider>
-            <vs-table max-items="10" stripe search pagination :data="links" class="mb-3">
+            <div class="lb-pie-sec">
+                <button type="button" class="lb-btn-principal" @click="guardarLink()"><i class="feather icon-save"></i> Guardar link</button>
+            </div>
+        </div>
+
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="feather icon-list"></i> Links generados</div>
+            <vs-table max-items="10" stripe search pagination :data="links" class="lb-tabla-simple" no-data-text="No hay links generados">
                 <template slot="thead">
                     <vs-th>#</vs-th>
                     <vs-th>Pág inicio</vs-th>
@@ -40,782 +47,634 @@
                         <vs-td> {{data[indextr].fecha_ini}} </vs-td>
                         <vs-td> {{data[indextr].fecha_fin}} </vs-td>
                         <vs-td>
-                            <div v-if="tr.recurso_externo == '0'">
-                                <vs-chip color="warning">No</vs-chip>
-                            </div>
+                            <span v-if="tr.recurso_externo == '0'" class="lb-pill lb-pill-gris">No</span>
                             <div v-else>
-                                <vs-chip color="warning">Si</vs-chip><br><br>
-                                <small>Asignado a {{ tr.nombreInstitucion }}</small>
+                                <span class="lb-pill lb-pill-naranja">Sí</span>
+                                <div class="lb-nota">Asignado a {{ tr.nombreInstitucion }}</div>
                             </div>
                         </vs-td>
-                        <vs-td align="center">
-                            <vx-tooltip style="display: inline-block;" text="Copiar link" position="top" color="success">
-                                <vs-button size="small" class="modal-default-button" color="success" @click="copiarLink(data[indextr])" type="line" icon-pack="feather" icon="icon-copy"> </vs-button>
-                            </vx-tooltip>
+                        <vs-td>
+                            <button type="button" class="lb-btn lb-btn-verde lb-btn-inline" @click="copiarLink(data[indextr])"><i class="feather icon-copy"></i> Copiar link</button>
                         </vs-td>
                     </vs-tr>
                 </template>
             </vs-table>
-        </vs-popup>
-        <div class="con-tab-ejemplo">
-            <div>
-                <!-- Fila 1: botones de acción -->
-                <div class="libros-toolbar">
-                    <vs-button color="dark" v-if="(permisoRoot || userAdmin)" icon="add" @click="limpiar();popupGuardar=true;title='Guardar';getGrupoProducto();listaSeries();" type="line" class="toolbar-btn">Añadir producto</vs-button>
-                    <vs-button color="success" v-if="arreglosLibros.length > 0" icon-pack="feather" icon="icon-download" @click="exportarExcel()" type="line" class="toolbar-btn">Exportar a Excel</vs-button>
+        </div>
+    </vs-popup>
+
+    <!-- ===================== ENCABEZADO DE LA LISTA ===================== -->
+    <div class="lb-toolbar">
+        <div class="lb-toolbar-izq">
+            <span v-if="arreglosLibros.length > 0" class="lb-contador"><i class="fas fa-book"></i> {{ librosFiltrados.length }} libro{{ librosFiltrados.length === 1 ? '' : 's' }}</span>
+        </div>
+        <div class="lb-toolbar-der">
+            <button type="button" v-if="arreglosLibros.length > 0" class="lb-btn-sec" @click="exportarExcel()"><i class="feather icon-download"></i> Exportar a Excel</button>
+            <button type="button" v-if="(permisoRoot || userAdmin)" class="lb-btn-nuevo" @click="limpiar();popupGuardar=true;title='Guardar';getGrupoProducto();listaSeries();"><i class="feather icon-plus"></i> Añadir producto</button>
+        </div>
+    </div>
+
+    <!-- ===================== FILTRO DE PALABRAS EXCLUIDAS ===================== -->
+    <div v-if="arreglosLibros.length > 0" class="libros-filter-row">
+        <div class="palabras-excluidas-wrapper">
+            <div class="palabras-excluidas-header">
+                <div class="palabras-excluidas-label">
+                    <i class="feather icon-filter palabras-excluidas-icon"></i>
+                    <span>Excluir libros de la lista</span>
+                    <span v-if="palabrasExcluidas.length > 0" class="palabras-badge">
+                        {{ palabrasExcluidas.length }} activ{{ palabrasExcluidas.length === 1 ? 'a' : 'as' }}
+                    </span>
                 </div>
+                <button
+                    v-if="palabrasExcluidas.length > 0"
+                    class="palabras-clear-btn"
+                    @click="palabrasExcluidas = []"
+                    title="Eliminar todos los filtros"
+                >
+                    <i class="feather icon-trash-2"></i>
+                    Limpiar todo
+                </button>
+            </div>
 
-                <!-- Fila 2: filtro de palabras excluidas -->
-                <div v-if="arreglosLibros.length > 0" class="libros-filter-row">
-                    <!-- ===== FILTRO DE PALABRAS EXCLUIDAS ===== -->
-                    <div class="palabras-excluidas-wrapper">
-                        <!-- Cabecera: label + badge contador + botón limpiar -->
-                        <div class="palabras-excluidas-header">
-                            <div class="palabras-excluidas-label">
-                                <i class="feather icon-filter palabras-excluidas-icon"></i>
-                                <span>Excluir libros de la lista</span>
-                                <span v-if="palabrasExcluidas.length > 0" class="palabras-badge">
-                                    {{ palabrasExcluidas.length }} activ{{ palabrasExcluidas.length === 1 ? 'a' : 'as' }}
-                                </span>
-                            </div>
-                            <button
-                                v-if="palabrasExcluidas.length > 0"
-                                class="palabras-clear-btn"
-                                @click="palabrasExcluidas = []"
-                                title="Eliminar todos los filtros"
-                            >
-                                <i class="feather icon-trash-2"></i>
-                                Limpiar todo
-                            </button>
-                        </div>
+            <v-select
+                multiple
+                v-model="palabrasExcluidas"
+                taggable
+                push-tags
+                placeholder="Escriba una palabra y presione Enter para excluir..."
+                :noDrop="true"
+                class="palabras-excluidas-select"
+            />
 
-                        <!-- Select taggable -->
-                        <v-select
-                            multiple
-                            v-model="palabrasExcluidas"
-                            taggable
-                            push-tags
-                            placeholder="Escriba una palabra y presione Enter para excluir..."
-                            :noDrop="true"
-                            class="palabras-excluidas-select"
-                        />
+            <p class="palabras-excluidas-hint">
+                <i class="feather icon-info"></i>
+                Los libros que contengan las palabras ingresadas serán <strong>ocultados</strong> de la tabla. Escriba y presione <kbd>Enter</kbd> para agregar. Haga clic en la <strong>✕</strong> de cada etiqueta para quitarla individualmente.
+            </p>
+        </div>
+    </div>
 
-                        <!-- Hint informativo siempre visible -->
-                        <p class="palabras-excluidas-hint">
-                            <i class="feather icon-info"></i>
-                            Los libros que contengan las palabras ingresadas serán <strong>ocultados</strong> de la tabla. Escriba y presione <kbd>Enter</kbd> para agregar. Haga clic en la <strong>✕</strong> de cada etiqueta para quitarla individualmente.
-                        </p>
+    <!-- ===================== TABLA ===================== -->
+    <vs-table class="lb-tabla" max-items="20" search pagination :data="librosFiltrados" no-data-text="No hay libros para mostrar">
+        <template slot="header">
+            <vs-chip color="primary">Cantidad: <b> {{ librosFiltrados.length }}</b></vs-chip>
+        </template>
+        <template slot="thead">
+            <vs-th width="36%">Libro</vs-th>
+            <vs-th v-if="doActions == 1" width="24%">Archivos y enlaces</vs-th>
+            <vs-th v-if="doActions == 1" width="14%">Portadas</vs-th>
+            <vs-th width="10%">Estado</vs-th>
+            <vs-th width="16%">Acciones</vs-th>
+        </template>
+        <template slot-scope="{data}">
+            <vs-tr :key="indextr" v-for="(tr, indextr) in data" :class="data[indextr].Estado_idEstado == '1' ? 'lb-fila-activa' : 'lb-fila-inactiva'">
+                <!-- Libro -->
+                <vs-td>
+                    <button v-if="tr.codigo_liquidacion" type="button" class="lb-codigo" title="Clic para copiar el código" @click="copiarCodigo(tr.codigo_liquidacion)">
+                        <span>{{ tr.codigo_liquidacion }}</span>
+                        <i class="feather icon-copy lb-codigo-copiar"></i>
+                    </button>
+                    <div v-else class="lb-codigo lb-codigo-vacio">Sin código</div>
+                    <div class="lb-libro-nombre">{{ data[indextr].nombrelibro }}</div>
+                    <div class="lb-tags">
+                        <span v-if="tr.nombre_serie" class="lb-pill lb-pill-azul lb-pill-serie"><i class="fas fa-layer-group"></i> {{ tr.nombre_serie }}</span>
+                        <span v-if="data[indextr].serie === '0'" class="lb-pill lb-pill-gris">Sin plus</span>
+                        <span v-else class="lb-pill lb-pill-verde"><i class="fas fa-plus-circle"></i> Plus</span>
                     </div>
-                </div>
+                    <div class="lb-meta">
+                        <div class="lb-kv"><span class="lb-k">Nombre imprimir</span><span class="lb-v">{{ data[indextr].nombre_imprimir }}</span></div>
+                        <div class="lb-kv"><span class="lb-k">Descripción</span><span class="lb-v">{{ data[indextr].descripcionlibro }}</span></div>
+                        <div class="lb-kv" v-if="tr.folleto_nombre"><span class="lb-k">Folleto</span><span class="lb-v">{{ tr.folleto_nombre }}</span></div>
+                        <div class="lb-kv" v-if="tr.libro_plus_nombre"><span class="lb-k">Libro Plus</span><span class="lb-v">{{ tr.libro_plus_nombre }}</span></div>
+                        <div class="lb-kv" v-if="tr.codigos_combos"><span class="lb-k">Códigos del combo</span><span class="lb-v lb-mono">{{ tr.codigos_combos }}</span></div>
+                        <div class="lb-kv" v-if="tr.codigos_combos_regalado"><span class="lb-k">Combo regalado</span><span class="lb-v lb-mono">{{ tr.codigos_combos_regalado }}</span></div>
+                        <div class="lb-kv" v-if="tr.id_pro_codigo_padre"><span class="lb-k">Producto padre</span><span class="lb-v">{{ tr.id_pro_codigo_padre }} - {{ tr.nombre_producto_padre }}</span></div>
+                        <div class="lb-kv" v-if="tr.nombre_grupo_v3"><span class="lb-k">Grupo para v3</span><span class="lb-v">{{ tr.nombre_grupo_v3 }}</span></div>
+                        <div class="lb-kv"><span class="lb-k">ID Perseo Prolipa 2026</span><span class="lb-v" :class="{ 'lb-falta': !tr.id_perseo_prolipa2026_produccion }">{{ tr.id_perseo_prolipa2026_produccion ? tr.id_perseo_prolipa2026_produccion : 'No tiene' }}</span></div>
+                        <div class="lb-kv"><span class="lb-k">ID Perseo Calmed 2026</span><span class="lb-v" :class="{ 'lb-falta': !tr.id_perseo_calmed2026_produccion }">{{ tr.id_perseo_calmed2026_produccion ? tr.id_perseo_calmed2026_produccion : 'No tiene' }}</span></div>
+                    </div>
+                </vs-td>
 
-                <vs-table max-items="20" stripe search pagination :data="librosFiltrados">
-                    <template slot="header">
-                        <vs-chip color="primary">Cantidad: <b> {{ librosFiltrados.length }}</b></vs-chip>
-                    </template>
-                    <template slot="thead">
-                        <vs-th width="35%">Nombre</vs-th>
-                        <vs-th v-if="doActions == 1">Pdfs</vs-th>
-                        <vs-th v-if="doActions == 1">Portada SG</vs-th>
-                        <vs-th v-if="doActions == 1">Portada CG</vs-th>
-                        <vs-th v-if="doActions">Detalles</vs-th>
-                        <vs-th>Estado</vs-th>
-                        <vs-th>Acciones</vs-th>
-                    </template>
-                    <template slot-scope="{data}">
-                        <vs-tr :key="indextr" v-for="(tr, indextr) in data">
-                            <vs-td>
-                                <p><b>Libro:</b> {{data[indextr].nombrelibro}}</p>
-                                <p><b>Nombre Imprimir:</b> {{data[indextr].nombre_imprimir}}</p>
-                                <p class="mt-1"><b>Descripción:</b> {{data[indextr].descripcionlibro}}</p>
-                                <p class="mt-1"><b>Serie:</b> {{ tr.nombre_serie }}</p>
-                                <p class="mt-1"><b>Código:</b> {{ tr.codigo_liquidacion }}</p>
-                                <p v-if="tr.folleto_nombre"><b>Folleto:</b> {{ tr.folleto_nombre }}</p>
-                                <p v-if="tr.libro_plus_nombre"><b>Libro Plus:</b> {{ tr.libro_plus_nombre }}</p>
-                                <b v-if="tr.codigos_combos">Códigos del combo</b>
-                                <p v-if="tr.codigos_combos">{{ tr.codigos_combos }}</p>
-                                <b v-if="tr.codigos_combos_regalado">Códigos del combo regalado</b>
-                                <p v-if="tr.codigos_combos_regalado">{{ tr.codigos_combos_regalado }}</p>
-                                <p v-if="tr.id_pro_codigo_padre"><b>Producto padre:</b> {{tr.id_pro_codigo_padre}} - {{ tr.nombre_producto_padre }}</p>
-                                <p v-if="tr.nombre_grupo_v3"><b>Grupo para v3: </b>{{ tr.nombre_grupo_v3 }}</p>
-                                <p><b>ID Perseo Prolipa 2026: </b><span :class="{ 'text-danger': !tr.id_perseo_prolipa2026_produccion }">{{ tr.id_perseo_prolipa2026_produccion ? tr.id_perseo_prolipa2026_produccion : 'No tiene' }}</span></p>
-                                <p><b>ID Perseo Calmed 2026: </b><span :class="{ 'text-danger': !tr.id_perseo_calmed2026_produccion }">{{ tr.id_perseo_calmed2026_produccion ? tr.id_perseo_calmed2026_produccion : 'No tiene' }}</span></p>
-                                <vs-chip v-if="data[indextr].serie === '0'">Sin plus</vs-chip>
-                                <vs-chip v-else color="success">Plus</vs-chip>
-                            </vs-td>
-                            <vs-td v-if="doActions == 1">
-                                <span class="enlace" :class="{'disabled-link': loadingLibro}" @click="!loadingLibro && datolibro(tr,tr.weblibro)">
-                                    <b>Weblibro :</b><span v-if="tr.weblibro"> {{ tr.weblibro}}</span><span class="text-danger" v-else> No disponible</span><br>
-                                </span>
-                                <span class="enlace" :class="{'disabled-link': loadingLibro}" @click="!loadingLibro && datolibro_guia(tr,tr.weblibro_guia)">
-                                    <b>Weblibro con guía:</b><span v-if="tr.weblibro_guia"> {{ tr.weblibro_guia}}</span><span class="text-danger" v-else> No disponible</span><br>
-                                </span>
-                                <span class="enlace" v-if="tr.folleto_weblibro" :class="{'disabled-link': loadingLibro}" @click="!loadingLibro && datolibro(tr,tr.folleto_weblibro)">
-                                    <b>Weblibro con Folleto:</b><span v-if="tr.folleto_weblibro"> {{ tr.folleto_weblibro}}</span><span class="text-danger" v-else> No disponible</span><br>
-                                </span>
-                                <span class="enlace" @click="datopdfsinguia(tr.pdfsinguia)">
-                                    <b>SG :</b><span v-if="tr.pdfsinguia"> {{ tr.pdfsinguia }}</span><span class="text-danger" v-else> No disponible</span><br>
-                                </span>
-                                <span class="enlace" @click="datopdfconguia(tr.pdfconguia)">
-                                    <b>G :</b><span v-if="tr.pdfconguia"> {{ tr.pdfconguia }}</span><span class="text-danger" v-else> No disponible</span><br>
-                                </span>
-                                <span class="enlace" @click="datopdfguiadidactica(tr.guiadidactica)">
-                                    <b>G Didactica:</b><span v-if="tr.guiadidactica"> {{ tr.guiadidactica }}</span><span class="text-danger" v-else> No disponible</span><br>
-                                </span>
-                            </vs-td>
-                            <vs-td v-if="doActions == 1">
-                                <a @click="!loadingLibro && datolibro(tr,tr.weblibro)" :class="{'disabled-link': loadingLibro}" style="cursor:pointer;">
-                                    <img v-if="data[indextr].weblibro != null " width="50" class="card-img-top" v-bind:src="$data_url+'archivos/upload/libro/'+data[indextr].weblibro+'/'+tr.portada" alt="Card image cap">
-                                    <img v-else class="card-img-top" width="50" :src="fileNotFound" alt="No image">
-                                </a>
-                                <small class="d-block text-center mt-1">Sin Guía</small>
-                            </vs-td>
-                            <vs-td v-if="doActions == 1">
-                                <a @click="!loadingLibro && datolibro_guia(tr,tr.weblibro_guia)" :class="{'disabled-link': loadingLibro}" style="cursor:pointer;">
-                                    <img v-if="data[indextr].weblibro_guia != null " width="50" class="card-img-top" v-bind:src="$data_url+'archivos/upload/libro_guia/'+data[indextr].weblibro_guia+'/'+tr.portada" alt="Card image cap">
-                                    <img v-else class="card-img-top" width="50" :src="fileNotFound" alt="No image">
-                                </a>
-                                <small class="d-block text-center mt-1">Con Guía</small>
-                            </vs-td>
-                            <vs-td v-if="doActions == 1 && tr.folleto_weblibro">
-                                <a @click="!loadingLibro && datolibro_guia(tr,tr.folleto_weblibro)" :class="{'disabled-link': loadingLibro}" style="cursor:pointer;">
-                                    <img v-if="data[indextr].folleto_weblibro != null " width="50" class="card-img-top" v-bind:src="$data_url+'archivos/upload/libro_guia/'+data[indextr].folleto_weblibro+'/'+tr.portada" alt="Card image cap">
-                                    <img v-else class="card-img-top" width="50" :src="fileNotFound" alt="No image">
-                                </a>
-                                <small class="d-block text-center mt-1">Con Folleto</small>
-                            </vs-td>
-                            <vs-td v-if="doActions == 1">
-                                <vx-tooltip style="display: inline-block;" text="Ver Detalles" position="top" color="warning">
-                                    <vs-button size="small" class="modal-default-button" color="primary" @click="verLibroSerie(tr)" type="filled" icon-pack="feather" icon="icon-bookmark"> </vs-button>
-                                </vx-tooltip> &nbsp;
-                            </vs-td>
-                            <vs-td>
-                                <template v-if="data[indextr].Estado_idEstado == '1'">
-                                    <p>Activado</p>
-                                </template>
-                                <template v-else>
-                                    <p>Desactivado</p>Guía
-                                </template>
-                            </vs-td>
-                            <vs-td>
-                                <div v-if="doActions == 1 && (permisoRoot || userAdmin)">
-                                    <vx-tooltip style="display: inline-block;" text="Editar libro" position="top" color="success">
-                                        <vs-button size="small" class="modal-default-button" color="success" @click="title='Editar';openModalEditar(data[indextr])" type="filled" icon-pack="feather" icon="icon-edit"> </vs-button>
-                                    </vx-tooltip> &nbsp;
-                                    <template v-if="data[indextr].Estado_idEstado == '1'">
-                                        <vx-tooltip style="display: inline-block;" text="Desactivar libro" position="top" color="danger">
-                                            <vs-button size="small" class="modal-default-button" color="danger" @click="openConfirm(data[indextr].idlibro)" type="filled" icon-pack="feather" icon="icon-x-square"> </vs-button>
-                                        </vx-tooltip> &nbsp;
-                                    </template>
-                                    <template v-else>
-                                        <vx-tooltip style="display: inline-block;" text="Activar libro" position="top" color="warning">
-                                            <vs-button size="small" class="modal-default-button" color="primary" @click="openConfirmActivar(data[indextr].idlibro)" type="filled" icon-pack="feather" icon="icon-arrow-up-right"> </vs-button>
-                                        </vx-tooltip> &nbsp;
-                                    </template>
-                                    <vx-tooltip style="display: inline-block;" text="Generar link de libro" position="top" color="dark">
-                                        <vs-button size="small" style="display: inline-block;" class="p-2" icon-pack="feather" icon="icon-link" color="dark" @click="idlibro = data[indextr].idlibro; getLinksLibros(); popupLinkLibro=true;"></vs-button>
-                                    </vx-tooltip>
-                                </div>
-                                <div v-else>
-                                    <vx-tooltip style="display: inline-block;" v-if="userAdmin || permisoRoot || usuario.id_group == 27" text="Seleccionar libro" position="top" color="primary">
-                                        <vs-button class="modal-default-button" size="small" @click="$emit('changeLibroSelect',tr)" color="primary" type="filled" icon-pack="feather" icon="icon-star"> Seleccionar </vs-button>
-                                    </vx-tooltip> &nbsp;
-                                </div>
-                            </vs-td>
-                        </vs-tr>
-                    </template>
-                </vs-table>
+                <!-- Archivos y enlaces -->
+                <vs-td v-if="doActions == 1">
+                    <div class="lb-enlaces">
+                        <div class="lb-enlace" :class="{'disabled-link': loadingLibro}" @click="!loadingLibro && datolibro(tr,tr.weblibro)">
+                            <i class="fas fa-book-open"></i><span class="lb-k">Weblibro</span>
+                            <span v-if="tr.weblibro && tr.weblibro !== 'null'" class="lb-v">{{ tr.weblibro }}</span><span v-else class="lb-falta">No disponible</span>
+                        </div>
+                        <div class="lb-enlace" :class="{'disabled-link': loadingLibro}" @click="!loadingLibro && datolibro_guia(tr,tr.weblibro_guia)">
+                            <i class="fas fa-chalkboard-teacher"></i><span class="lb-k">Weblibro con guía</span>
+                            <span v-if="tr.weblibro_guia && tr.weblibro_guia !== 'null'" class="lb-v">{{ tr.weblibro_guia }}</span><span v-else class="lb-falta">No disponible</span>
+                        </div>
+                        <div class="lb-enlace" v-if="tr.folleto_weblibro" :class="{'disabled-link': loadingLibro}" @click="!loadingLibro && datolibro(tr,tr.folleto_weblibro)">
+                            <i class="fas fa-file-alt"></i><span class="lb-k">Weblibro con folleto</span>
+                            <span v-if="tr.folleto_weblibro && tr.folleto_weblibro !== 'null'" class="lb-v">{{ tr.folleto_weblibro }}</span><span v-else class="lb-falta">No disponible</span>
+                        </div>
+                        <div class="lb-enlace" @click="datopdfsinguia(tr.pdfsinguia)">
+                            <i class="far fa-file-pdf"></i><span class="lb-k">PDF sin guía</span>
+                            <span v-if="tr.pdfsinguia && tr.pdfsinguia !== 'null'" class="lb-v">{{ tr.pdfsinguia }}</span><span v-else class="lb-falta">No disponible</span>
+                        </div>
+                        <div class="lb-enlace" @click="datopdfconguia(tr.pdfconguia)">
+                            <i class="far fa-file-pdf"></i><span class="lb-k">PDF con guía</span>
+                            <span v-if="tr.pdfconguia && tr.pdfconguia !== 'null'" class="lb-v">{{ tr.pdfconguia }}</span><span v-else class="lb-falta">No disponible</span>
+                        </div>
+                        <div class="lb-enlace" @click="datopdfguiadidactica(tr.guiadidactica)">
+                            <i class="far fa-file-pdf"></i><span class="lb-k">Guía didáctica</span>
+                            <span v-if="tr.guiadidactica && tr.guiadidactica !== 'null'" class="lb-v">{{ tr.guiadidactica }}</span><span v-else class="lb-falta">No disponible</span>
+                        </div>
+                    </div>
+                </vs-td>
+
+                <!-- Portadas -->
+                <vs-td v-if="doActions == 1">
+                    <div class="lb-portadas">
+                        <a class="lb-portada" :class="{'disabled-link': loadingLibro}" @click="!loadingLibro && datolibro(tr,tr.weblibro)">
+                            <img v-if="data[indextr].weblibro != null " v-bind:src="$data_url+'archivos/upload/libro/'+data[indextr].weblibro+'/'+tr.portada" alt="Portada sin guía" @error="$event.target.onerror = null; $event.target.src = fileNotFound">
+                            <img v-else :src="fileNotFound" alt="No image">
+                            <small>Sin guía</small>
+                        </a>
+                        <a class="lb-portada" :class="{'disabled-link': loadingLibro}" @click="!loadingLibro && datolibro_guia(tr,tr.weblibro_guia)">
+                            <img v-if="data[indextr].weblibro_guia != null " v-bind:src="$data_url+'archivos/upload/libro_guia/'+data[indextr].weblibro_guia+'/'+tr.portada" alt="Portada con guía" @error="$event.target.onerror = null; $event.target.src = fileNotFound">
+                            <img v-else :src="fileNotFound" alt="No image">
+                            <small>Con guía</small>
+                        </a>
+                        <a class="lb-portada" v-if="tr.folleto_weblibro" :class="{'disabled-link': loadingLibro}" @click="!loadingLibro && datolibro_guia(tr,tr.folleto_weblibro)">
+                            <img v-if="data[indextr].folleto_weblibro != null " v-bind:src="$data_url+'archivos/upload/libro_guia/'+data[indextr].folleto_weblibro+'/'+tr.portada" alt="Portada con folleto" @error="$event.target.onerror = null; $event.target.src = fileNotFound">
+                            <img v-else :src="fileNotFound" alt="No image">
+                            <small>Con folleto</small>
+                        </a>
+                    </div>
+                </vs-td>
+
+                <!-- Estado -->
+                <vs-td>
+                    <span v-if="data[indextr].Estado_idEstado == '1'" class="lb-estado" style="--c:#28c76f;"><i class="fas fa-check-circle"></i> Activado</span>
+                    <span v-else class="lb-estado" style="--c:#ea5455;"><i class="fas fa-ban"></i> Desactivado</span>
+                </vs-td>
+
+                <!-- Acciones -->
+                <vs-td>
+                    <div class="lb-acciones">
+                        <button type="button" v-if="doActions == 1" class="lb-btn lb-btn-lila" @click="verLibroSerie(tr)"><i class="fas fa-bookmark"></i> Detalles</button>
+                        <template v-if="doActions == 1 && (permisoRoot || userAdmin)">
+                            <button type="button" class="lb-btn lb-btn-verde" @click="title='Editar';openModalEditar(data[indextr])"><i class="fas fa-pen"></i> Editar</button>
+                            <button type="button" v-if="data[indextr].Estado_idEstado == '1'" class="lb-btn lb-btn-rojo" @click="openConfirm(data[indextr].idlibro)"><i class="fas fa-ban"></i> Desactivar</button>
+                            <button type="button" v-else class="lb-btn lb-btn-naranja" @click="openConfirmActivar(data[indextr].idlibro)"><i class="fas fa-redo"></i> Activar</button>
+                            <button type="button" class="lb-btn lb-btn-oscuro" @click="idlibro = data[indextr].idlibro; getLinksLibros(); popupLinkLibro=true;"><i class="fas fa-link"></i> Generar link</button>
+                        </template>
+                        <template v-else>
+                            <button type="button" v-if="userAdmin || permisoRoot || usuario.id_group == 27" class="lb-btn lb-btn-lila" @click="$emit('changeLibroSelect',tr)"><i class="fas fa-star"></i> Seleccionar</button>
+                        </template>
+                    </div>
+                </vs-td>
+            </vs-tr>
+        </template>
+    </vs-table>
+
+    <!-- ===================== MODAL: REGISTRO NUEVO PRODUCTO ===================== -->
+    <vs-popup class="lb-popup crear" title="Registro nuevo producto" :active.sync="popupGuardar">
+        <!-- Producto -->
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="fas fa-box"></i> Datos producto</div>
+            <div class="lb-grid">
+                <div class="lb-campo lb-full">
+                    <label>Grupo</label>
+                    <v-select :options="Grupos" :reduce="Grupos => Grupos.gru_pro_codigo" label="gru_pro_nombre" class="w-full h-100" placeholder="--Seleccione--" v-model="tabProducto.gru_pro_codigo" />
+                    <span v-if="!tabProducto.gru_pro_codigo" class="lb-error">Este campo es obligatorio</span>
+                </div>
+                <div class="lb-campo">
+                    <label>Código del producto</label>
+                    <input type="text" class="lb-input lb-mono" maxlength="10" placeholder="Codigo del Producto" v-model="tabProducto.pro_codigo" @input="convertirAMayusculas()" />
+                </div>
+                <div class="lb-campo">
+                    <label>Producto padre</label>
+                    <v-select :options="arrayTextosSinCombos" :reduce="arrayTextosSinCombos => arrayTextosSinCombos.pro_codigo" label="pro_codigo_nombre" class="w-full h-100" :class="{ 'input-error': errorPadreGuardar }" placeholder="--Seleccione--" v-model="tabProducto.id_pro_codigo_padre" @input="handlePadreGuardar" />
+                    <span v-if="errorPadreGuardar" class="lb-error">Seleccione un producto padre</span>
+                    <small class="lb-ayuda">No seleccionar si es un producto padre como manantial lengua 2 (solo si es folleto, cuaderno, guia)</small>
+                </div>
+                <div class="lb-campo">
+                    <label>Grupo para v3</label>
+                    <v-select :options="GruposV3" :reduce="GruposV3 => GruposV3.gru_pro_codigo" label="gru_pro_nombre" class="w-full h-100" :class="{ 'input-error': errorGrupoV3Guardar }" placeholder="--Seleccione--" v-model="tabProducto.grupo_codigo_para_v3" @input="handleGrupoV3Guardar" />
+                    <span v-if="errorGrupoV3Guardar" class="lb-error">Seleccione un grupo para v3</span>
+                </div>
+                <div class="lb-campo">
+                    <label>Serie</label>
+                    <v-select :options="arregloSeries" :reduce="arregloSeries => arregloSeries.id_serie" label="nombre_serie" placeholder="--Seleccione--" class="w-full" v-model="tabProducto.id_serie" />
+                    <span v-if="!tabProducto.id_serie" class="lb-error">Este campo es obligatorio</span>
+                </div>
+                <div class="lb-campo">
+                    <label>Nombre</label>
+                    <input type="text" class="lb-input" placeholder="Nombre" v-model="tabProducto.pro_nombre" />
+                    <span v-if="!tabProducto.pro_nombre || tabProducto.pro_nombre.trim() === ''" class="lb-error">Este campo es obligatorio</span>
+                </div>
+                <div class="lb-campo">
+                    <label>Descripción</label>
+                    <input type="text" class="lb-input" placeholder="Descripción" v-model="tabProducto.pro_descripcion" />
+                    <span v-if="!tabProducto.pro_descripcion || tabProducto.pro_descripcion.trim() === ''" class="lb-error">Este campo es obligatorio</span>
+                </div>
+                <div class="lb-campo">
+                    <label>IVA *</label>
+                    <v-select :options="options1" :reduce="options1 => options1.value" label="text" class="w-full h-100" placeholder="--Seleccione--" v-model="tabProducto.pro_iva" />
+                </div>
+                <div class="lb-campo">
+                    <label>Valor</label>
+                    <input type="number" class="lb-input" placeholder="Valor" v-model="tabProducto.pro_valor" @keypress="validarValor" />
+                </div>
+                <div class="lb-campo">
+                    <label>Descuento * <span class="lb-formato">Formato: 0.00</span></label>
+                    <input type="number" id="pro-descuento-input" class="lb-input" placeholder="Descuento" v-model="tabProducto.pro_descuento" @keypress="validarDescuento" />
+                </div>
+                <div class="lb-campo">
+                    <label>Costo</label>
+                    <input type="number" class="lb-input" placeholder="Costo" v-model="tabProducto.pro_costo" @keypress="validarCosto" />
+                </div>
+                <div class="lb-campo">
+                    <label>Peso</label>
+                    <input type="number" class="lb-input" placeholder="Peso" v-model="tabProducto.pro_peso" @keypress="validarPeso" />
+                </div>
             </div>
         </div>
-        <!-- SECCION REGISTRO -->
-        <vs-popup class="crear" fullscreen title="Registro nuevo producto" :active.sync="popupGuardar">
-            <vs-row>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="12" vs-sm="12" vs-xs="12">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-justify="center" vs-align="center" vs-w="11">
-                            <font style="font-size: 11.5px">&nbsp;Grupo</font><br>
-                            <v-select :options="Grupos" :reduce="Grupos => Grupos.gru_pro_codigo" label="gru_pro_nombre" class="w-full h-100" placeholder="--Seleccione--" v-model="tabProducto.gru_pro_codigo" />
-                            <span v-if="!tabProducto.gru_pro_codigo" style="color: red; font-size: 11.5px;">Este campo es obligatorio</span>
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-align="center" vs-lg="12" vs-sm="12" vs-xs="12" style="text-align: center;"><b>Datos Producto</b></vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input label="Código del producto " maxlength="10" placeholder="Codigo del Producto" class="w-full" icon-pack="feather" icon="icon-hash" v-model="tabProducto.pro_codigo" @input="convertirAMayusculas()" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                            <font style="font-size: 11.5px">&nbsp;Producto padre</font><br>
-                            <v-select :options="arrayTextosSinCombos" :reduce="arrayTextosSinCombos => arrayTextosSinCombos.pro_codigo" label="pro_codigo_nombre" class="w-full h-100" :class="{ 'input-error': errorPadreGuardar }" placeholder="--Seleccione--" v-model="tabProducto.id_pro_codigo_padre" @input="handlePadreGuardar" />
-                            <span v-if="errorPadreGuardar" style="color: red; font-size: 11.5px;">Seleccione un producto padre</span>
-                            <small class="text-danger">No seleccionar si es un producto padre como manantial lengua 2 (solo si es folleto, cuaderno, guia)</small>
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                            <font style="font-size: 11.5px">&nbsp;Grupo para v3</font><br>
-                            <v-select :options="GruposV3" :reduce="GruposV3 => GruposV3.gru_pro_codigo" label="gru_pro_nombre" class="w-full h-100" :class="{ 'input-error': errorGrupoV3Guardar }" placeholder="--Seleccione--" v-model="tabProducto.grupo_codigo_para_v3" @input="handleGrupoV3Guardar" />
-                            <span v-if="errorGrupoV3Guardar" style="color: red; font-size: 11.5px;">Seleccione un grupo para v3</span>
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                            <font style="font-size: 11.5px">&nbsp;Serie</font><br>
-                            <v-select :options="arregloSeries" :reduce="arregloSeries => arregloSeries.id_serie" label="nombre_serie" placeholder="--Seleccione--" class="w-full" v-model="tabProducto.id_serie" />
-                            <span v-if="!tabProducto.id_serie" style="color: red; font-size: 11.5px;">Este campo es obligatorio</span>
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input label="Nombre " placeholder="Nombre" class="w-full" icon="mode_edit" v-model="tabProducto.pro_nombre" />
-                        </vs-col>
-                    </vs-row>
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="start" vs-align="start" vs-w="10">
-                            <span v-if="!tabProducto.pro_nombre || tabProducto.pro_nombre.trim() === ''" style="color: red; font-size: 11.5px;">Este campo es obligatorio</span>
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input label="Descripción " placeholder="Descripción" class="w-full" icon="mode_edit" v-model="tabProducto.pro_descripcion" />
-                        </vs-col>
-                    </vs-row>
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="start" vs-align="start" vs-w="10">
-                            <span v-if="!tabProducto.pro_descripcion || tabProducto.pro_descripcion.trim() === ''" style="color: red; font-size: 11.5px;">Este campo es obligatorio</span>
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                            <font style="font-size: 11.5px">&nbsp;IVA *</font><br>
-                            <v-select :options="options1" :reduce="options1 => options1.value" label="text" class="w-full h-100" placeholder="--Seleccione--" v-model="tabProducto.pro_iva" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input label="Valor " type="number" placeholder="Valor" class="w-full" icon="mode_edit" v-model="tabProducto.pro_valor" @keypress="validarValor" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                            <font style="font-size: 11.5px; display: inline-flex;">&nbsp;Descuento * &emsp; Formato: 0.00</font><br>
-                            <vs-input type="number" id="pro-descuento-input" placeholder="Descuento" class="w-full" icon="mode_edit" v-model="tabProducto.pro_descuento" @keypress="validarDescuento" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input label="Costo " type="number" placeholder="Costo" class="w-full" icon="mode_edit" v-model="tabProducto.pro_costo" @keypress="validarCosto" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input label="Peso " type="number" placeholder="Peso" class="w-full" icon="mode_edit" v-model="tabProducto.pro_peso" @keypress="validarPeso" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-align="center" vs-lg="12" vs-sm="12" vs-xs="12" style="text-align: center; margin-top: 10px;"><b>Bodega Prolipa</b></vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input label="Stock Facturas" type="number" placeholder="Stock Facturas" class="w-full" icon="mode_edit" v-model="tabProducto.pro_stock" @keypress="validarStock" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input label="Stock Notas" type="number" placeholder="Stock Notas" class="w-full" icon="mode_edit" v-model="tabProducto.pro_deposito" @keypress="validarStock" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-align="center" vs-lg="12" vs-sm="12" vs-xs="12" style="text-align: center; margin-top: 10px;"><b>Bodega Calmed</b></vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input label="Stock Facturas" type="number" placeholder="Stock Facturas" class="w-full" icon="mode_edit" v-model="tabProducto.pro_stockCalmed" @keypress="validarStock" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input label="Stock Notas" type="number" placeholder="Stock Notas" class="w-full" icon="mode_edit" v-model="tabProducto.pro_depositoCalmed" @keypress="validarStock" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-            </vs-row>
-            <br>
-            <vs-row>
-                <vs-col vs-align="center" vs-lg="12" vs-sm="12" vs-xs="12" style="text-align: center;"><b>Datos libro</b></vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input class="w-full" label="Nombre" icon-pack="feather" icon="icon-book" icon-no-border v-model="tabProducto.nombrelibro" readonly />
-                            <span v-if="tabProducto.nombrelibro" style="color: green; font-size: 11.5px;">Este campo esta lleno por los Datos Producto</span>
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input class="w-full" label="Nombre imprimir" icon-pack="feather" icon="icon-book" icon-no-border v-model="tabProducto.nombre_imprimir" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input label="Descripción " placeholder="Descripción" class="w-full" icon="mode_edit" v-model="tabProducto.descripcionlibro" readonly />
-                            <span v-if="tabProducto.descripcionlibro" style="color: green; font-size: 11.5px;">Este campo esta lleno por los Datos Producto</span>
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <!-- <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                    <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                        <vs-input class="w-full" label="Descripción" icon-pack="feather" icon="icon-book" icon-no-border  v-model="tabProducto.descripcionlibro" :readonly="modoEdicion"/>
-                    </vs-col>
-                </vs-row>
-            </vs-col> -->
-                <vs-col vs-justify="stard" vs-align="stard" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-justify="center" vs-align="center" vs-w="9">
-                            <font style="font-size: 11.6px">Seleccione la serie:</font><br>
-                            <ul class="flex">
-                                <li>
-                                    <vs-radio v-model="tabProducto.serie" vs-name="radios1serie" vs-value="1">con plus</vs-radio>
-                                </li>
-                                <li>
-                                    <vs-radio v-model="tabProducto.serie" vs-name="radios1serie" vs-value="0" class="ml-2">Sin plus</vs-radio>
-                                </li>
-                            </ul>
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input class="w-full" label="Web libro" icon-pack="feather" icon="icon-link" icon-no-border v-model="tabProducto.weblibro" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input class="w-full" label="Web libro con guia" icon-pack="feather" icon="icon-link" icon-no-border v-model="tabProducto.weblibro_guia" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input class="w-full" label="pdf sin guia" icon-pack="feather" icon="icon-link" icon-no-border v-model="tabProducto.pdfsinguia" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input class="w-full" label="pdf con guia" icon-pack="feather" icon="icon-link" icon-no-border v-model="tabProducto.pdfconguia" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input class="w-full" label="Guia didactica Libro" icon-pack="feather" icon="icon-link" icon-no-border v-model="tabProducto.guiadidactica" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                            <font style="font-size: 11.6px">Asignatura:</font><br>
-                            <v-select :options="Asignaturas" :reduce="Asignaturas => Asignaturas" label="nombreasignatura" class="w-full" v-model="tabProducto.asignatura_idasignatura" />
-                            <span v-if="!tabProducto.asignatura_idasignatura" style="color: red; font-size: 11.5px;">Este campo es obligatorio</span>
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                    <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                        <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                            <vs-input class="w-full" label="Demo" icon-pack="feather" icon="icon-link" icon-no-border v-model="tabProducto.demo" />
-                        </vs-col>
-                    </vs-row>
-                </vs-col>
-                <vs-row>
-                    <vs-col vs-justify="center" vs-align="center" vs-lg="4" vs-sm="4" vs-xs="4">
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                            <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                                <vs-input class="w-full" label="Portada" icon-pack="feather" icon="icon-archive" icon-no-border v-model="tabProducto.portada" />
-                            </vs-col>
-                        </vs-row>
-                    </vs-col>
-                    <vs-col vs-justify="center" vs-align="center" vs-lg="4" vs-sm="4" vs-xs="4">
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                            <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                                <vs-input class="w-full" label="Portada (SIERRA)" icon-pack="feather" icon="icon-archive" icon-no-border v-model="tabProducto.s_portada" />
-                            </vs-col>
-                        </vs-row>
-                    </vs-col>
-                    <vs-col vs-justify="center" vs-align="center" vs-lg="4" vs-sm="4" vs-xs="4">
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                            <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                                <vs-input class="w-full" label="Portada (COSTA)" icon-pack="feather" icon="icon-archive" icon-no-border v-model="tabProducto.c_portada" />
-                            </vs-col>
-                        </vs-row>
-                    </vs-col>
-                </vs-row>
-                <!--DATOS SERIE-->
-                <vs-divider color="warning">Datos serie</vs-divider>
-                <vs-row>
-                    <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                            <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                                <font style="font-size: 11.6px">Serie:</font><br>
-                                <v-select :options="arregloSeries" :reduce="arregloSeries => arregloSeries.id_serie" label="nombre_serie" class="w-full" v-model="tabProducto.nombre_serie" readonly disabled />
-                                <span v-if="tabProducto.nombre_serie" style="color: green; font-size: 11.5px;">Este campo esta lleno por los Datos Producto</span>
-                            </vs-col>
-                        </vs-row>
-                    </vs-col>
-                    <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                            <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                                <vs-input class="w-full" label="Liquidación" icon-pack="feather" icon="icon-bar-chart" icon-no-border v-model="tabProducto.codigo_liquidacion" readonly disabled />
-                                <span v-if="tabProducto.codigo_liquidacion" style="color: green; font-size: 11.5px;">Este campo esta lleno por los Datos Producto</span>
-                            </vs-col>
-                        </vs-row>
-                    </vs-col>
-                    <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                            <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                                <vs-input class="w-full" label="Year" icon-pack="feather" icon="icon-bar-chart" icon-no-border v-model="tabProducto.year" />
-                                <span v-if="tabProducto.year" style="color: green; font-size: 11.5px;">Este campo esta lleno por los Datos Producto y es Editable</span>
-                            </vs-col>
-                        </vs-row>
-                    </vs-col>
-                    <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                            <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="10">
-                                <vs-input class="w-full" label="Versión" icon-pack="feather" icon="icon-bar-chart" icon-no-border v-model="tabProducto.version2" />
-                            </vs-col>
-                        </vs-row>
-                    </vs-col>
-                </vs-row>
-                <!--Combo-->
-                <vs-divider>Combo</vs-divider>
-                <vs-row>
-                    <vs-col vs-justify="center" vs-align="center" vs-lg="12" vs-sm="12" vs-xs="12">
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12" class="mb-4">
-                            <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                                <ul class="flex">
-                                    <li class="mr-3">
-                                        <p>¿Es combo?</p>
-                                    </li>
-                                    <li class="mr-3">
-                                        <vs-radio v-model="tabProducto.ifcombo" vs-name="radios1ifcombotab" vs-value="1">Si</vs-radio>
-                                    </li>
-                                    <li>
-                                        <vs-radio v-model="tabProducto.ifcombo" vs-name="radios1ifcombotab" vs-value="0">No</vs-radio>
-                                    </li>
-                                </ul>
-                            </vs-col>
-                        </vs-row>
-                    </vs-col>
 
-                    <!-- inputs de los códigos si es combo -->
-                    <vs-col vs-justify="center" vs-align="center" vs-lg="12" vs-sm="12" vs-xs="12" v-if="tabProducto.ifcombo == 1">
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12" class="mb-2">
-                            <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                                <!--input para los codigos combo-->
-                                <vs-input class="w-full" label="Códigos combo (Separa por comas cada código sin espacios)" @keydown.space="(event) => event.preventDefault()" icon-pack="feather" icon="icon-book" icon-no-border v-model="tabProducto.codigos_combos" />
-                            </vs-col>
-                        </vs-row>
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                            <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                                <!--input para los codigos combo regalado-->
-                                <vs-input class="w-full" label="Códigos combo regalado (Separa por comas cada código sin espacios)" @keydown.space="(event) => event.preventDefault()" icon-pack="feather" icon="icon-gift" icon-no-border v-model="tabProducto.codigos_combos_regalado" />
-                                <div v-if="tabProducto.codigos_combos_regalado && tabProducto.codigos_combos" style="font-size: 11px; margin-top: 4px;">
-                                    <span
-                                        v-for="cod in tabProducto.codigos_combos_regalado.split(',')"
-                                        :key="cod"
-                                        :style="{ color: tabProducto.codigos_combos.split(',').includes(cod.trim()) ? 'green' : 'red', marginRight: '6px' }"
-                                    >
-                                        <span v-if="cod.trim()">{{ cod.trim() }} {{ tabProducto.codigos_combos.split(',').includes(cod.trim()) ? '✔' : '✘ (no está en combos)' }}</span>
-                                    </span>
-                                </div>
-                                <small v-if="validarCodigosRegalados(tabProducto.codigos_combos, tabProducto.codigos_combos_regalado)" style="color: red;">
-                                    {{ validarCodigosRegalados(tabProducto.codigos_combos, tabProducto.codigos_combos_regalado) }}
-                                </small>
-                            </vs-col>
-                        </vs-row>
-                    </vs-col>
-                </vs-row>
-                <!--Folleto-->
-                <vs-divider>Folleto</vs-divider>
-                <vs-row>
-                    <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                            <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                                <font style="font-size: 11.6px">Serie para folleto:</font><br>
-                                <v-select :options="arregloSeries" :reduce="arregloSeries => arregloSeries.id_serie" label="nombre_serie" class="w-full" v-model="serieFolletoSelected" @input="f_getFolletoXSerie" />
-                            </vs-col>
-                        </vs-row>
-                    </vs-col>
-                    <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                            <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                                <font style="font-size: 11.6px">Folleto:</font><br>
-                                <v-select :options="arrayFolletos" :reduce="arrayFolletos => arrayFolletos.idlibro" label="nombrelibro" class="w-full" v-model="tabProducto.id_folleto" />
-                            </vs-col>
-                        </vs-row>
-                    </vs-col>
-                </vs-row>
+        <!-- Bodegas -->
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="fas fa-warehouse"></i> Stock por bodega</div>
+            <div class="lb-subtitulo">Bodega Prolipa</div>
+            <div class="lb-grid">
+                <div class="lb-campo">
+                    <label>Stock Facturas</label>
+                    <input type="number" class="lb-input" placeholder="Stock Facturas" v-model="tabProducto.pro_stock" @keypress="validarStock" />
+                </div>
+                <div class="lb-campo">
+                    <label>Stock Notas</label>
+                    <input type="number" class="lb-input" placeholder="Stock Notas" v-model="tabProducto.pro_deposito" @keypress="validarStock" />
+                </div>
+            </div>
+            <div class="lb-subtitulo">Bodega Calmed</div>
+            <div class="lb-grid">
+                <div class="lb-campo">
+                    <label>Stock Facturas</label>
+                    <input type="number" class="lb-input" placeholder="Stock Facturas" v-model="tabProducto.pro_stockCalmed" @keypress="validarStock" />
+                </div>
+                <div class="lb-campo">
+                    <label>Stock Notas</label>
+                    <input type="number" class="lb-input" placeholder="Stock Notas" v-model="tabProducto.pro_depositoCalmed" @keypress="validarStock" />
+                </div>
+            </div>
+        </div>
 
-                <!--Libro plus -->
-                <vs-divider>Libro plus</vs-divider>
-                <vs-row>
-                    <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                            <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                                <font style="font-size: 11.6px">Serie para libro plus:</font><br>
-                                <v-select :options="arregloSeries" :reduce="arregloSeries => arregloSeries.id_serie" label="nombre_serie" class="w-full" v-model="serieLibroPlusSelected" @input="f_getLibroPlusXSerie" />
-                            </vs-col>
-                        </vs-row>
-                    </vs-col>
-
-                    <vs-col vs-justify="center" vs-align="center" vs-lg="6" vs-sm="6" vs-xs="6">
-                        <vs-row vs-type="flex" vs-justify="center" vs-w="12">
-                            <vs-col vs-justify="center" vs-align="center" vs-w="10">
-                                <font style="font-size: 11.6px">Seleccione el libro plus:</font><br>
-                                <v-select :options="arrayLibroPlus" :reduce="arrayLibroPlus => arrayLibroPlus.idlibro" label="libro_pro_codigo" class="w-full" v-model="tabProducto.id_libro_plus" />
-                            </vs-col>
-                        </vs-row>
-                    </vs-col>
-                </vs-row>
-            </vs-row>
-            <br><br>
-            <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="12" class="mt-2">
-                <vs-button @click="guardarnuevo()" class="mr-3 mb-2" type="relief">{{ title }}</vs-button>
-                <vs-button @click="popupGuardar = false;" type="relief" color="danger">Cancelar</vs-button>
-            </vs-col>
-            <br><br><br><br>
-        </vs-popup>
-        <!--PARA LOS MODALES -->
-        <!--MODAL PARA GUARDAR LIBRO-->
-        <vs-popup classContent="popup-example" fullscreen :title="title+' Libro'" :active.sync="popupGuardarLibro">
-            <!-- <div style="color:#ff0000; text-align:center; font-weight: bold;">PARA MODIFICAR EL NOMBRE, DESCRIPCIÓN y CODIGO LIQUIDACIÓN, INGRESE EN LA SECCIÓN PRODUCTO.</div> -->
-            <div class="vx-row">
-                <div class="vx-col sm:w-1/3 w-full mb-2">
-                    <vs-input class="w-full" label="Nombre" icon-pack="feather" icon="icon-book" icon-no-border v-model="libro.nombrelibro" />
+        <!-- Datos libro -->
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="fas fa-book"></i> Datos libro</div>
+            <div class="lb-grid">
+                <div class="lb-campo">
+                    <label>Nombre</label>
+                    <input type="text" class="lb-input lb-bloqueado" v-model="tabProducto.nombrelibro" readonly />
+                    <span v-if="tabProducto.nombrelibro" class="lb-ok">Este campo esta lleno por los Datos Producto</span>
                 </div>
-                <div class="vx-col sm:w-1/3 w-full mb-2">
-                    <vs-input class="w-full" label="Nombre imprimir" icon-pack="feather" icon="icon-book" icon-no-border v-model="libro.nombre_imprimir" />
+                <div class="lb-campo">
+                    <label>Nombre imprimir</label>
+                    <input type="text" class="lb-input" v-model="tabProducto.nombre_imprimir" />
                 </div>
-                <div class="vx-col sm:w-1/3 w-full mb-2">
-                    <vs-input class="w-full" label="Descripción" icon-pack="feather" icon="icon-book" icon-no-border v-model="libro.descripcionlibro" />
-                    <p class="flex justify-start" v-if="!libro.descripcionlibro || libro.descripcionlibro.trim() === ''" style="color: red; font-size: 11.5px;">Este campo es obligatorio</p>
+                <div class="lb-campo">
+                    <label>Descripción</label>
+                    <input type="text" class="lb-input lb-bloqueado" placeholder="Descripción" v-model="tabProducto.descripcionlibro" readonly />
+                    <span v-if="tabProducto.descripcionlibro" class="lb-ok">Este campo esta lleno por los Datos Producto</span>
                 </div>
-                <div class="vx-col sm:w-1/3 w-full mb-2">
-                </div>
-            </div>
-            <div class="vx-row">
-                <!--padre-->
-                <div class="vx-col w-full mb-2">
-                    <font style="font-size: 11.5px">&nbsp;Producto padre</font><br>
-                    <v-select :options="arrayTextosSinCombos" :reduce="arrayTextosSinCombos => arrayTextosSinCombos.pro_codigo" label="pro_codigo_nombre" class="w-full h-100" :class="{ 'input-error': errorPadreEditar }" placeholder="--Seleccione--" v-model="libro.id_pro_codigo_padre" @input="handlePadreEditar" />
-                    <span v-if="errorPadreEditar" style="color: red; font-size: 11.5px;">Seleccione un producto padre</span>
-                    <small class="text-danger">No seleccionar si es un producto padre como manantial lengua 2 (solo si es folleto, cuaderno, guia)</small>
-                </div>
-                <div class="vx-col w-full mb-2">
-                    <font style="font-size: 11.5px">&nbsp;Grupo para v3</font><br>
-                    <v-select :options="GruposV3" :reduce="GruposV3 => GruposV3.gru_pro_codigo" label="gru_pro_nombre" class="w-full h-100" :class="{ 'input-error': errorGrupoV3Editar }" placeholder="--Seleccione--" v-model="libro.grupo_codigo_para_v3" @input="handleGrupoV3Editar" />
-                    <span v-if="errorGrupoV3Editar" style="color: red; font-size: 11.5px;">Seleccione un grupo para v3</span>
-                </div>
-            </div>
-            <div class="vx-row">
-                <div class="vx-col sm:w-1/2 w-full mb-2">
-                    <p class="mt-2">Seleccione la serie:</p>
-                    <ul class="flex mt-2">
-                        <li>
-                            <vs-radio v-model="libro.serie" vs-name="radios1serie" vs-value="1">con plus</vs-radio>
-                        </li>
-                        <li>
-                            <vs-radio v-model="libro.serie" vs-name="radios1serie" vs-value="0" class="ml-2">Sin plus</vs-radio>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-            <div class="vx-row">
-                <div class="vx-col sm:w-1/2 w-full mb-2">
-                    <vs-input class="w-full" label="Web libro sin guia" icon-pack="feather" icon="icon-link" icon-no-border v-model="libro.weblibro" />
-                </div>
-                <div class="vx-col sm:w-1/2 w-full mb-2">
-                    <vs-input class="w-full" label="Web libro con guia" icon-pack="feather" icon="icon-link" icon-no-border v-model="libro.weblibro_guia" />
-                </div>
-            </div>
-            <div class="vx-row">
-                <div class="vx-col sm:w-1/2 w-full mb-2">
-                    <vs-input class="w-full" label="pdf sin guia" icon-pack="feather" icon="icon-link" icon-no-border v-model="libro.pdfsinguia" />
-                </div>
-                <div class="vx-col sm:w-1/2 w-full mb-2">
-                    <vs-input class="w-full" label="pdf con guia" icon-pack="feather" icon="icon-link" icon-no-border v-model="libro.pdfconguia" />
-                </div>
-            </div>
-            <div class="vx-row">
-                <div class="vx-col sm:w-1/2 w-full mb-2">
-                    <vs-input class="w-full" label="Guia didactica Libro" icon-pack="feather" icon="icon-link" icon-no-border v-model="libro.guiadidactica" />
-                </div>
-                <div class="vx-col sm:w-1/2 w-full mb-6">
-                    <p>Asignatura:</p>
-                    <v-select :options="Asignaturas" :reduce="Asignaturas => Asignaturas" label="nombreasignatura" class="w-full" v-model="libro.asignatura_idasignatura" />
-                    <span v-if="!libro.asignatura_idasignatura" style="color: red; font-size: 11.5px;">Este campo es obligatorio</span>
-                </div>
-            </div>
-            <div class="vx-row">
-                <div class="vx-col sm:w-full w-full mb-2">
-                    <vs-input class="w-full" label="Demo" icon-pack="feather" icon="icon-link" icon-no-border v-model="libro.demo" />
-                </div>
-            </div>
-            <div class="vx-row">
-                <div class="vx-col sm:w-1/3 w-full mb-2">
-                    <vs-input class="w-full" label="Portada" icon-pack="feather" icon="icon-archive" icon-no-border v-model="libro.portada" />
-                </div>
-                <div class="vx-col sm:w-1/3 w-full mb-2">
-                    <vs-input class="w-full" label="Portada (SIERRA)" icon-pack="feather" icon="icon-archive" icon-no-border v-model="libro.s_portada" />
-                </div>
-                <div class="vx-col sm:w-1/3 w-full mb-2">
-                    <vs-input class="w-full" label="Portada (COSTA)" icon-pack="feather" icon="icon-archive" icon-no-border v-model="libro.c_portada" />
-                </div>
-            </div>
-            <!--DATOS SERIE-->
-            <vs-divider color="warning">Datos serie</vs-divider>
-            <div class="vx-row">
-                <div class="vx-col sm:w-1/2 w-full mb-2">
-                    <p>Serie:</p>
-                    <v-select :options="arregloSeries" :reduce="arregloSeries => arregloSeries" label="nombre_serie" class="w-full" v-model="serie.nombre_serie" />
-                </div>
-                <div class="vx-col sm:w-1/2 w-full mb-6">
-                    <vs-input class="w-full" label="Liquidación" icon-pack="feather" icon="icon-bar-chart" icon-no-border v-model="serie.codigo_liquidacion" :readonly="modoEdicion" />
-                </div>
-            </div>
-            <div class="vx-row">
-                <div class="vx-col sm:w-1/2 w-full mb-2">
-                    <vs-input class="w-full" label="Year" icon-pack="feather" icon="icon-bar-chart" icon-no-border v-model="serie.year" />
-                </div>
-                <div class="vx-col sm:w-1/2 w-full mb-6">
-                    <vs-input class="w-full" label="Versión" icon-pack="feather" icon="icon-bar-chart" icon-no-border v-model="serie.version2" />
-                </div>
-            </div>
-            <!--Combo-->
-            <vs-divider>Combo</vs-divider>
-            <div class="vx-row">
-                <div class="vx-col w-full mb-4">
-                    <ul class="flex">
-                        <li class="mr-3">
-                            <p>¿Es combo?</p>
-                        </li>
-                        <li class="mr-3">
-                            <vs-radio v-model="libro.ifcombo" vs-name="radios1ifcombo" vs-value="1">Si</vs-radio>
-                        </li>
-                        <li>
-                            <vs-radio v-model="libro.ifcombo" vs-name="radios1ifcombo" vs-value="0">No</vs-radio>
-                        </li>
-                    </ul>
-                </div>
-                <div class="vx-col w-full" v-if="libro.ifcombo == 1">
-                    <div class="vx-row">
-                        <div class="vx-col w-full mb-2">
-                            <!--input para los codigos combo-->
-                            <vs-input class="w-full" label="Códigos combo (Separa por comas cada código sin espacios)" @keydown.space="(event) => event.preventDefault()" icon-pack="feather" icon="icon-book" icon-no-border v-model="libro.codigos_combos" />
-                        </div>
-                        <div class="vx-col w-full mb-2">
-                            <!--input para los codigos combo regalado-->
-                            <vs-input class="w-full" label="Códigos combo regalado (Separa por comas cada código sin espacios)" @keydown.space="(event) => event.preventDefault()" icon-pack="feather" icon="icon-gift" icon-no-border v-model="libro.codigos_combos_regalado" />
-                            <div v-if="libro.codigos_combos_regalado && libro.codigos_combos" style="font-size: 11px; margin-top: 4px;">
-                                <span
-                                    v-for="cod in libro.codigos_combos_regalado.split(',')"
-                                    :key="cod"
-                                    :style="{ color: libro.codigos_combos.split(',').includes(cod.trim()) ? 'green' : 'red', marginRight: '6px' }"
-                                >
-                                    <span v-if="cod.trim()">{{ cod.trim() }} {{ libro.codigos_combos.split(',').includes(cod.trim()) ? '✔' : '✘ (no está en combos)' }}</span>
-                                </span>
-                            </div>
-                            <small v-if="validarCodigosRegalados(libro.codigos_combos, libro.codigos_combos_regalado)" style="color: red;">
-                                {{ validarCodigosRegalados(libro.codigos_combos, libro.codigos_combos_regalado) }}
-                            </small>
-                        </div>
+                <div class="lb-campo">
+                    <label>Seleccione la serie</label>
+                    <div class="lb-segmento">
+                        <button type="button" :class="{ activo: String(tabProducto.serie) === '1' }" @click="tabProducto.serie = '1'">Con plus</button>
+                        <button type="button" :class="{ activo: String(tabProducto.serie) === '0' }" @click="tabProducto.serie = '0'">Sin plus</button>
                     </div>
                 </div>
+                <div class="lb-campo">
+                    <label>Web libro</label>
+                    <input type="text" class="lb-input" v-model="tabProducto.weblibro" />
+                </div>
+                <div class="lb-campo">
+                    <label>Web libro con guia</label>
+                    <input type="text" class="lb-input" v-model="tabProducto.weblibro_guia" />
+                </div>
+                <div class="lb-campo">
+                    <label>Pdf sin guia</label>
+                    <input type="text" class="lb-input" v-model="tabProducto.pdfsinguia" />
+                </div>
+                <div class="lb-campo">
+                    <label>Pdf con guia</label>
+                    <input type="text" class="lb-input" v-model="tabProducto.pdfconguia" />
+                </div>
+                <div class="lb-campo">
+                    <label>Guia didactica Libro</label>
+                    <input type="text" class="lb-input" v-model="tabProducto.guiadidactica" />
+                </div>
+                <div class="lb-campo">
+                    <label>Asignatura</label>
+                    <v-select :options="Asignaturas" :reduce="Asignaturas => Asignaturas" label="nombreasignatura" class="w-full" v-model="tabProducto.asignatura_idasignatura" />
+                    <span v-if="!tabProducto.asignatura_idasignatura" class="lb-error">Este campo es obligatorio</span>
+                </div>
+                <div class="lb-campo lb-full">
+                    <label>Demo</label>
+                    <input type="text" class="lb-input" v-model="tabProducto.demo" />
+                </div>
             </div>
-            <!--Folleto-->
-            <vs-divider>Folleto</vs-divider>
-            <div class="vx-row">
-                <div class="vx-col sm:w-1/2 w-full mb-2">
-                    <p>Serie para folleto:</p>
+            <div class="lb-subtitulo">Portadas</div>
+            <div class="lb-grid lb-grid-3">
+                <div class="lb-campo">
+                    <label>Portada</label>
+                    <input type="text" class="lb-input" v-model="tabProducto.portada" />
+                </div>
+                <div class="lb-campo">
+                    <label>Portada (SIERRA)</label>
+                    <input type="text" class="lb-input" v-model="tabProducto.s_portada" />
+                </div>
+                <div class="lb-campo">
+                    <label>Portada (COSTA)</label>
+                    <input type="text" class="lb-input" v-model="tabProducto.c_portada" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Datos serie -->
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="fas fa-layer-group"></i> Datos serie</div>
+            <div class="lb-grid">
+                <div class="lb-campo">
+                    <label>Serie</label>
+                    <v-select :options="arregloSeries" :reduce="arregloSeries => arregloSeries.id_serie" label="nombre_serie" class="w-full" v-model="tabProducto.nombre_serie" readonly disabled />
+                    <span v-if="tabProducto.nombre_serie" class="lb-ok">Este campo esta lleno por los Datos Producto</span>
+                </div>
+                <div class="lb-campo">
+                    <label>Liquidación</label>
+                    <input type="text" class="lb-input lb-bloqueado" v-model="tabProducto.codigo_liquidacion" readonly disabled />
+                    <span v-if="tabProducto.codigo_liquidacion" class="lb-ok">Este campo esta lleno por los Datos Producto</span>
+                </div>
+                <div class="lb-campo">
+                    <label>Year</label>
+                    <input type="text" class="lb-input" v-model="tabProducto.year" />
+                    <span v-if="tabProducto.year" class="lb-ok">Este campo esta lleno por los Datos Producto y es Editable</span>
+                </div>
+                <div class="lb-campo">
+                    <label>Versión</label>
+                    <input type="text" class="lb-input" v-model="tabProducto.version2" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Combo -->
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="fas fa-gifts"></i> Combo</div>
+            <div class="lb-campo">
+                <label>¿Es combo?</label>
+                <div class="lb-segmento">
+                    <button type="button" :class="{ activo: String(tabProducto.ifcombo) === '1' }" @click="tabProducto.ifcombo = '1'">Sí</button>
+                    <button type="button" :class="{ activo: String(tabProducto.ifcombo) === '0' }" @click="tabProducto.ifcombo = '0'">No</button>
+                </div>
+            </div>
+            <div v-if="tabProducto.ifcombo == 1" class="lb-grid lb-sep">
+                <div class="lb-campo lb-full">
+                    <label>Códigos combo (Separa por comas cada código sin espacios)</label>
+                    <input type="text" class="lb-input lb-mono" @keydown.space="(event) => event.preventDefault()" v-model="tabProducto.codigos_combos" />
+                </div>
+                <div class="lb-campo lb-full">
+                    <label>Códigos combo regalado (Separa por comas cada código sin espacios)</label>
+                    <input type="text" class="lb-input lb-mono" @keydown.space="(event) => event.preventDefault()" v-model="tabProducto.codigos_combos_regalado" />
+                    <div v-if="tabProducto.codigos_combos_regalado && tabProducto.codigos_combos" class="lb-chequeo">
+                        <span
+                            v-for="cod in tabProducto.codigos_combos_regalado.split(',')"
+                            :key="cod"
+                            :style="{ color: tabProducto.codigos_combos.split(',').includes(cod.trim()) ? 'green' : 'red', marginRight: '6px' }"
+                        >
+                            <span v-if="cod.trim()">{{ cod.trim() }} {{ tabProducto.codigos_combos.split(',').includes(cod.trim()) ? '✔' : '✘ (no está en combos)' }}</span>
+                        </span>
+                    </div>
+                    <small v-if="validarCodigosRegalados(tabProducto.codigos_combos, tabProducto.codigos_combos_regalado)" class="lb-error">
+                        {{ validarCodigosRegalados(tabProducto.codigos_combos, tabProducto.codigos_combos_regalado) }}
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Folleto y libro plus -->
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="fas fa-file-alt"></i> Folleto y libro plus</div>
+            <div class="lb-grid">
+                <div class="lb-campo">
+                    <label>Serie para folleto</label>
                     <v-select :options="arregloSeries" :reduce="arregloSeries => arregloSeries.id_serie" label="nombre_serie" class="w-full" v-model="serieFolletoSelected" @input="f_getFolletoXSerie" />
                 </div>
-                <div class="vx-col sm:w-1/2 w-full mb-2">
-                    <p>Folleto:</p>
-                    <v-select :options="arrayFolletos" :reduce="arrayFolletos => arrayFolletos.idlibro" label="nombrelibro" class="w-full" v-model="libro.id_folleto" />
+                <div class="lb-campo">
+                    <label>Folleto</label>
+                    <v-select :options="arrayFolletos" :reduce="arrayFolletos => arrayFolletos.idlibro" label="nombrelibro" class="w-full" v-model="tabProducto.id_folleto" />
                 </div>
-            </div>
-            <!--Libro plus -->
-            <vs-divider>Libro plus</vs-divider>
-            <div class="vx-row">
-                <div class="vx-col sm:w-1/2 w-full mb-2">
-                    <p>Serie para libro plus:</p>
+                <div class="lb-campo">
+                    <label>Serie para libro plus</label>
                     <v-select :options="arregloSeries" :reduce="arregloSeries => arregloSeries.id_serie" label="nombre_serie" class="w-full" v-model="serieLibroPlusSelected" @input="f_getLibroPlusXSerie" />
                 </div>
-                <div class="vx-col sm:w-1/2 w-full mb-2">
-                    <p>Seleccione el libro plus:</p>
+                <div class="lb-campo">
+                    <label>Seleccione el libro plus</label>
+                    <v-select :options="arrayLibroPlus" :reduce="arrayLibroPlus => arrayLibroPlus.idlibro" label="libro_pro_codigo" class="w-full" v-model="tabProducto.id_libro_plus" />
+                </div>
+            </div>
+        </div>
+
+        <div class="lb-pie">
+            <button type="button" class="lb-btn-principal" @click="guardarnuevo()"><i class="feather icon-save"></i> {{ title }}</button>
+            <button type="button" class="lb-btn-cancelar" @click="popupGuardar = false;">Cancelar</button>
+        </div>
+    </vs-popup>
+
+    <!-- ===================== MODAL: EDITAR / GUARDAR LIBRO ===================== -->
+    <vs-popup class="lb-popup" classContent="popup-example" :title="title+' Libro'" :active.sync="popupGuardarLibro">
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="fas fa-book"></i> Datos del libro</div>
+            <div class="lb-grid lb-grid-3">
+                <div class="lb-campo">
+                    <label>Nombre</label>
+                    <input type="text" class="lb-input" v-model="libro.nombrelibro" />
+                </div>
+                <div class="lb-campo">
+                    <label>Nombre imprimir</label>
+                    <input type="text" class="lb-input" v-model="libro.nombre_imprimir" />
+                </div>
+                <div class="lb-campo">
+                    <label>Descripción</label>
+                    <input type="text" class="lb-input" v-model="libro.descripcionlibro" />
+                    <span v-if="!libro.descripcionlibro || libro.descripcionlibro.trim() === ''" class="lb-error">Este campo es obligatorio</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="fas fa-sitemap"></i> Clasificación</div>
+            <div class="lb-grid">
+                <div class="lb-campo">
+                    <label>Producto padre</label>
+                    <v-select :options="arrayTextosSinCombos" :reduce="arrayTextosSinCombos => arrayTextosSinCombos.pro_codigo" label="pro_codigo_nombre" class="w-full h-100" :class="{ 'input-error': errorPadreEditar }" placeholder="--Seleccione--" v-model="libro.id_pro_codigo_padre" @input="handlePadreEditar" />
+                    <span v-if="errorPadreEditar" class="lb-error">Seleccione un producto padre</span>
+                    <small class="lb-ayuda">No seleccionar si es un producto padre como manantial lengua 2 (solo si es folleto, cuaderno, guia)</small>
+                </div>
+                <div class="lb-campo">
+                    <label>Grupo para v3</label>
+                    <v-select :options="GruposV3" :reduce="GruposV3 => GruposV3.gru_pro_codigo" label="gru_pro_nombre" class="w-full h-100" :class="{ 'input-error': errorGrupoV3Editar }" placeholder="--Seleccione--" v-model="libro.grupo_codigo_para_v3" @input="handleGrupoV3Editar" />
+                    <span v-if="errorGrupoV3Editar" class="lb-error">Seleccione un grupo para v3</span>
+                </div>
+                <div class="lb-campo">
+                    <label>Seleccione la serie</label>
+                    <div class="lb-segmento">
+                        <button type="button" :class="{ activo: String(libro.serie) === '1' }" @click="libro.serie = '1'">Con plus</button>
+                        <button type="button" :class="{ activo: String(libro.serie) === '0' }" @click="libro.serie = '0'">Sin plus</button>
+                    </div>
+                </div>
+                <div class="lb-campo">
+                    <label>Asignatura</label>
+                    <v-select :options="Asignaturas" :reduce="Asignaturas => Asignaturas" label="nombreasignatura" class="w-full" v-model="libro.asignatura_idasignatura" />
+                    <span v-if="!libro.asignatura_idasignatura" class="lb-error">Este campo es obligatorio</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="fas fa-link"></i> Archivos y enlaces</div>
+            <div class="lb-grid">
+                <div class="lb-campo">
+                    <label>Web libro sin guia</label>
+                    <input type="text" class="lb-input" v-model="libro.weblibro" />
+                </div>
+                <div class="lb-campo">
+                    <label>Web libro con guia</label>
+                    <input type="text" class="lb-input" v-model="libro.weblibro_guia" />
+                </div>
+                <div class="lb-campo">
+                    <label>Pdf sin guia</label>
+                    <input type="text" class="lb-input" v-model="libro.pdfsinguia" />
+                </div>
+                <div class="lb-campo">
+                    <label>Pdf con guia</label>
+                    <input type="text" class="lb-input" v-model="libro.pdfconguia" />
+                </div>
+                <div class="lb-campo">
+                    <label>Guia didactica Libro</label>
+                    <input type="text" class="lb-input" v-model="libro.guiadidactica" />
+                </div>
+                <div class="lb-campo">
+                    <label>Demo</label>
+                    <input type="text" class="lb-input" v-model="libro.demo" />
+                </div>
+            </div>
+            <div class="lb-subtitulo">Portadas</div>
+            <div class="lb-grid lb-grid-3">
+                <div class="lb-campo">
+                    <label>Portada</label>
+                    <input type="text" class="lb-input" v-model="libro.portada" />
+                </div>
+                <div class="lb-campo">
+                    <label>Portada (SIERRA)</label>
+                    <input type="text" class="lb-input" v-model="libro.s_portada" />
+                </div>
+                <div class="lb-campo">
+                    <label>Portada (COSTA)</label>
+                    <input type="text" class="lb-input" v-model="libro.c_portada" />
+                </div>
+            </div>
+        </div>
+
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="fas fa-layer-group"></i> Datos serie</div>
+            <div class="lb-grid">
+                <div class="lb-campo">
+                    <label>Serie</label>
+                    <v-select :options="arregloSeries" :reduce="arregloSeries => arregloSeries" label="nombre_serie" class="w-full" v-model="serie.nombre_serie" />
+                </div>
+                <div class="lb-campo">
+                    <label>Liquidación</label>
+                    <input type="text" class="lb-input" :class="{ 'lb-bloqueado': modoEdicion }" v-model="serie.codigo_liquidacion" :readonly="modoEdicion" />
+                </div>
+                <div class="lb-campo">
+                    <label>Year</label>
+                    <input type="text" class="lb-input" v-model="serie.year" />
+                </div>
+                <div class="lb-campo">
+                    <label>Versión</label>
+                    <input type="text" class="lb-input" v-model="serie.version2" />
+                </div>
+            </div>
+        </div>
+
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="fas fa-gifts"></i> Combo</div>
+            <div class="lb-campo">
+                <label>¿Es combo?</label>
+                <div class="lb-segmento">
+                    <button type="button" :class="{ activo: String(libro.ifcombo) === '1' }" @click="libro.ifcombo = '1'">Sí</button>
+                    <button type="button" :class="{ activo: String(libro.ifcombo) === '0' }" @click="libro.ifcombo = '0'">No</button>
+                </div>
+            </div>
+            <div v-if="libro.ifcombo == 1" class="lb-grid lb-sep">
+                <div class="lb-campo lb-full">
+                    <label>Códigos combo (Separa por comas cada código sin espacios)</label>
+                    <input type="text" class="lb-input lb-mono" @keydown.space="(event) => event.preventDefault()" v-model="libro.codigos_combos" />
+                </div>
+                <div class="lb-campo lb-full">
+                    <label>Códigos combo regalado (Separa por comas cada código sin espacios)</label>
+                    <input type="text" class="lb-input lb-mono" @keydown.space="(event) => event.preventDefault()" v-model="libro.codigos_combos_regalado" />
+                    <div v-if="libro.codigos_combos_regalado && libro.codigos_combos" class="lb-chequeo">
+                        <span
+                            v-for="cod in libro.codigos_combos_regalado.split(',')"
+                            :key="cod"
+                            :style="{ color: libro.codigos_combos.split(',').includes(cod.trim()) ? 'green' : 'red', marginRight: '6px' }"
+                        >
+                            <span v-if="cod.trim()">{{ cod.trim() }} {{ libro.codigos_combos.split(',').includes(cod.trim()) ? '✔' : '✘ (no está en combos)' }}</span>
+                        </span>
+                    </div>
+                    <small v-if="validarCodigosRegalados(libro.codigos_combos, libro.codigos_combos_regalado)" class="lb-error">
+                        {{ validarCodigosRegalados(libro.codigos_combos, libro.codigos_combos_regalado) }}
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="fas fa-file-alt"></i> Folleto y libro plus</div>
+            <div class="lb-grid">
+                <div class="lb-campo">
+                    <label>Serie para folleto</label>
+                    <v-select :options="arregloSeries" :reduce="arregloSeries => arregloSeries.id_serie" label="nombre_serie" class="w-full" v-model="serieFolletoSelected" @input="f_getFolletoXSerie" />
+                </div>
+                <div class="lb-campo">
+                    <label>Folleto</label>
+                    <v-select :options="arrayFolletos" :reduce="arrayFolletos => arrayFolletos.idlibro" label="nombrelibro" class="w-full" v-model="libro.id_folleto" />
+                </div>
+                <div class="lb-campo">
+                    <label>Serie para libro plus</label>
+                    <v-select :options="arregloSeries" :reduce="arregloSeries => arregloSeries.id_serie" label="nombre_serie" class="w-full" v-model="serieLibroPlusSelected" @input="f_getLibroPlusXSerie" />
+                </div>
+                <div class="lb-campo">
+                    <label>Seleccione el libro plus</label>
                     <v-select :options="arrayLibroPlus" :reduce="arrayLibroPlus => arrayLibroPlus.idlibro" label="libro_pro_codigo" class="w-full" v-model="serie.id_libro_plus" />
                 </div>
             </div>
+        </div>
 
-            <!--FIN DATOS LIBRO COSTA-->
-            <div class="flex justify-center mt-5">
-                <vs-button @click="guardarLibro()" class="mb-2">{{ title }}</vs-button>
-                <vs-button color="warning" type="border" class="mb-2 ml-5" @click="popupGuardarLibro = false;">Cancelar</vs-button>
+        <div class="lb-pie">
+            <button type="button" class="lb-btn-principal" @click="guardarLibro()"><i class="feather icon-save"></i> {{ title }}</button>
+            <button type="button" class="lb-btn-cancelar" @click="popupGuardarLibro = false;">Cancelar</button>
+        </div>
+    </vs-popup>
+
+    <!-- ===================== MODAL: LIBRO - SERIE ===================== -->
+    <vs-popup class="lb-popup lb-popup-chico holamundo" title="Libro - serie" :active.sync="popupVerSerie">
+        <div class="lb-sec">
+            <div class="lb-sec-titulo"><i class="fas fa-info-circle"></i> Información libro - serie del libro</div>
+            <div class="lb-detalle">
+                <div class="lb-detalle-fila"><span>Libro</span><b>{{ lsnombre }}</b></div>
+                <div class="lb-detalle-fila"><span>Código liquidación</span><b class="lb-mono">{{ lscodigo_liquidacion }}</b></div>
+                <div class="lb-detalle-fila"><span>Año</span><b>{{ lsyear }}</b></div>
+                <div class="lb-detalle-fila"><span>Versión</span><b>{{ lsversion }}</b></div>
+                <div class="lb-detalle-fila"><span>Inicial</span><b>{{ lsiniciales }}</b></div>
+                <div class="lb-detalle-fila"><span>Serie</span><b>{{ lsnombre_serie }}</b></div>
             </div>
-            <br><br><br><br>
-        </vs-popup>
-        <!-- Modal para ver la informacion libro serie de cada libro-->
-        <vs-popup class="holamundo" title="Libro - serie" :active.sync="popupVerSerie">
-            <vs-list>
-                <vs-list-header title="Informacion libro - serie del libro"></vs-list-header>
-                <vs-list-item title="Libro" :subtitle="lsnombre"></vs-list-item>
-                <vs-list-item title="Codigo liquidacion" :subtitle="lscodigo_liquidacion"></vs-list-item>
-                <vs-list-item title="Año" :subtitle="lsyear"></vs-list-item>
-                <vs-list-item title="Version" :subtitle="lsversion"></vs-list-item>
-                <vs-list-item title="Inicial" :subtitle="lsiniciales"></vs-list-item>
-                <vs-list-item title="Serie" :subtitle="lsnombre_serie"></vs-list-item>
-            </vs-list>
-        </vs-popup>
-    </vx-card>
-    <!-- OVERLAY DE CARGA PARA LIBROS (FUERA DEL VX-CARD) -->
+        </div>
+    </vs-popup>
+
+    <!-- OVERLAY DE CARGA PARA LIBROS -->
     <div v-if="loadingLibro" class="loading-overlay">
         <div class="loading-content">
             <div class="loading-spinner">
@@ -2195,6 +2054,29 @@ export default {
                     me.$vs.loading.close()
                 })
         },
+        copiarCodigo(codigo) {
+            let me = this
+            const avisar = (ok) => {
+                me.$vs.notify({
+                    text: ok ? 'Código copiado: ' + codigo : 'No se pudo copiar el código',
+                    color: ok ? 'success' : 'warning',
+                    iconPack: 'feather',
+                    icon: ok ? 'icon-check' : 'icon-alert-triangle'
+                })
+            }
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(codigo).then(() => avisar(true)).catch(() => avisar(false))
+                return
+            }
+            const aux = document.createElement('input')
+            aux.setAttribute('value', codigo)
+            document.body.appendChild(aux)
+            aux.select()
+            let ok = false
+            try { ok = document.execCommand('copy') } catch (e) { ok = false }
+            document.body.removeChild(aux)
+            avisar(ok)
+        },
         copiarLink(item) {
             let me = this
             let host = location.protocol + '//' + location.hostname + ':' + location.port
@@ -2445,7 +2327,7 @@ export default {
 }
 
 .loading-content {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #046AE7 0%, #0553b8 100%);
     border-radius: 20px;
     padding: 50px 60px;
     text-align: center;
@@ -2572,7 +2454,7 @@ export default {
     width: 100%;
     max-width: 600px;
     background: rgba(255, 255, 255, 0.03);
-    border: 1.5px solid rgba(115, 103, 240, 0.25);
+    border: 1.5px solid rgba(4, 106, 231, 0.25);
     border-radius: 10px;
     padding: 10px 12px 8px 12px;
     margin-bottom: 8px;
@@ -2580,8 +2462,8 @@ export default {
 }
 
 .palabras-excluidas-wrapper:focus-within {
-    border-color: rgba(115, 103, 240, 0.6);
-    box-shadow: 0 0 0 3px rgba(115, 103, 240, 0.1);
+    border-color: rgba(4, 106, 231, 0.6);
+    box-shadow: 0 0 0 3px rgba(4, 106, 231, 0.1);
 }
 
 /* --- Header row --- */
@@ -2607,14 +2489,14 @@ export default {
 
 .palabras-excluidas-icon {
     font-size: 13px;
-    color: #7367f0;
+    color: #046AE7;
 }
 
 /* Badge contador */
 .palabras-badge {
     display: inline-flex;
     align-items: center;
-    background: linear-gradient(135deg, #7367f0, #9e95f5);
+    background: linear-gradient(135deg, #046AE7, #4d9bf0);
     color: #fff;
     font-size: 10px;
     font-weight: 700;
@@ -2664,7 +2546,7 @@ export default {
 /* Select overrides */
 .palabras-excluidas-select .vs__dropdown-toggle {
     border: none !important;
-    border-bottom: 1.5px solid rgba(115, 103, 240, 0.3) !important;
+    border-bottom: 1.5px solid rgba(4, 106, 231, 0.3) !important;
     border-radius: 0 !important;
     padding: 0 2px 2px 2px !important;
     background: transparent !important;
@@ -2673,11 +2555,11 @@ export default {
 }
 
 .palabras-excluidas-select .vs__dropdown-toggle:hover {
-    border-bottom-color: rgba(115, 103, 240, 0.7) !important;
+    border-bottom-color: rgba(4, 106, 231, 0.7) !important;
 }
 
 .palabras-excluidas-select .vs__selected {
-    background: linear-gradient(135deg, #7367f0, #9e95f5) !important;
+    background: linear-gradient(135deg, #046AE7, #4d9bf0) !important;
     color: #fff !important;
     border: none !important;
     border-radius: 5px !important;
@@ -2706,14 +2588,14 @@ export default {
     color: #888;
     line-height: 1.6;
     display: block;
-    background: rgba(115, 103, 240, 0.05);
+    background: rgba(4, 106, 231, 0.05);
     border-radius: 5px;
     padding: 5px 8px;
 }
 
 .palabras-excluidas-hint i {
     font-size: 12px;
-    color: #7367f0;
+    color: #046AE7;
     display: inline-block;
     vertical-align: middle;
     margin-right: 3px;
@@ -2721,9 +2603,9 @@ export default {
 
 .palabras-excluidas-hint kbd {
     display: inline-block;
-    background: #e8e5ff;
-    color: #5e50ee;
-    border: 1px solid #c0b8f8;
+    background: #e6f0fd;
+    color: #0553b8;
+    border: 1px solid #b3d1f9;
     border-radius: 3px;
     padding: 0 4px;
     font-size: 10px;
@@ -2731,4 +2613,397 @@ export default {
     line-height: 1.5;
 }
 
+</style>
+
+<style>
+/* ============================================================
+   Libros: lista y modales (mismo patron visual que Movimientos, Pre-facturas y Empresas)
+   Sin scoped: los popups de Vuesax se mueven al body.
+   ============================================================ */
+.lb, .lb-popup {
+    --lb-primario: #046AE7;
+    --lb-primario-suave: #e6f0fd;
+    --lb-borde: #e8eaf1;
+    --lb-texto: #2c3e50;
+    --lb-muted: #8a91a5;
+}
+
+/* Barra superior de la lista */
+.lb-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.lb-toolbar-der { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.lb-contador {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--lb-primario);
+    background: var(--lb-primario-suave);
+    border: 1px solid #c3dafb;
+}
+.lb-btn-nuevo, .lb-btn-sec, .lb-btn-principal, .lb-btn-cancelar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .1s, box-shadow .15s, background .15s;
+}
+.lb-btn-nuevo, .lb-btn-principal {
+    color: #fff;
+    background: #28c76f;
+    box-shadow: 0 6px 16px rgba(40, 199, 111, .3);
+}
+.lb-btn-nuevo:hover, .lb-btn-principal:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(40, 199, 111, .38); }
+.lb-btn-sec {
+    color: #1f9d57;
+    background: #e5f8ed;
+    border: 1px solid #bfe8cf;
+}
+.lb-btn-sec:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(34, 41, 47, .14); }
+.lb-btn-cancelar {
+    color: #d97706;
+    background: #fff4e5;
+    border: 1px solid #fadcb0;
+}
+.lb-btn-cancelar:hover { background: #ffe9c9; }
+
+/* Tabla: filas tipo tarjeta */
+.lb-tabla .vs-table--tbody-table {
+    border-collapse: separate;
+    border-spacing: 0 12px;
+}
+.lb-tabla .vs-table--thead th,
+.lb-tabla .vs-table--thead .vs-table--thead-th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--lb-muted);
+}
+.lb-tabla .vs-table--tbody-table tbody tr { box-shadow: none; background: transparent; }
+.lb-tabla .vs-table--tbody-table tbody tr td {
+    background: #ffffff;
+    border-top: 1px solid var(--lb-borde);
+    border-bottom: 1px solid var(--lb-borde);
+    padding: 14px 12px;
+    vertical-align: top;
+}
+.lb-tabla .vs-table--tbody-table tbody tr td:first-child {
+    border-left: 4px solid #046AE7;
+    border-top-left-radius: 12px;
+    border-bottom-left-radius: 12px;
+}
+.lb-tabla .vs-table--tbody-table tbody tr td:last-child {
+    border-right: 1px solid var(--lb-borde);
+    border-top-right-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+.lb-tabla .vs-table--tbody-table tbody tr:hover td { background: #f6f9fe; }
+.lb-tabla tr.lb-fila-activa td:first-child { border-left-color: #28c76f; }
+.lb-tabla tr.lb-fila-inactiva td:first-child { border-left-color: #ea5455; }
+.lb-tabla tr.lb-fila-inactiva td { opacity: .8; }
+
+/* Libro */
+.lb-codigo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 4px 12px;
+    border: 1px solid #c3dafb;
+    border-radius: 8px;
+    font-family: Consolas, Menlo, monospace;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .03em;
+    color: #046AE7;
+    background: #eef5fe;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.lb-codigo:hover { background: #dbe9fc; border-color: #9cc3f2; box-shadow: 0 2px 8px rgba(4, 106, 231, .2); }
+.lb-codigo:active { background: #c3dafb; }
+.lb-codigo-copiar { font-size: 12px; opacity: .45; transition: opacity .15s; }
+.lb-codigo:hover .lb-codigo-copiar { opacity: 1; }
+.lb-codigo-vacio { color: #8a91a5; background: #f3f4f8; border-color: #e8eaf1; font-weight: 700; cursor: default; }
+.lb-pill-serie { font-size: 11px; padding: 3px 12px; }
+.lb-libro-nombre { font-size: 14px; font-weight: 800; line-height: 1.3; color: var(--lb-texto); }
+.lb-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+.lb-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+.lb-pill-gris { color: #6b7280; background: #f3f4f8; }
+.lb-pill-verde { color: #fff; background: #15803d; }
+.lb-pill-lila { color: var(--lb-primario); background: var(--lb-primario-suave); }
+.lb-pill-azul { color: #fff; background: #046AE7; }
+.lb-pill-naranja { color: #fff; background: #c2570c; }
+.lb-meta { display: flex; flex-direction: column; gap: 4px; }
+.lb-kv {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px 0;
+    border-bottom: 1px dashed #eceef5;
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+.lb-meta .lb-kv:last-child { border-bottom: none; }
+.lb-k {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #6b84a8;
+}
+.lb-enlace .lb-k { white-space: nowrap; }
+.lb-v { color: #1b2433; font-weight: 600; word-break: break-word; }
+.lb-mono { font-family: Consolas, Menlo, monospace; font-size: 12px; }
+.lb-falta { color: #d12e2e; font-weight: 600; font-size: 12px; }
+
+/* Archivos y enlaces */
+.lb-enlaces { display: flex; flex-direction: column; gap: 6px; }
+.lb-enlace {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid var(--lb-borde);
+    border-radius: 9px;
+    background: #fbfbfe;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+}
+.lb-enlace:hover { border-color: #046AE7; background: var(--lb-primario-suave); }
+.lb-enlace i { width: 14px; text-align: center; color: #a3a9bd; font-size: 11px; }
+.lb-enlace .lb-v { color: #3b6fd8; }
+
+/* Portadas */
+.lb-portadas { display: flex; flex-wrap: wrap; gap: 10px; }
+.lb-portada { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+.lb-portada img {
+    width: 56px;
+    height: 76px;
+    object-fit: cover;
+    border: 1px solid var(--lb-borde);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(34, 41, 47, .1);
+    transition: transform .1s, box-shadow .15s;
+}
+.lb-portada:hover img { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(34, 41, 47, .18); }
+.lb-portada small { font-size: 10px; font-weight: 700; color: var(--lb-muted); }
+
+/* Estado */
+.lb-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--c);
+    background: #fff;
+    border: 1px solid var(--c);
+}
+
+/* Acciones */
+.lb-acciones { display: flex; flex-direction: column; gap: 7px; min-width: 130px; }
+.lb-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .1s, box-shadow .15s, background .15s;
+}
+.lb-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(34, 41, 47, .14); }
+.lb-btn-inline { width: auto; display: inline-flex; }
+.lb-btn-verde { background: #e5f8ed; color: #1f9d57; border-color: #bfe8cf; }
+.lb-btn-lila { background: var(--lb-primario-suave); color: var(--lb-primario); border-color: #c3dafb; }
+.lb-btn-naranja { background: #fff4e5; color: #d97706; border-color: #fadcb0; }
+.lb-btn-rojo { background: #fff; color: #d12e2e; border-color: #f3c0c0; }
+.lb-btn-rojo:hover { background: #fde8e8; }
+.lb-btn-oscuro { background: #f3f4f8; color: #2c3e50; border-color: #e0e3ec; }
+.lb-nota { margin-top: 4px; font-size: 11px; color: var(--lb-muted); }
+
+/* ---------- Modales ---------- */
+.lb-popup .vs-popup {
+    width: 1000px;
+    max-width: 96vw;
+    border-radius: 16px;
+    overflow: visible;
+}
+.lb-popup.lb-popup-chico .vs-popup { width: 520px; }
+.lb-popup .vs-popup--header {
+    position: relative;
+    min-height: 52px;
+    padding-right: 60px;
+    border-radius: 16px 16px 0 0;
+    background: #046AE7;
+}
+.lb-popup .vs-popup--title { width: 100%; }
+.lb-popup .vs-popup--title h3 { color: #fff; font-weight: 800; font-size: 16px; }
+.lb-popup .vs-popup--close {
+    position: absolute !important;
+    top: 50% !important;
+    right: 14px !important;
+    transform: translateY(-50%) !important;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #fff;
+    color: #046AE7;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+    cursor: pointer;
+    z-index: 5;
+    transition: background .15s, transform .15s;
+}
+.lb-popup .vs-popup--close:hover { background: #fde8e8; color: #d12e2e; transform: translateY(-50%) scale(1.08) !important; }
+.lb-popup .vs-popup--content {
+    max-height: 78vh;
+    padding: 18px 20px;
+    border-radius: 0 0 16px 16px;
+    background: #f7f7fb;
+}
+
+/* Secciones tipo tarjeta */
+.lb-sec {
+    margin-bottom: 14px;
+    padding: 16px 18px;
+    background: #fff;
+    border: 1px solid var(--lb-borde);
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(34, 41, 47, .05);
+}
+.lb-sec-titulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--lb-borde);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--lb-primario);
+}
+.lb-subtitulo {
+    margin: 14px 0 10px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--lb-muted);
+}
+.lb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.lb-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lb-full { grid-column: 1 / -1; }
+.lb-sep { margin-top: 14px; }
+.lb-campo label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--lb-muted);
+}
+.lb-formato { text-transform: none; letter-spacing: 0; font-weight: 500; margin-left: 6px; }
+.lb-input {
+    width: 100%;
+    height: 42px;
+    padding: 0 14px;
+    font-size: 13px;
+    color: var(--lb-texto);
+    border: 1px solid #e0e3ec;
+    border-radius: 10px;
+    background: #fbfbfe;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.lb-input:focus {
+    border-color: #046AE7;
+    box-shadow: 0 0 0 3px rgba(4, 106, 231, .15);
+    background: #fff;
+}
+.lb-bloqueado { background: #f1f2f7; color: #6b7280; cursor: not-allowed; }
+.lb-popup .vs__dropdown-toggle {
+    min-height: 42px;
+    border: 1px solid #e0e3ec;
+    border-radius: 10px;
+    background: #fbfbfe;
+}
+.lb-error { display: block; margin-top: 4px; font-size: 11.5px; color: #d12e2e; }
+.lb-ok { display: block; margin-top: 4px; font-size: 11.5px; color: #1f9d57; }
+.lb-ayuda { display: block; margin-top: 4px; font-size: 11px; color: #d12e2e; }
+.lb-chequeo { margin-top: 6px; font-size: 11.5px; }
+.lb-segmento { display: inline-flex; padding: 4px; gap: 4px; background: #f3f4f8; border-radius: 999px; }
+.lb-segmento button {
+    padding: 8px 18px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 700;
+    color: #6b7280;
+    cursor: pointer;
+    transition: background .15s, color .15s, box-shadow .15s;
+}
+.lb-segmento button:hover { color: var(--lb-primario); }
+.lb-segmento button.activo { background: #fff; color: var(--lb-primario); box-shadow: 0 2px 8px rgba(34, 41, 47, .12); }
+.lb-pie-sec { display: flex; justify-content: flex-end; margin-top: 14px; }
+.lb-pie { display: flex; justify-content: center; gap: 12px; padding: 6px 0 4px; }
+
+/* Detalle libro - serie */
+.lb-detalle { display: flex; flex-direction: column; }
+.lb-detalle-fila {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--lb-borde);
+    font-size: 13px;
+}
+.lb-detalle-fila:last-child { border-bottom: none; }
+.lb-detalle-fila span { color: var(--lb-muted); font-weight: 600; }
+.lb-detalle-fila b { color: var(--lb-texto); text-align: right; }
+
+@media (max-width: 768px) {
+    .lb-grid, .lb-grid-3 { grid-template-columns: 1fr; }
+}
 </style>

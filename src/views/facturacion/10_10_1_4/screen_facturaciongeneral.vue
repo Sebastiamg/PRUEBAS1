@@ -5,6 +5,7 @@
         <vs-button :type="tipo === 1 ? 'gradient filled' : 'line'" v-if="userRoot || AdminBodega" @click="tipo = 1; MenuSelectedLocalStorage(1)" class="m-2 py-2 borderbotones bodegas-button">Bodegas</vs-button>
         <vs-button :type="tipo === 2 ? 'gradient filled' : 'line'" v-if="userRoot" @click="tipo = 2; MenuSelectedLocalStorage(2)" class="m-2 py-2 borderbotones">Administración</vs-button>
         <vs-button :type="tipo === 3 ? 'gradient filled' : 'line'" v-if="userRoot" @click="tipo = 3; MenuSelectedLocalStorage(3)" class="m-2 py-2 borderbotones">Empresas</vs-button>
+        <vs-button :type="tipo === 5 ? 'gradient filled' : 'line'" v-if="userRoot" @click="tipo = 5; MenuSelectedLocalStorage(5)" class="m-2 py-2 borderbotones">Sistema Contable</vs-button>
         <!-- <vs-button :type="tipo === 4 ? 'gradient filled' : 'line'" v-if="userRoot" @click="tipo = 4; MenuSelectedLocalStorage(4)" class="m-2 py-2 borderbotones">Facturación</vs-button> -->
     </div>
     <!--Órden de producción-->
@@ -22,6 +23,10 @@
     <div v-if="tipo == 3 && userRoot" class="mt-5">
         <empresa />
     </div>
+    <!-- Sistema Contable (Perseo, Contifico, ...) -->
+    <div v-if="tipo == 5 && userRoot" class="mt-5">
+        <sistemaContable />
+    </div>
     <!-- Facturacion -->
     <div v-if="tipo == 4 && userRoot" class="mt-5">
         <facturacion />
@@ -37,6 +42,7 @@ import orden_produccion from "./orden_pedido/screen_orden.vue";
 import bodegas from "./bodegas/screen_bodegas.vue";
 import administracion from "./documentoliq/screen_documentoliq.vue";
 import empresa from "../../empresas/lista.vue";
+import sistemaContable from "../../sistemas_contables/lista.vue";
 const solicitudesVue = () => import("./Reposicion/Listadopedido.vue");
 const facturacion = () => import("@/views/facturacion/10_10_1_4/Facturacion/screen_facturacion.vue");
 // import producto from './producto_crud.vue';
@@ -133,6 +139,7 @@ export default {
         bodegas,
         administracion,
         empresa,
+        sistemaContable,
         solicitudesVue,
         facturacion,
     },

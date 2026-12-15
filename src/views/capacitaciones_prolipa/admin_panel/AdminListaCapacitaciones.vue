@@ -109,6 +109,9 @@
               <Icon v-if="!generandoReporte" name="file" />
               <span v-else class="spinner-small"></span>
             </button>
+            <button @click="vistaPreviaId = cap.id" class="btn-icon" title="Ver cómo la ve el colaborador">
+              <Icon name="eye" />
+            </button>
             <button @click="gestionarCapacitacion(cap.id)" class="btn-icon" title="Gestionar">
               <Icon name="settings" />
             </button>
@@ -248,28 +251,61 @@
       </div>
     </div>
 
-    <!-- Modal de confirmación eliminar -->
-    <div v-if="modalEliminar.visible" class="modal-overlay" @click="modalEliminar.visible = false">
-      <div class="modal-content" @click.stop>
-        <h3><Icon name="warning" color="#f59e0b" /> Confirmar Eliminación</h3>
-        <p>¿Estás seguro de eliminar la capacitación <strong>"{{ modalEliminar.capacitacion && modalEliminar.capacitacion.tema }}"</strong>?</p>
-        <p class="modal-advertencia">Esta acción no se puede deshacer.</p>
-        
-        <div class="modal-acciones">
-          <button @click="modalEliminar.visible = false" class="btn-cancelar">
-            Cancelar
-          </button>
-          <button @click="eliminarCapacitacion" class="btn-confirmar-eliminar">
-            <Icon name="trash" /> Eliminar
-          </button>
+    <!-- Vista previa: cómo la ve el colaborador (se muda al body; va en su propio div
+         para que Vue no use el nodo movido como referencia al insertar otros) -->
+    <div>
+      <VistaPrevia
+        v-if="vistaPreviaId"
+        :capacitacion-id="vistaPreviaId"
+        @cerrar="vistaPreviaId = null"
+        @show-toast="$emit('show-toast', $event)"
+      />
+    </div>
+
+    <!-- Eliminar con resultados: popup de la plataforma (vs-popup se muda al body; va en su propio div).
+         Si nadie la rindió se confirma con $vs.dialog. -->
+    <div>
+      <vs-popup :active.sync="modalEliminar.visible" title="Eliminar con resultados">
+        <div v-if="modalEliminar.capacitacion">
+          <p class="mb-2">
+            <strong>{{ rendidosEliminar }} {{ rendidosEliminar === 1 ? 'colaborador ya rindió' : 'colaboradores ya rindieron' }}</strong>
+            la capacitación <strong>"{{ modalEliminar.capacitacion.tema }}"</strong>.
+          </p>
+          <p class="modal-advertencia">
+            Si la eliminas se borran también sus intentos, respuestas y certificados. No se puede deshacer.
+            <span v-if="modalEliminar.capacitacion.estado === 'activa'">Si solo quieres que nadie más la vea, desactívala.</span>
+          </p>
+          <vs-input
+            v-model="modalEliminar.confirmacion"
+            class="w-full mt-4"
+            label="Escribe ELIMINAR para confirmar"
+            placeholder="ELIMINAR"
+            autocomplete="off"
+            @keyup.enter.native="confirmacionValida && !modalEliminar.procesando && eliminarCapacitacion()"
+          />
+          <div class="flex justify-end flex-wrap mt-6">
+            <vs-button color="dark" type="border" @click="modalEliminar.visible = false">Cancelar</vs-button>
+            <vs-button
+              v-if="modalEliminar.capacitacion.estado === 'activa'"
+              class="ml-2" color="warning" type="border" icon-pack="feather" icon="icon-pause"
+              :disabled="modalEliminar.procesando"
+              @click="desactivarDesdeModal"
+            >Desactivar</vs-button>
+            <vs-button
+              class="ml-2" color="danger" icon-pack="feather" icon="icon-trash-2"
+              :disabled="modalEliminar.procesando || !confirmacionValida"
+              @click="eliminarCapacitacion"
+            >{{ modalEliminar.procesando ? 'Eliminando...' : 'Eliminar todo' }}</vs-button>
+          </div>
         </div>
-      </div>
+      </vs-popup>
     </div>
   </div>
 </template>
 
 <script>
 import Icon from '../components/Icon.vue';
+import VistaPrevia from '../components/VistaPrevia.vue';
 import pdfMake from 'pdfmake/build/pdfmake';
 import * as pdfFonts from 'pdfmake/build/vfs_fonts';
 
@@ -286,7 +322,8 @@ const URL_PIE_PAGINA = 'https://data.prolipadigital.com.ec/archivos/upload/img_p
 export default {
   name: 'AdminListaCapacitaciones',
   components: {
-    Icon
+    Icon,
+    VistaPrevia
   },
   props: {
     idusuario: {
@@ -308,12 +345,22 @@ export default {
       },
       modalEliminar: {
         visible: false,
-        capacitacion: null
+        capacitacion: null,
+        procesando: false,
+        confirmacion: ''
       },
-      busquedaTimeout: null
+      busquedaTimeout: null,
+      vistaPreviaId: null
     };
   },
   computed: {
+    confirmacionValida() {
+      return String(this.modalEliminar.confirmacion || '').trim().toUpperCase() === 'ELIMINAR';
+    },
+    rendidosEliminar() {
+      const cap = this.modalEliminar.capacitacion;
+      return (cap && cap.estadisticas && Number(cap.estadisticas.total_usuarios)) || 0;
+    },
     capacitacionesPorEstado() {
       if (this.filtroActivo === 'todas') {
         return this.capacitaciones;
@@ -460,7 +507,6 @@ export default {
         if (response.data.success) {
           this.capacitaciones = response.data.data;
           this.aplicarFiltros();
-          this.$emit('show-toast', { mensaje: 'Capacitaciones cargadas', tipo: 'success' });
         }
       } catch (error) {
         this.$emit('show-toast', { mensaje: 'Error al cargar capacitaciones', tipo: 'error' });
@@ -537,14 +583,43 @@ export default {
     },
 
     confirmarEliminar(capacitacion) {
-      this.modalEliminar.visible = true;
       this.modalEliminar.capacitacion = capacitacion;
+      this.modalEliminar.procesando = false;
+      this.modalEliminar.confirmacion = '';
+      // Ya la rindieron: popup que pide escribir ELIMINAR
+      if (this.rendidosEliminar > 0) {
+        this.modalEliminar.visible = true;
+        return;
+      }
+      this.$vs.dialog({
+        type: 'confirm',
+        color: 'danger',
+        title: 'Confirmar eliminación',
+        text: `¿Eliminar la capacitación "${capacitacion.tema}"? Esta acción no se puede deshacer.`,
+        acceptText: 'Eliminar',
+        cancelText: 'Cancelar',
+        accept: this.eliminarCapacitacion
+      });
+    },
+
+    async desactivarDesdeModal() {
+      this.modalEliminar.procesando = true;
+      try {
+        await this.cambiarEstado(this.modalEliminar.capacitacion.id, 'inactiva');
+        this.modalEliminar.visible = false;
+      } finally {
+        this.modalEliminar.procesando = false;
+      }
     },
 
     async eliminarCapacitacion() {
+      this.modalEliminar.procesando = true;
       try {
+        // Con resultados: el back exige forzar + la palabra ELIMINAR
+        const conResultados = this.rendidosEliminar > 0;
         const response = await this.$http.delete(
-          `${this.$server_url}capacitaciones_prolipa/admin/capacitaciones/${this.modalEliminar.capacitacion.id}`
+          `${this.$server_url}capacitaciones_prolipa/admin/capacitaciones/${this.modalEliminar.capacitacion.id}`,
+          conResultados ? { data: { forzar: true, confirmacion: this.modalEliminar.confirmacion } } : undefined
         );
 
         if (response.data.success) {
@@ -553,11 +628,22 @@ export default {
           this.cargarCapacitaciones();
         }
       } catch (error) {
-        const errorMessage = (error.response && error.response.data && error.response.data.message) || 'Error al eliminar capacitación';
+        const datos = (error.response && error.response.data) || {};
+        // El listado estaba desactualizado y sí la rindieron: pasar el modal a "escribe ELIMINAR"
+        if (datos.requiere_confirmacion) {
+          const cap = this.modalEliminar.capacitacion;
+          this.$set(cap, 'estadisticas', { ...(cap.estadisticas || {}), total_usuarios: datos.colaboradores });
+          this.modalEliminar.confirmacion = '';
+          this.modalEliminar.visible = true;
+          return;
+        }
+        const errorMessage = datos.message || 'Error al eliminar capacitación';
         this.$emit('show-toast', { 
           mensaje: errorMessage, 
           tipo: 'error' 
         });
+      } finally {
+        this.modalEliminar.procesando = false;
       }
     },
 
@@ -912,6 +998,22 @@ export default {
 </script>
 
 <style scoped>
+.confirmar-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 4px;
+  font-size: 0.9rem;
+  color: #475569;
+}
+.confirmar-texto input {
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  letter-spacing: 1px;
+}
+
 .lista-capacitaciones {
   width: 100%;
   overflow: hidden;

@@ -1,8 +1,11 @@
 <template>
     <div>
         <div v-if="plista == true">
-            <vs-button @click="setNuevo">Agregar tarea</vs-button>
-            <list v-on:tarea="recuperar" v-on:estado="menu"></list>
+            <list v-on:tarea="recuperar" v-on:estado="menu" v-on:cantidad="n => $emit('cantidad', n)">
+                <button slot="acciones" type="button" class="ts-nueva" @click="setNuevo">
+                    <feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Agregar tarea
+                </button>
+            </list>
         </div>
         <div>
             <nueva-tarea v-if="pnuevo == true" v-on:estado="menu"></nueva-tarea>
@@ -62,3 +65,9 @@ export default {
     },
 }
 </script>
+
+<style scoped>
+button, select, input, textarea { font-family: inherit; }
+.ts-nueva { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; font-size: 0.875rem; font-weight: 600; color: #fff; background: #0284c7; border: 0; border-radius: 10px; cursor: pointer; transition: background 0.15s ease; }
+.ts-nueva:hover { background: #0369a1; }
+</style>

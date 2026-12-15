@@ -9,7 +9,7 @@
     />
 
     <!-- Tiles de resumen -->
-    <div class="gema-tiles">
+    <div class="gema-tiles gema-dash-tiles">
       <div
         v-for="tile in datos.tiles"
         :key="tile.clave"
@@ -24,7 +24,7 @@
       </div>
     </div>
 
-    <div class="gema-dash">
+    <div class="gema-dash" :class="{ 'sin-kpis': !cargando && !datos.mis_kpis.length }">
       <!-- ================== MIS KPIs ================== -->
       <section class="gema-card gema-dash-kpis">
         <div class="gema-card-head">
@@ -46,11 +46,11 @@
           Aparecen aqui los KPIs de los que usted es responsable o los de su unidad.
         </div>
 
-        <div v-else class="gema-table-scroll">
+        <div v-else class="gema-table-scroll gema-dash-kpis-scroll">
           <table class="gema-table">
             <thead>
               <tr>
-                <th>KPI</th>
+                <th style="min-width: 170px">KPI</th>
                 <th style="width: 54px">Unidad</th>
                 <th style="width: 88px">Periodo</th>
                 <th class="is-num" style="width: 110px">Indicador</th>
@@ -165,6 +165,7 @@ import GemaFlujo from './componentes/GemaFlujo.vue'
 
 const ESTADOS = {
   sin_capturar: { texto: 'Sin capturar', clase: 'is-gris' },
+  automatico: { texto: 'Automático', clase: 'is-gris' },
   borrador: { texto: 'Borrador', clase: '' },
   enviado: { texto: 'En validacion', clase: 'is-accent' },
   validado: { texto: 'Validado', clase: 'is-verde' },
@@ -199,6 +200,22 @@ export default {
   },
 
   created () {
+    // Gerencia abre en el tablero, una sola vez por sesion: asi "Mi resumen" (este
+    // inicio) sigue alcanzable desde el menu sin rebotar al tablero.
+    const u = sesion.state.usuario
+    const esGerencia = !!(u && u.perfil && u.perfil.codigo === 'gerencia')
+
+    if (esGerencia && sesion.puede('tablero_n3')) {
+      let visto = false
+      try { visto = sessionStorage.getItem('gema_inicio_gerencia') === '1' } catch (e) { visto = true }
+
+      if (!visto) {
+        try { sessionStorage.setItem('gema_inicio_gerencia', '1') } catch (e) { /* sin sessionStorage: no se redirige */ }
+        this.$router.replace({ name: 'gema-tablero-gerencia' }).catch(() => {})
+        return
+      }
+    }
+
     this.cargar()
     // El proceso ya lo trae el layout; aqui solo se asegura de tenerlo.
     sesion.cargarFlujo()
@@ -245,17 +262,35 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.gema-dash {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+// Ritmo vertical unico: todo se separa con --gema-u3 (16px), dentro y entre bloques.
+.gema-root .gema-dash-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--gema-u3);
-  align-items: start;
 }
 
-.gema-dash-lado { display: flex; flex-direction: column; gap: var(--gema-u3); }
+.gema-dash {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--gema-u3);
+  align-items: start;
+  margin-bottom: var(--gema-u3);
 
-.gema-dash-nombre { margin-right: var(--gema-u2); }
-.gema-dash-pilar { font-weight: 500; }
+  // Sin KPIs la tarjeta principal sobra: actividades y pilares se reparten el ancho.
+  &.sin-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    .gema-dash-kpis { grid-column: 1 / -1; order: 3; }
+  }
+}
+
+.gema-dash-lado { display: flex; flex-direction: column; gap: var(--gema-u3); min-width: 0; }
+
+// La tarjeta tiene alto fijo (unos 5 KPIs): el resto se ve haciendo scroll, con el encabezado fijo.
+.gema-dash-kpis-scroll { max-height: 340px; overflow-y: auto; }
+
+.gema-dash-kpis .gema-empty { padding: var(--gema-u6) var(--gema-u3); }
+
+.gema-dash-nombre { display: block; margin: var(--gema-u) 0; line-height: 1.35; }
+.gema-dash-pilar { font-weight: 500; margin-bottom: var(--gema-u); }
 .gema-dash-target { font-size: var(--gema-fs-sm); }
 .gema-dash-empty-sm { padding: var(--gema-u4) var(--gema-u3); }
 
@@ -269,7 +304,7 @@ export default {
     display: flex;
     align-items: baseline;
     gap: var(--gema-u2);
-    padding: 6px var(--gema-u3);
+    padding: var(--gema-u2) var(--gema-u3);
     border-bottom: 1px solid var(--gema-border);
     font-size: var(--gema-fs);
 
@@ -326,6 +361,12 @@ export default {
 }
 
 @media (max-width: 1080px) {
-  .gema-dash { grid-template-columns: minmax(0, 1fr); }
+  .gema-dash,
+  .gema-dash.sin-kpis { grid-template-columns: minmax(0, 1fr); }
+  .gema-root .gema-dash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  .gema-root .gema-dash-tiles { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

@@ -11,7 +11,8 @@
       <button class="gema-btn is-sm" type="button" @click="actualizar">Actualizar</button>
     </div>
 
-    <div class="gema-tiles">
+    <!-- Sin tareas de produccion (ej. otras unidades) no se muestran ceros ni tablas vacias -->
+    <div v-if="!sinProduccion" class="gema-tiles">
       <div class="gema-tile">
         <div class="gema-tile-label">Tareas asignadas</div>
         <div class="gema-tile-value">{{ resumen.tareas || 0 }}</div>
@@ -30,7 +31,7 @@
       <div class="gema-tile" :class="{ 'is-alerta': resumen.cumplimiento_dtd !== null && resumen.cumplimiento_dtd < 100 }">
         <div class="gema-tile-label">Mi cumplimiento</div>
         <div class="gema-tile-value">
-          {{ resumen.cumplimiento_dtd === null ? '—' : resumen.cumplimiento_dtd + '%' }}
+          {{ resumen.cumplimiento_dtd === null || resumen.cumplimiento_dtd === undefined ? '—' : resumen.cumplimiento_dtd + '%' }}
         </div>
         <div class="gema-tile-note">
           {{ mensajeCumplimiento }}
@@ -38,14 +39,15 @@
       </div>
     </div>
 
-    <p class="gema-alert gema-av-ayuda">
-      Para registrar lo que produjo, use <strong>+ Registrar actividad</strong> en
-      <strong>Otras actividades</strong> y vinculela al libro/etapa — no hace falta
-      hacerlo dos veces.
+    <p v-if="!sinProduccion" class="gema-alert gema-av-ayuda">
+      Para registrar lo que produjo, vaya a <strong>Mis actividades</strong> (arriba), pulse <strong>Registrar actividad</strong>
+      y vincúlela al libro y etapa. No hace falta hacerlo dos veces.
     </p>
 
     <!-- Mi plan de hoy: el rango especifico de paginas de cada libro, no solo el acumulado -->
-    <div v-if="cargandoDiario" class="gema-card gema-empty">Calculando el dia...</div>
+    <div v-if="sinProduccion"></div>
+
+    <div v-else-if="cargandoDiario" class="gema-card gema-empty">Calculando el dia...</div>
 
     <template v-else>
       <section class="gema-card gema-mp-tabla">
@@ -155,49 +157,19 @@
       </template>
     </gema-tabla>
 
-    <!-- Mi historico dia a dia -->
-    <section class="gema-card gema-mp-tabla">
-      <div class="gema-card-head">
-        <span class="gema-h2">Mi historico</span>
-        <span class="gema-faint">Ultimos {{ historico.dias.length }} dias laborables (esquiva fines de semana y feriados)</span>
-      </div>
-      <div v-if="!historico.dias.length" class="gema-faint gema-mp-vacio">Sin datos todavia.</div>
-      <div v-else class="gema-table-scroll">
-        <table class="gema-table gema-mp-historico">
-          <thead>
-            <tr>
-              <th style="width: 80px">Ciclo</th>
-              <th v-for="d in historico.dias" :key="d.fecha" class="is-num" style="width: 96px">{{ fmt(d.fecha) }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-for="c in historico.ciclos">
-              <tr :key="c + '-plan'">
-                <td>{{ c }} <span class="gema-faint">plan</span></td>
-                <td v-for="d in historico.dias" :key="d.fecha + '-plan'" class="is-num gema-faint">{{ num(d.ciclos[c].plan) }}</td>
-              </tr>
-              <tr :key="c + '-real'">
-                <td>{{ c }} <span class="gema-faint">real</span></td>
-                <td
-                  v-for="d in historico.dias"
-                  :key="d.fecha + '-real'"
-                  class="is-num"
-                  :class="d.ciclos[c].plan > 0 && d.ciclos[c].real < d.ciclos[c].plan ? 'gema-sem-rojo' : 'gema-sem-verde'"
-                >
-                  <b>{{ num(d.ciclos[c].real) }}</b>
-                </td>
-              </tr>
-            </template>
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <!-- Mi registro dia a dia: mi hoja del Excel (RED n / DIS n) -->
+    <template v-if="!sinProduccion">
+      <span class="gema-eyebrow gema-av-grupo">Mi registro diario</span>
+      <gema-registro-diario propio />
+    </template>
   </div>
 </template>
 
 <script>
 import api from '@/services/gema/gemaApi'
 import GemaTabla from './componentes/GemaTabla.vue'
+import GemaRegistroDiario from './componentes/GemaRegistroDiario.vue'
+import { hoyISO } from '@/services/gema/fechas'
 
 /**
  * "Mi avance" (produccion) ya no tiene su propio boton de registrar: se
@@ -205,15 +177,15 @@ import GemaTabla from './componentes/GemaTabla.vue'
  * libro/etapa) — esa pantalla ya escribe al mismo avance de la tarea
  * (ver GemaActividadController::sincronizarAvancePlan), asi que tener dos
  * botones para lo mismo solo confundia. Este componente quedo puramente de
- * consulta: tiles, plan/real de hoy, la tabla de tareas y el historico.
+ * consulta: tiles, plan/real de hoy, la tabla de tareas y mi registro diario.
  */
 export default {
   name: 'GemaMiAvance',
 
-  components: { GemaTabla },
+  components: { GemaTabla, GemaRegistroDiario },
 
   data () {
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
 
     return {
       hoy,
@@ -224,7 +196,6 @@ export default {
       resumen: {},
       cargandoDiario: true,
       diario: { filas_plan: [], filas_real: [], resumen: {}, horas: { colaboradores: [], promedio: 0 } },
-      historico: { dias: [], ciclos: [] },
       columnas: [
         { clave: 'libro', titulo: 'Libro y unidad' },
         { clave: 'etapa', titulo: 'Etapa', ancho: '90px' },
@@ -239,6 +210,13 @@ export default {
   },
 
   computed: {
+    /** Ya cargo todo y no hay nada de produccion que mostrar. */
+    sinProduccion () {
+      return !this.cargando && !this.cargandoDiario &&
+        !this.tareas.length && !this.resumen.tareas &&
+        !this.diario.filas_plan.length && !this.diario.filas_real.length
+    },
+
     mensajeCumplimiento () {
       const c = this.resumen.cumplimiento_dtd
 
@@ -291,20 +269,16 @@ export default {
 
     /**
      * Mi "plan de hoy" (rango especifico de paginas por libro, no solo el
-     * acumulado) y mi historico dia a dia — la misma vista que usa el jefe en
+     * acumulado) — la misma vista que usa el jefe en
      * Seguimiento del equipo, pero forzada a mis propias tareas.
      */
     async cargarDiario () {
       this.cargandoDiario = true
 
       try {
-        const [diario, historico] = await Promise.all([
-          api.get('planes/mi-control-diario', { fecha: this.fecha }),
-          api.get('planes/mi-control-diario/historico', { fecha: this.fecha, dias: 15 })
-        ])
+        const diario = await api.get('planes/mi-control-diario', { fecha: this.fecha })
 
         this.diario = diario.data
-        this.historico = historico.data
       } catch (e) {
         // Informativo: si falla, la tabla de arriba sigue mostrando igual.
       } finally {
@@ -333,8 +307,7 @@ export default {
 
 .gema-mp-tabla { margin-bottom: var(--gema-u3); }
 .gema-mp-vacio { padding: var(--gema-u3); }
-.gema-mp-historico th:first-child { position: sticky; left: 0; z-index: 3; }
-.gema-mp-historico td:first-child { position: sticky; left: 0; background: var(--gema-surface-2); }
+.gema-av-grupo { display: block; margin: var(--gema-u4) 0 var(--gema-u2); }
 
 .gema-av-pct { font-size: var(--gema-fs-xs); min-width: 32px; text-align: right; }
 </style>

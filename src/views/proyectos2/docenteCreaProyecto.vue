@@ -1,412 +1,114 @@
 <template>
-<div class="vx-col md:w-full w-full mb-base">
-    <vx-card>
-        <div class="vx-col w-full mb-base">
-            <h4> {{titulo}} </h4>
-        </div>
-        <div class="vx-row">
-            <div class="vx-col w-full">
-                <vs-button @click="valor=0;" class="m-1" size="medium" color="primary" type="border">Datos</vs-button>
-                <vs-button @click="valor=1;" class="m-1" size="medium" color="primary" type="border">Introducción</vs-button>
-                <vs-button @click="valor=2;" class="m-1" size="medium" color="primary" type="border">Tareas</vs-button>
-                <vs-button @click="valor=3;" class="m-1" size="medium" color="primary" type="border">Proceso</vs-button>
-                <vs-button @click="valor=4;" class="m-1" size="medium" color="primary" type="border">Recursos</vs-button>
-                <vs-button @click="valor=5;" class="m-1" size="medium" color="primary" type="border">Evaluación</vs-button>
-                <vs-button @click="valor=6;" class="m-1" size="medium" color="primary" type="border">Conclusiones</vs-button>
-                <vs-button @click="valor=7;" class="m-1" size="medium" color="primary" type="border">Créditos</vs-button>
-            </div>
-        </div>
-        <div v-if="valor == 0" class="fade-in">
-            <div class="vx-row p-1">
-                <div class="vx-col w-full m-1">
-                    <b>Datos generales:</b> <br>
-                </div>
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full" align="left">
-                    <div style="font-size: 12px;">Asignatura: </div>
-                    <vs-input type="text" class="inputx w-full mb-6" v-model="tmp_asignaturaSelect.label" disabled="disabled" />
-                </div>
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full" align="left">
-                    <div style="font-size: 12px;">Nombre: </div>
-                    <vs-input type="text" class="inputx w-full mb-6" v-model="proyectos.nombre" maxlength="100" placeholder="Nombre del proyecto" />
-                </div>
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full" align="left">
-                    <div style="font-size: 12px;">Descripción: </div>
-                    <vs-textarea v-model="proyectos.descripcion" class="inputx w-full mb-6" />
-                </div>
-          
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-base" align="left">
-                    <div class="borde-unidad p-3">
-                       <div style="font-size: 12px;" class="mb-2">Archivo para el ESTUDIANTE: </div>
-                         <div v-if="proyectos.fileEstudiante.length > 0" class="m-1">
-                            <div v-if="proyectos.fileEstudiante.length > 0">
-                                <p><b>Archivo actual:</b></p>
-                                <p>
-                                    <label v-if="proyectos.fileEstudiante[0].archivo.length < long_name_file"> {{proyectos.fileEstudiante[0].archivo}} </label>
-                                    <label v-else>
-                                        <span v-if="proyectos.fileEstudiante[0].archivo.length > (long_name_file+4)">
-                                            {{proyectos.fileEstudiante[0].archivo.substr(0,long_name_file)}} .... {{proyectos.fileEstudiante[0].ext}}
-                                        </span>
-                                        <span v-else>
-                                            {{proyectos.fileEstudiante[0].archivo}}
-                                        </span>
-                                    </label>
-                                </p>
-                                <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileEstudiante[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileEstudiante[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
-                                        <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileEstudiante[0],2)"></vs-button>
-                                    </vx-tooltip>
-                                </p>
-                            </div>
-                        </div>
-                        <div v-if="proyectos.fileEstudiante == '' || proyectos.fileEstudiante == null">
-                            <input v-if="porcentaje == 0" type="file" id="file" ref="file" v-on:change="handleFileUpload()" />
-                            <div class="v-row text-left" v-if="porcentaje>0">
-                                <vs-progress style="height:25px" :percent="porcentaje" color="success"> {{porcentaje}}% </vs-progress>
-                            </div><br>
-                            <small class="text-danger" v-if="msj1 != '' "> {{msj1}} <br></small>
-                            <small class="text-danger" v-if="msj2 != '' "> {{msj2}} <br></small>
-                            <small>Tamaño máximo: {{limiteMegas}} mb.</small>
-                        </div>
-                    </div>
-                </div><br>
-                <div class="vx-col w-full mt-5" align="left">
-                    
-                    <small>Agregar este proyecto a otra de mis asignaturas </small>
-                    <v-select multiple :closeOnSelect="false" class="mb-4 w-full" v-model="asignaturaSelect" :options="asignaturas" label="label" :reduce="asignaturas => asignaturas" />
-                </div>
-                <div v-if="proyectos.asignaturas.length>0" class="vx-col w-full">
-                    <vs-divider>Este proyecto esta asignado a:</vs-divider>
-                    <div class="vx-col w-full" align="left" v-if="proyectos.asignaturas != undefined ">
-                        <vs-list>
-                            <vs-list-item class="ml-6" icon-pack="feather" icon="icon-check" v-for="(item,index) in proyectos.asignaturas" :key="index" :subtitle="item.nombreasignatura">
-                                <vx-tooltip style="display: inline-block;" text="Quitar proyecto de esta asignatura" position="top" color="danger">
-                                    <vs-button v-if="item.idasignatura != idasignatura" class="mr-6" size="small" color="danger" icon-pack="feather" icon="icon-trash" @click="quitarAignaturaAsignada(item)"></vs-button>
-                                </vx-tooltip>
-                            </vs-list-item>
-                        </vs-list>
-                    </div>
-                </div>
-            </div>
-        </div>
-         <div v-if="valor == 1" class="fade-in">
-            <div class="vx-col w-full m-1">
-                <b>Introducción:</b> <br>
-            </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-2" align="left">
-                    <div class="borde-unidad p-3">
-                        <div style="font-size: 12px;" class="mb-2">Archivo </div>
-                        <div v-if="proyectos.fileIntroduccion != '' && proyectos.fileIntroduccion !== null " class="m-1">
-                            <div v-if="proyectos.fileIntroduccion.length >0" class="m-1">
-                                <p><b>Archivo actual:</b></p>
-                                <p>
-                                    <label v-if="proyectos.fileIntroduccion[0].archivo.length < long_name_file"> {{proyectos.fileIntroduccion[0].archivo}} </label>
-                                    <label v-else>
-                                        <span v-if="proyectos.fileIntroduccion[0].archivo.length > (long_name_file+4)">
-                                            {{proyectos.fileIntroduccion[0].archivo.substr(0,long_name_file)}} .... {{proyectos.fileIntroduccion[0].ext}}
-                                        </span>
-                                        <span v-else>
-                                            {{proyectos.fileIntroduccion[0].archivo}}
-                                        </span>
-                                    </label>
-                                </p>
-                                <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileIntroduccion[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileIntroduccion[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
-                                        <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileIntroduccion[0],3)"></vs-button>
-                                    </vx-tooltip>
-                                </p>
-                            </div>
-                        </div>
-                        <div v-else>
-                            <input v-if="porcentajeI == 0" type="file" id="fileI" ref="fileI" v-on:change="introduccionUpload()" />
-                            <div class="v-row text-left" v-if="porcentajeI>0">
-                                <vs-progress style="height:25px" :percent="porcentajeI" color="success"> {{porcentajeI}}% </vs-progress>
-                            </div><br>
-                            <small class="text-danger" v-if="msj1I != '' "> {{msj1I}} <br></small>
-                            <small class="text-danger" v-if="msj2I != '' "> {{msj2I}} <br></small>
-                            <small>Tamaño máximo: {{limiteMegas}} mb.</small>
-                        </div>
-                    </div>
-                </div>
-                <quill-editor class="w-full h-25 alto" v-model="proyectos.introduccion"></quill-editor>
-            </div>
-        </div>
-        <div v-if="valor == 2" class="fade-in">
-            <div class="vx-col w-full m-1">
-                <b>Tareas:</b><br>
-            </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-2" align="left">
-                    <div class="borde-unidad p-3">
-                        <div style="font-size: 12px;" class="mb-2">Archivo </div>
-                        <div v-if="proyectos.fileTarea != '' && proyectos.fileTarea !== null " class="m-1">
-                            <div v-if="proyectos.fileTarea.length >0" class="m-1">
-                                <p><b>Archivo actual:</b></p>
-                                <p>
-                                    <label v-if="proyectos.fileTarea[0].archivo.length < long_name_file"> {{proyectos.fileTarea[0].archivo}} </label>
-                                    <label v-else>
-                                        <span v-if="proyectos.fileTarea[0].archivo.length > (long_name_file+4)">
-                                            {{proyectos.fileTarea[0].archivo.substr(0,long_name_file)}} .... {{proyectos.fileTarea[0].ext}}
-                                        </span>
-                                        <span v-else>
-                                            {{proyectos.fileTarea[0].archivo}}
-                                        </span>
-                                    </label>
-                                </p>
-                                <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileTarea[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileTarea[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
-                                        <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileTarea[0],4)"></vs-button>
-                                    </vx-tooltip>
-                                </p>
-                            </div>
-                        </div>
-                        <div v-else>
-                            <input v-if="porcentajeT == 0" type="file" id="fileT" ref="fileT" v-on:change="tareaUpload()" />
-                            <div class="v-row text-left" v-if="porcentajeT>0">
-                                <vs-progress style="height:25px" :percent="porcentajeT" color="success"> {{porcentajeT}}% </vs-progress>
-                            </div><br>
-                            <small class="text-danger" v-if="msj1T != '' "> {{msj1T}} <br></small>
-                            <small class="text-danger" v-if="msj2T != '' "> {{msj2T}} <br></small>
-                            <small>Tamaño máximo: {{limiteMegas}} mb.</small>
-                        </div>
-                    </div>
-                </div>
-                <quill-editor class="w-full h-25 alto" v-model="proyectos.tareas"></quill-editor>
+<div class="vx-col md:w-full w-full mb-base pc">
+    <encabezado-curso :titulo="titulo" subtitulo="Completa las secciones del proyecto y guarda los cambios" icono="LayersIcon" color="violeta" regresar-a="/docente/proyectos2" />
 
-            </div>
-        </div>
-        <div v-if="valor == 3" class="fade-in">
-            <div class="vx-col w-full m-1">
-                <b>Proceso:</b><br>
-            </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-2" align="left">
-                    <div class="borde-unidad p-3">
-                        <div style="font-size: 12px;" class="mb-2">Archivo </div>
-                        <div v-if="proyectos.fileProceso != '' && proyectos.fileProceso !== null " class="m-1">
-                            <div v-if="proyectos.fileProceso.length >0" class="m-1">
-                                <p><b>Archivo actual:</b></p>
-                                <p>
-                                    <label v-if="proyectos.fileProceso[0].archivo.length < long_name_file"> {{proyectos.fileProceso[0].archivo}} </label>
-                                    <label v-else>
-                                        <span v-if="proyectos.fileProceso[0].archivo.length > (long_name_file+4)">
-                                            {{proyectos.fileProceso[0].archivo.substr(0,long_name_file)}} .... {{proyectos.fileProceso[0].ext}}
-                                        </span>
-                                        <span v-else>
-                                            {{proyectos.fileProceso[0].archivo}}
-                                        </span>
-                                    </label>
-                                </p>
-                                <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileProceso[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileProceso[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
-                                        <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileProceso[0],5)"></vs-button>
-                                    </vx-tooltip>
-                                </p>
-                            </div>
-                        </div>
-                        <div v-else>
-                            <input v-if="porcentajeP == 0" type="file" id="fileP" ref="fileP" v-on:change="procesoUpload()" />
-                            <div class="v-row text-left" v-if="porcentajeP>0">
-                                <vs-progress style="height:25px" :percent="porcentajeP" color="success"> {{porcentajeP}}% </vs-progress>
-                            </div><br>
-                            <small class="text-danger" v-if="msj1P != '' "> {{msj1P}} <br></small>
-                            <small class="text-danger" v-if="msj2P != '' "> {{msj2P}} <br></small>
-                            <small>Tamaño máximo: {{limiteMegas}} mb.</small>
-                        </div>
-                    </div>
-                </div>
-                <quill-editor class="w-full h-25 alto" v-model="proyectos.proceso"></quill-editor>
+    <!-- Pestañas -->
+    <div class="pc-tabs" role="tablist">
+        <button v-for="t in pestanasEd" :key="t.valor" type="button" role="tab" class="pc-tab" :class="{ 'pc-tab-activa': valor === t.valor }" :aria-selected="String(valor === t.valor)" @click="valor = t.valor">
+            <feather-icon :icon="t.icono" svgClasses="w-4 h-4" /> {{ t.nombre }}
+        </button>
+    </div>
 
-            </div>
-        </div>
-        <div v-if="valor == 4" class="fade-in">
-            <div class="vx-col w-full m-1">
-                <b>Recursos:</b><br>
-            </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-2" align="left">
-                    <div class="borde-unidad p-3">
-                        <div style="font-size: 12px;" class="mb-2">Archivo </div>
-                        <div v-if="proyectos.fileRecurso != '' && proyectos.fileRecurso !== null " class="m-1">
-                            <div v-if="proyectos.fileRecurso.length >0" class="m-1">
-                                <p><b>Archivo actual:</b></p>
-                                <p>
-                                    <label v-if="proyectos.fileRecurso[0].archivo.length < long_name_file"> {{proyectos.fileRecurso[0].archivo}} </label>
-                                    <label v-else>
-                                        <span v-if="proyectos.fileRecurso[0].archivo.length > (long_name_file+4)">
-                                            {{proyectos.fileRecurso[0].archivo.substr(0,long_name_file)}} .... {{proyectos.fileRecurso[0].ext}}
-                                        </span>
-                                        <span v-else>
-                                            {{proyectos.fileRecurso[0].archivo}}
-                                        </span>
-                                    </label>
-                                </p>
-                                <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileRecurso[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileRecurso[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
-                                        <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileRecurso[0],6)"></vs-button>
-                                    </vx-tooltip>
-                                </p>
-                            </div>
-                        </div>
-                        <div v-else>
-                            <input v-if="porcentajeR == 0" type="file" id="fileR" ref="fileR" v-on:change="recursoUpload()" />
-                            <div class="v-row text-left" v-if="porcentajeR>0">
-                                <vs-progress style="height:25px" :percent="porcentajeR" color="success"> {{porcentajeR}}% </vs-progress>
-                            </div><br>
-                            <small class="text-danger" v-if="msj1R != '' "> {{msj1R}} <br></small>
-                            <small class="text-danger" v-if="msj2R != '' "> {{msj2R}} <br></small>
-                            <small>Tamaño máximo: {{limiteMegas}} mb.</small>
-                        </div>
-                    </div>
+    <!-- DATOS -->
+    <div v-if="valor == 0" class="pc-panel fade-in">
+        <div class="pc-tarjeta">
+            <h2 class="pc-titulo">Datos generales</h2>
+            <div class="pc-grid">
+                <div class="pc-campo">
+                    <label class="pc-label" for="pc-asignatura">Asignatura</label>
+                    <input id="pc-asignatura" type="text" class="pc-input pc-input-bloqueado" :value="tmp_asignaturaSelect.label" disabled="disabled">
                 </div>
-                <quill-editor class="w-full h-25 alto" v-model="proyectos.recursos"></quill-editor>
-            </div>
-        </div>
-        <div v-if="valor == 5" class="fade-in">
-            <div class="vx-col w-full m-1">
-                <b>Evaluación:</b><br>
-            </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-2" align="left">
-                    <div class="borde-unidad p-3">
-                        <div style="font-size: 12px;" class="mb-2">Archivo </div>
-                        <div v-if="proyectos.fileEvaluacion != '' && proyectos.fileEvaluacion !== null " class="m-1">
-                            <div v-if="proyectos.fileEvaluacion.length >0" class="m-1">
-                                <p><b>Archivo actual:</b></p>
-                                <p>
-                                    <label v-if="proyectos.fileEvaluacion[0].archivo.length < long_name_file"> {{proyectos.fileEvaluacion[0].archivo}} </label>
-                                    <label v-else>
-                                        <span v-if="proyectos.fileEvaluacion[0].archivo.length > (long_name_file+4)">
-                                            {{proyectos.fileEvaluacion[0].archivo.substr(0,long_name_file)}} .... {{proyectos.fileEvaluacion[0].ext}}
-                                        </span>
-                                        <span v-else>
-                                            {{proyectos.fileEvaluacion[0].archivo}}
-                                        </span>
-                                    </label>
-                                </p>
-                                <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileEvaluacion[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileEvaluacion[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
-                                        <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileEvaluacion[0],7)"></vs-button>
-                                    </vx-tooltip>
-                                </p>
-                            </div>
-                        </div>
-                        <div v-else>
-                            <input v-if="porcentajeE == 0" type="file" id="fileE" ref="fileE" v-on:change="evaluacionUpload()" />
-                            <div class="v-row text-left" v-if="porcentajeE>0">
-                                <vs-progress style="height:25px" :percent="porcentajeE" color="success"> {{porcentajeE}}% </vs-progress>
-                            </div><br>
-                            <small class="text-danger" v-if="msj1E != '' "> {{msj1E}} <br></small>
-                            <small class="text-danger" v-if="msj2E != '' "> {{msj2E}} <br></small>
-                            <small>Tamaño máximo: {{limiteMegas}} mb.</small>
-                        </div>
-                    </div>
+                <div class="pc-campo">
+                    <label class="pc-label" for="pc-nombre">Nombre *</label>
+                    <input id="pc-nombre" type="text" class="pc-input" :class="{ 'pc-input-error': intento && proyectos.nombre == '' }" v-model="proyectos.nombre" maxlength="100" placeholder="Nombre del proyecto" autocomplete="off">
+                    <span v-if="intento && proyectos.nombre == ''" class="pc-error">Ingrese el nombre del proyecto</span>
                 </div>
-                <quill-editor class="w-full h-25 alto" v-model="proyectos.evaluacion"></quill-editor>
-
-            </div>
-        </div>
-        <div v-if="valor == 6" class="fade-in">
-            <div class="vx-col w-full m-1">
-                <b>Conclusiones:</b><br>
-            </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-2" align="left">
-                    <div class="borde-unidad p-3">
-                        <div style="font-size: 12px;" class="mb-2">Archivo </div>
-                        <div v-if="proyectos.fileConclusion != '' && proyectos.fileConclusion !== null " class="m-1">
-                            <div v-if="proyectos.fileConclusion.length >0" class="m-1">
-                                <p><b>Archivo actual:</b></p>
-                                <p>
-                                    <label v-if="proyectos.fileConclusion[0].archivo.length < long_name_file"> {{proyectos.fileConclusion[0].archivo}} </label>
-                                    <label v-else>
-                                        <span v-if="proyectos.fileConclusion[0].archivo.length > (long_name_file+4)">
-                                            {{proyectos.fileConclusion[0].archivo.substr(0,long_name_file)}} .... {{proyectos.fileConclusion[0].ext}}
-                                        </span>
-                                        <span v-else>
-                                            {{proyectos.fileConclusion[0].archivo}}
-                                        </span>
-                                    </label>
-                                </p>
-                                <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileConclusion[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileConclusion[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
-                                        <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileConclusion[0],8)"></vs-button>
-                                    </vx-tooltip>
-                                </p>
-                            </div>
-                        </div>
-                        <div v-else>
-                            <input v-if="porcentajeC == 0" type="file" id="fileC" ref="fileC" v-on:change="conclusionUpload()" />
-                            <div class="v-row text-left" v-if="porcentajeC>0">
-                                <vs-progress style="height:25px" :percent="porcentajeC" color="success"> {{porcentajeC}}% </vs-progress>
-                            </div><br>
-                            <small class="text-danger" v-if="msj1C != '' "> {{msj1C}} <br></small>
-                            <small class="text-danger" v-if="msj2C != '' "> {{msj2C}} <br></small>
-                            <small>Tamaño máximo: {{limiteMegas}} mb.</small>
-                        </div>
-                    </div>
+                <div class="pc-campo pc-campo-ancho">
+                    <label class="pc-label" for="pc-descripcion">Descripción *</label>
+                    <textarea id="pc-descripcion" class="pc-input pc-textarea" :class="{ 'pc-input-error': intento && proyectos.descripcion == '' }" v-model="proyectos.descripcion" rows="3" placeholder="¿De qué trata el proyecto?"></textarea>
+                    <span v-if="intento && proyectos.descripcion == ''" class="pc-error">Ingrese la descripción del proyecto</span>
                 </div>
-                <quill-editor class="w-full h-25 alto" v-model="proyectos.conclusiones"></quill-editor>
             </div>
-        </div>
-        <div v-if="valor == 7" class="fade-in">
-            <div class="vx-col w-full m-1">
-                <b>Créditos:</b><br>
-            </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <quill-editor class="w-full h-25 alto" v-model="proyectos.creditos"></quill-editor>
-            </div>
-        </div>
-        <div class="vx-col w-full m-1">
-            <vs-button v-if="!edita" style="display: inline" class="m-1" @click="verificarCampos()" size="medium" icon-pack="feather" icon="icon-save" color="success" type="gradient">Guardar</vs-button>
-            <vs-button v-else style="display: inline" class="m-1" @click="verificarCampos()" size="medium" icon-pack="feather" icon="icon-save" color="success" type="gradient">Editar</vs-button>
-            <vs-button style="display: inline" color="danger" type="border" icon-pack="feather" @click="volver()" icon="icon-arrow-left">Volver</vs-button>
-
         </div>
 
-    </vx-card>
+        <div class="pc-tarjeta">
+            <h2 class="pc-titulo">Archivo para el ESTUDIANTE</h2>
+            <div v-if="proyectos.fileEstudiante.length > 0" class="pc-archivo">
+                <span class="pc-archivo-ico"><feather-icon icon="PaperclipIcon" svgClasses="w-4 h-4" /></span>
+                <span class="pc-archivo-nom">{{ nombreCorto(proyectos.fileEstudiante[0]) }}</span>
+                <button type="button" class="pc-icono-btn" title="Visualizar" aria-label="Visualizar" @click="visualizar(proyectos.fileEstudiante[0])"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /></button>
+                <button type="button" class="pc-icono-btn" title="Descargar" aria-label="Descargar" @click="descargaArchivo(proyectos.fileEstudiante[0])"><feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /></button>
+                <button type="button" class="pc-btn pc-btn-peligro" title="Reemplazar archivo" @click="openConfirmEliminar(proyectos.fileEstudiante[0],2)"><feather-icon icon="RepeatIcon" svgClasses="w-4 h-4" /> Reemplazar</button>
+            </div>
+            <div v-if="proyectos.fileEstudiante == '' || proyectos.fileEstudiante == null" class="pc-subida">
+                <input v-if="porcentaje == 0" type="file" id="file" ref="file" class="pc-file" v-on:change="handleFileUpload()" />
+                <div v-if="porcentaje > 0" class="pc-progreso"><span class="pc-progreso-barra" :style="{ width: porcentaje + '%' }"></span><span class="pc-progreso-txt">{{ porcentaje }}%</span></div>
+                <span v-if="msj1 != ''" class="pc-error">{{ msj1 }}</span>
+                <span v-if="msj2 != ''" class="pc-error">{{ msj2 }}</span>
+                <span class="pc-ayuda">Tamaño máximo: {{ limiteMegas }} mb.</span>
+            </div>
+        </div>
+
+        <div class="pc-tarjeta">
+            <h2 class="pc-titulo">Asignaturas</h2>
+            <div class="pc-campo">
+                <label class="pc-label">Agregar este proyecto a otra de mis asignaturas</label>
+                <v-select class="pc-select" multiple :closeOnSelect="false" v-model="asignaturaSelect" :options="asignaturas" label="label" :reduce="asignaturas => asignaturas" placeholder="Selecciona una o varias asignaturas" />
+            </div>
+            <div v-if="proyectos.asignaturas.length > 0" class="pc-campo">
+                <span class="pc-label">Este proyecto está asignado a</span>
+                <ul v-if="proyectos.asignaturas != undefined" class="pc-asignadas">
+                    <li v-for="(item, index) in proyectos.asignaturas" :key="index" class="pc-asignada">
+                        <span class="pc-asignada-ico"><feather-icon icon="CheckIcon" svgClasses="w-4 h-4" /></span>
+                        <span class="pc-asignada-nom">{{ item.nombreasignatura }}</span>
+                        <button v-if="item.idasignatura != idasignatura" type="button" class="pc-icono-btn pc-icono-btn-peligro" title="Quitar proyecto de esta asignatura" aria-label="Quitar proyecto de esta asignatura" @click="quitarAignaturaAsignada(item)"><feather-icon icon="Trash2Icon" svgClasses="w-4 h-4" /></button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- INTRODUCCIÓN … CONCLUSIONES -->
+    <div v-if="seccionEd" :key="'s' + valor" class="pc-panel fade-in">
+        <div class="pc-tarjeta">
+            <h2 class="pc-titulo">{{ seccionEd.nombre }}</h2>
+            <div class="pc-campo">
+                <span class="pc-label">Archivo</span>
+                <div v-if="proyectos[seccionEd.archivo] != '' && proyectos[seccionEd.archivo] !== null && proyectos[seccionEd.archivo].length > 0" class="pc-archivo">
+                    <span class="pc-archivo-ico"><feather-icon icon="PaperclipIcon" svgClasses="w-4 h-4" /></span>
+                    <span class="pc-archivo-nom">{{ nombreCorto(proyectos[seccionEd.archivo][0]) }}</span>
+                    <button type="button" class="pc-icono-btn" title="Visualizar" aria-label="Visualizar" @click="visualizar(proyectos[seccionEd.archivo][0])"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /></button>
+                    <button type="button" class="pc-icono-btn" title="Descargar" aria-label="Descargar" @click="descargaArchivo(proyectos[seccionEd.archivo][0])"><feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /></button>
+                    <button type="button" class="pc-btn pc-btn-peligro" title="Reemplazar archivo" @click="openConfirmEliminar(proyectos[seccionEd.archivo][0], seccionEd.tipo)"><feather-icon icon="RepeatIcon" svgClasses="w-4 h-4" /> Reemplazar</button>
+                </div>
+                <div v-else class="pc-subida">
+                    <input v-if="seccionEd.porcentaje == 0" type="file" :id="'file' + seccionEd.suf" :ref="'file' + seccionEd.suf" class="pc-file" v-on:change="subirSeccion(seccionEd)" />
+                    <div v-if="seccionEd.porcentaje > 0" class="pc-progreso"><span class="pc-progreso-barra" :style="{ width: seccionEd.porcentaje + '%' }"></span><span class="pc-progreso-txt">{{ seccionEd.porcentaje }}%</span></div>
+                    <span v-if="seccionEd.msj1 != ''" class="pc-error">{{ seccionEd.msj1 }}</span>
+                    <span v-if="seccionEd.msj2 != ''" class="pc-error">{{ seccionEd.msj2 }}</span>
+                    <span class="pc-ayuda">Tamaño máximo: {{ limiteMegas }} mb.</span>
+                </div>
+            </div>
+            <div class="pc-campo">
+                <span class="pc-label">Contenido</span>
+                <quill-editor class="pc-editor" v-model="proyectos[seccionEd.texto]"></quill-editor>
+            </div>
+        </div>
+    </div>
+
+    <!-- CRÉDITOS -->
+    <div v-if="valor == 7" class="pc-panel fade-in">
+        <div class="pc-tarjeta">
+            <h2 class="pc-titulo">Créditos</h2>
+            <quill-editor class="pc-editor" v-model="proyectos.creditos"></quill-editor>
+        </div>
+    </div>
+
+    <!-- Acciones -->
+    <div class="pc-acciones">
+        <button type="button" class="pc-btn pc-btn-sec" @click="volver()">Cancelar</button>
+        <button type="button" class="pc-btn pc-btn-pri" @click="verificarCampos()"><feather-icon icon="SaveIcon" svgClasses="w-4 h-4" /> {{ !edita ? 'Guardar proyecto' : 'Guardar cambios' }}</button>
+    </div>
 </div>
 </template>
 
@@ -426,6 +128,7 @@ import Datepicker from "vuejs-datepicker";
 import flatPickr from "vue-flatpickr-component";
 import "flatpickr/dist/flatpickr.css";
 import StarRating from "vue-star-rating";
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
 import {
     getIdFromUrl
 } from "vue-youtube";
@@ -434,6 +137,7 @@ Vue.use(VueYoutube);
 Vue.use(axios);
 export default {
     components: {
+        EncabezadoCurso,
         StarRating,
         quillEditor,
         flatPickr,
@@ -442,6 +146,7 @@ export default {
     mixins: [historicoMixin],
     data() {
         return {
+            intento: false, // para marcar los campos obligatorios vacíos
             archivo: '',
             archivodocente: '',
             idusuario: '',
@@ -581,6 +286,33 @@ export default {
             mensajeArchivo: 'El tipo de archivo que intenta enviar, no esta permitido, favor verifique',
         }
     },
+    computed: {
+        pestanasEd() {
+            return [
+                { valor: 0, nombre: 'Datos', icono: 'InfoIcon' },
+                { valor: 1, nombre: 'Introducción', icono: 'BookOpenIcon' },
+                { valor: 2, nombre: 'Tareas', icono: 'CheckSquareIcon' },
+                { valor: 3, nombre: 'Proceso', icono: 'GitBranchIcon' },
+                { valor: 4, nombre: 'Recursos', icono: 'FolderIcon' },
+                { valor: 5, nombre: 'Evaluación', icono: 'AwardIcon' },
+                { valor: 6, nombre: 'Conclusiones', icono: 'FlagIcon' },
+                { valor: 7, nombre: 'Créditos', icono: 'UsersIcon' },
+            ]
+        },
+        // Sección (1 a 6) que se está editando, con el estado de su archivo
+        seccionEd() {
+            const s = {
+                1: { nombre: 'Introducción', texto: 'introduccion', archivo: 'fileIntroduccion', suf: 'I', tipo: 3, subir: 'introduccionUpload' },
+                2: { nombre: 'Tareas', texto: 'tareas', archivo: 'fileTarea', suf: 'T', tipo: 4, subir: 'tareaUpload' },
+                3: { nombre: 'Proceso', texto: 'proceso', archivo: 'fileProceso', suf: 'P', tipo: 5, subir: 'procesoUpload' },
+                4: { nombre: 'Recursos', texto: 'recursos', archivo: 'fileRecurso', suf: 'R', tipo: 6, subir: 'recursoUpload' },
+                5: { nombre: 'Evaluación', texto: 'evaluacion', archivo: 'fileEvaluacion', suf: 'E', tipo: 7, subir: 'evaluacionUpload' },
+                6: { nombre: 'Conclusiones', texto: 'conclusiones', archivo: 'fileConclusion', suf: 'C', tipo: 8, subir: 'conclusionUpload' },
+            }[this.valor]
+            if (!s) return null
+            return Object.assign({}, s, { porcentaje: this['porcentaje' + s.suf], msj1: this['msj1' + s.suf], msj2: this['msj2' + s.suf] })
+        },
+    },
     mounted() {
         this.usuario = JSON.parse(localStorage.getItem('usuario'))
         this.miusuario = this.usuario
@@ -602,6 +334,15 @@ export default {
         }
     },
     methods: {
+        subirSeccion(sec) {
+            this[sec.subir]()
+        },
+        // Nombre del archivo recortado si es muy largo
+        nombreCorto(f) {
+            if (f.archivo.length < this.long_name_file) return f.archivo
+            if (f.archivo.length > (this.long_name_file + 4)) return f.archivo.substr(0, this.long_name_file) + ' .... ' + f.ext
+            return f.archivo
+        },
         getAsignaturas() {
             let me = this;
             this.$http.get(this.$server_url+'asignaturasDoc/' + me.idusuario)
@@ -827,6 +568,7 @@ export default {
             let me = this;
             let repetida = false;
             let repe_asign = '';
+            me.intento = true;
 
             if (me.muyPesado || me.muyPesado1 || me.muyPesadoI || me.muyPesadoT || me.muyPesadoP || me.muyPesadoR || me.muyPesadoE || me.muyPesadoC) {
                 me.$vs.notify({
@@ -1792,4 +1534,63 @@ export default {
     padding: 6px;
     cursor: pointer;
 }
+</style>
+
+<style scoped>
+.pc { color: #0f172a; }
+.pc-tabs { display: flex; gap: 4px; margin-bottom: 18px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; }
+/* sin barra de desplazamiento visible (se sigue pudiendo deslizar) */
+.pc-tabs { scrollbar-width: none; -ms-overflow-style: none; }
+.pc-tabs::-webkit-scrollbar { display: none; }
+.pc-tab { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 16px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
+.pc-tab:hover { color: #0f172a; }
+.pc-tab-activa { color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
+.pc-panel { display: flex; flex-direction: column; gap: 14px; }
+.pc-tarjeta { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.pc-titulo { margin: 0; font-size: 1.05rem; font-weight: 600; color: #0f172a; }
+.pc-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.pc-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pc-label { font-size: 0.8rem; font-weight: 600; color: #475569; }
+.pc-input { width: 100%; height: 40px; padding: 9px 12px; font-family: inherit; font-size: 0.9rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.pc-input::placeholder { color: #94a3b8; }
+.pc-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.pc-input-bloqueado { color: #64748b; background: #f1f5f9; cursor: not-allowed; }
+.pc-input-error { border-color: #ef4444; }
+.pc-textarea { height: auto; min-height: 84px; resize: vertical; line-height: 1.45; }
+.pc-error { font-size: 0.78rem; color: #dc2626; }
+.pc-ayuda { font-size: 0.75rem; color: #94a3b8; }
+.pc-archivo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+.pc-archivo-ico { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; color: #0369a1; background: #f0f9ff; border-radius: 8px; }
+.pc-archivo-nom { flex: 1; min-width: 120px; font-size: 0.85rem; font-weight: 500; color: #334155; word-break: break-all; }
+.pc-subida { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; }
+.pc-file { max-width: 100%; font-family: inherit; font-size: 0.85rem; color: #475569; }
+.pc-progreso { position: relative; width: 100%; height: 22px; overflow: hidden; background: #e2e8f0; border-radius: 999px; }
+.pc-progreso-barra { position: absolute; inset: 0 auto 0 0; background: #10b981; transition: width 0.2s ease; }
+.pc-progreso-txt { position: relative; display: block; text-align: center; font-size: 0.75rem; font-weight: 600; line-height: 22px; color: #fff; }
+.pc-asignadas { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pc-asignada { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+.pc-asignada-ico { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; color: #047857; background: #ecfdf5; border-radius: 999px; }
+.pc-asignada-nom { flex: 1; min-width: 0; font-size: 0.875rem; color: #1e293b; }
+.pc-icono-btn { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; }
+.pc-icono-btn:hover { color: #0369a1; border-color: #7dd3fc; background: #f0f9ff; }
+.pc-icono-btn-peligro:hover { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+.pc-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; font-family: inherit; font-size: 0.875rem; font-weight: 500; border: 1px solid transparent; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.pc-btn-pri { color: #fff; background: #0284c7; }
+.pc-btn-pri:hover { background: #0369a1; }
+.pc-btn-sec { color: #475569; background: #fff; border-color: #cbd5e1; }
+.pc-btn-sec:hover { background: #f8fafc; }
+.pc-btn-peligro { padding: 6px 12px; font-size: 0.8rem; color: #dc2626; background: #fff; border-color: #fecaca; }
+.pc-btn-peligro:hover { background: #fef2f2; }
+.pc-acciones { display: flex; justify-content: flex-end; gap: 8px; margin: 18px 0 72px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+@media (min-width: 768px) { .pc-grid { grid-template-columns: repeat(2, 1fr); } .pc-campo-ancho { grid-column: 1 / -1; } }
+</style>
+
+<style>
+/* Editor de texto y selector de asignaturas (internos de librerías) */
+.pc .pc-editor { display: block; width: 100%; }
+.pc .pc-editor .ql-toolbar.ql-snow { border-color: #cbd5e1; border-radius: 10px 10px 0 0; background: #f8fafc; }
+.pc .pc-editor .ql-container.ql-snow { height: 320px; border-color: #cbd5e1; border-radius: 0 0 10px 10px; font-family: inherit; font-size: 0.95rem; }
+.pc .pc-select .vs__dropdown-toggle { min-height: 40px; border: 1px solid #cbd5e1; border-radius: 10px; }
+.pc .pc-select .vs__selected { margin: 3px 4px; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 999px; }
+.pc .pc-select .vs--open .vs__dropdown-toggle { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
 </style>

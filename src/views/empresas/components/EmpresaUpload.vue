@@ -1,42 +1,37 @@
 <template>
-  <div>
-    <div class="vx-row">
-        <!--FIN TIPOS PAGOS FACTURACION-->
-        <!--FILE-->
-        <div class="vx-col w-full mb-6">
-            <p class="ml-2">Logo:</p>
-            <p class="mt-1"></p>
-            <div class="box-input" v-if="attachmentArray.length == 0 && ifSaveImagen == false">
-                <div class=" box upload-container">
-                    <input type="file" name="fileEmpresa" id="fileEmpresa" v-on:change="uploadFiles()" />
-                </div>
-                <br>
+  <div class="eu">
+    <div class="eu-logo">
+        <!--FILE: sin imagen todavia-->
+        <div v-if="attachmentArray.length == 0 && ifSaveImagen == false" class="eu-drop upload-container">
+            <input type="file" name="fileEmpresa" id="fileEmpresa" v-on:change="uploadFiles()" />
+            <div class="eu-drop-texto">
+                <i class="feather icon-upload-cloud"></i>
+                <b>Seleccione un archivo o arrastre aquí</b>
+                <small>PNG, JPG o GIF</small>
             </div>
-            <!--BASE-->
-            <div class="box-input" v-if="attachmentArray.length == 0 && ifSaveImagen == true">
-                <div class="flex" style="justify-content: center;">
-                    <div class="flex" style="flex-direction: column; width: 100%;">
-                        <img id="img1" class="img-responsive mb-2 ml-1" :src="$data_url+'archivos/facturacion/empresa/'+imgOld" style="border-radius: 5px; width: 100%; max-width: 100%;">
-                        <small class="mt-1 ml-2">{{ imgOld }}</small>
-                    </div>
-                    <vs-button radius type="line" @click="ifSaveImagen = false;"  class="ml-2 mt-4" color="danger" icon="delete"></vs-button>
-                </div>
+        </div>
+        <!--BASE: imagen ya guardada-->
+        <div v-if="attachmentArray.length == 0 && ifSaveImagen == true" class="eu-vista">
+            <img id="img1" class="eu-img" :src="$data_url+'archivos/facturacion/empresa/'+imgOld">
+            <div class="eu-vista-pie">
+                <small>{{ imgOld }}</small>
+                <button type="button" class="eu-quitar" title="Quitar logo" @click="ifSaveImagen = false;"><i class="fas fa-trash-alt"></i> Quitar</button>
             </div>
-            <!--LOCAL-->
-            <div class="flex" style="margin-top: -10px;" v-if="attachmentArray.length > 0">
-                <div class="flex" v-for="(tr,key) in attachmentArray" :key="key" style="margin: 0 auto; width: 100%;">
-                    <div class="flex" style="flex-direction: column; width: 100%;">
-                        <img id="img1" v-if="tr.tipo == 'img'" class="img-responsive mb-2 ml-1" v-bind:src="tr.img" style="border-radius: 5px; width: 100%; max-width: 100%;">
-                        <img v-else style="width: 100%; max-width: 100%;"  src="@/assets/images/file-icons/doc.png"/>
-                        <small class="mt-1 ml-2">{{ tr.name }}</small>
-                    </div>
-                    <vs-button radius type="line"  @click="removeItemFromArr(attachmentArray,tr)" class="ml-2 mt-4" color="danger" icon="delete"></vs-button>
+        </div>
+        <!--LOCAL: imagen recien elegida-->
+        <div v-if="attachmentArray.length > 0">
+            <div class="eu-vista" v-for="(tr,key) in attachmentArray" :key="key">
+                <img id="img1" v-if="tr.tipo == 'img'" class="eu-img" v-bind:src="tr.img">
+                <img v-else class="eu-img" src="@/assets/images/file-icons/doc.png"/>
+                <div class="eu-vista-pie">
+                    <small>{{ tr.name }}</small>
+                    <button type="button" class="eu-quitar" title="Quitar logo" @click="removeItemFromArr(attachmentArray,tr)"><i class="fas fa-trash-alt"></i> Quitar</button>
                 </div>
             </div>
         </div>
     </div>
-    <div class="flex" style="justify-content: center;">
-      <vs-button class="mr-3 mb-2" style="color:white!important;" color="success" icon-pack="feather" icon="icon-save" @click="subirDocumento()">Guardar</vs-button>
+    <div class="eu-pie">
+      <button type="button" class="eu-guardar" @click="subirDocumento()"><i class="feather icon-save"></i> Guardar</button>
     </div>
   </div>
 </template>
@@ -337,30 +332,71 @@ export default{
 
 </script>
 <style scoped>
- .box-input{
- }
-  .upload-container{
-    position:relative}
-    .upload-container input{
-      border:1px solid #92b0b3;
-      background:#217bc5;
-      outline:2px dashed #92b0b3;
-      outline-offset:-10px;
-      padding:100px 0px 100px 130px;
-      width:100%;
-      color:white;
-  }
-    .upload-container input:hover{
-      background:#2c78cf}
-    .upload-container:before{
-      position:absolute;
-      bottom:50px;
-      left:23%;
-      content:" Seleccione un archivo o arrastre aqui ";
-      color:#f1f9fa;
-      font-weight:900
-  }
-    .upload-btn{
-      margin-left:300px;
-      padding:7px 20px}
+.eu-drop {
+    position: relative;
+    min-height: 150px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed #b3d1f9;
+    border-radius: 14px;
+    background: #f3f8fe;
+    transition: border-color .15s, background .15s;
+}
+.eu-drop:hover { border-color: #046AE7; background: #e6f0fd; }
+.eu-drop input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+.eu-drop-texto { display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; color: #046AE7; }
+.eu-drop-texto i { font-size: 30px; }
+.eu-drop-texto b { font-size: 13px; }
+.eu-drop-texto small { font-size: 11px; color: #8a91a5; }
+.eu-vista { padding: 12px; border: 1px solid #e8eaf1; border-radius: 14px; background: #fbfbfe; }
+.eu-img {
+    display: block;
+    max-width: 100%;
+    max-height: 220px;
+    margin: 0 auto;
+    object-fit: contain;
+    border-radius: 8px;
+}
+.eu-vista-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.eu-vista-pie small { color: #8a91a5; word-break: break-all; }
+.eu-quitar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid #f3c0c0;
+    border-radius: 9px;
+    background: #fff;
+    color: #d12e2e;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s;
+}
+.eu-quitar:hover { background: #fde8e8; }
+.eu-pie { display: flex; justify-content: center; margin-top: 16px; }
+.eu-guardar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 28px;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    background: #28c76f;
+    box-shadow: 0 6px 16px rgba(40, 199, 111, .3);
+    transition: transform .1s, box-shadow .15s;
+}
+.eu-guardar:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(40, 199, 111, .38); }
 </style>

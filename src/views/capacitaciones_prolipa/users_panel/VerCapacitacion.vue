@@ -2,19 +2,19 @@
   <div class="ver-capacitacion">
     <div class="capacitacion-header">
       <button @click="$emit('volver')" class="btn-volver">
-        ← Volver a Mis Capacitaciones
+        <Icon name="arrow-left" /> Volver a Mis Capacitaciones
       </button>
     </div>
 
     <div v-if="cargando" class="loading-container">
-      <p>⏳ Cargando capacitación...</p>
+      <p><Icon name="hourglass" /> Cargando capacitación...</p>
     </div>
 
     <div v-else-if="capacitacion" class="capacitacion-content">
       <!-- CABECERA -->
       <div class="info-header">
         <h1>{{ capacitacion.tema }}</h1>
-        <span class="badge-disponible">✅ Disponible</span>
+        <span class="badge-disponible"><Icon name="check-circle" /> Disponible</span>
       </div>
 
       <p class="descripcion">{{ capacitacion.descripcion }}</p>
@@ -22,22 +22,22 @@
       <!-- PROGRESS BAR SI YA TIENE INTENTOS -->
       <div v-if="intentoActual" class="intento-actual-card">
         <div class="intento-header">
-          <h3>📊 Tu Progreso</h3>
+          <h3><Icon name="chart" /> Tu Progreso</h3>
           <span class="intento-numero">Intento {{ intentoActual.numero_intento }} de {{ capacitacion.intentos_permitidos || '∞' }}</span>
         </div>
 
         <div v-if="intentoActual.estado === 'completado'" class="resultado-box" :class="intentoActual.aprobado ? 'aprobado' : 'reprobado'">
-          <div class="resultado-icon">{{ intentoActual.aprobado ? '✅' : '❌' }}</div>
+          <div class="resultado-icon"><Icon :name="intentoActual.aprobado ? 'check-circle' : 'close'" /></div>
           <div class="resultado-info">
-            <h4>{{ intentoActual.aprobado ? '¡Aprobado!' : 'No Aprobado' }}</h4>
-            <p>Puntaje: {{ intentoActual.puntaje_obtenido }}% (Mínimo: {{ capacitacion.puntaje_minimo_aprobacion }}%)</p>
+            <h4>{{ capacitacion.sin_calificacion ? '¡Completada!' : (intentoActual.aprobado ? '¡Aprobado!' : 'No Aprobado') }}</h4>
+            <p v-if="!capacitacion.sin_calificacion">Puntaje: {{ intentoActual.puntaje_obtenido }}% (Mínimo: {{ capacitacion.puntaje_minimo_aprobacion }}%)</p>
           </div>
         </div>
 
         <div v-else-if="intentoActual.estado === 'en_progreso'" class="progress-box">
-          <p>⏱️ Tienes una evaluación en progreso. Puedes continuar donde lo dejaste.</p>
+          <p><Icon name="clock" /> Tienes una evaluación en progreso. Puedes continuar donde lo dejaste.</p>
           <button @click="continuarEvaluacion" class="btn-continuar">
-            ▶️ Continuar Evaluación
+            <Icon name="play" /> Continuar Evaluación
           </button>
         </div>
       </div>
@@ -49,14 +49,14 @@
           :class="{ active: tabActual === 'material' }"
           @click="cambiarTab('material')"
         >
-          📚 Material de Estudio
+          <Icon name="book" /> Material de Estudio
         </button>
         <button 
           class="tab-btn" 
           :class="{ active: tabActual === 'evaluacion' }"
           @click="cambiarTab('evaluacion')"
         >
-          📝 Evaluación
+          <Icon name="question" /> Evaluación
         </button>
       </div>
 
@@ -66,23 +66,33 @@
           <div v-for="recurso in capacitacion.recursos" :key="recurso.id" class="recurso-card" :class="{ 'recurso-video': recurso.tipo_recurso === 'video' }">
             <div class="recurso-header">
               <div class="recurso-icon">
-                {{ tipoRecursoIcon(recurso.tipo_recurso) }}
+                <Icon :name="tipoRecursoIcon(recurso.tipo_recurso)" />
               </div>
               <div class="recurso-info">
                 <h4>{{ recurso.nombre_recurso }}</h4>
                 <p v-if="recurso.descripcion">{{ recurso.descripcion }}</p>
                 <span class="recurso-tipo">{{ tipoRecursoLabel(recurso.tipo_recurso) }}</span>
+                <span v-if="recursoVisto(recurso.id)" class="recurso-estado visto"><Icon name="check-circle" /> Visto</span>
+                <span v-else class="recurso-estado pendiente">
+                  <Icon name="clock" /> {{ recurso.tipo_recurso === 'video' ? 'Mira el video completo' : 'Ábrelo para revisarlo' }}
+                </span>
               </div>
             </div>
 
-            <!-- Reproductor de Video Embebido -->
+            <!-- Reproductor de Video Embebido: hay que verlo completo (no deja adelantar) -->
             <div v-if="recurso.tipo_recurso === 'video'" class="recurso-contenido">
-              <VideoPlayer :url="recurso.url_recurso" />
+              <VideoPlayer
+                :url="recurso.url_recurso"
+                controlar-avance
+                :ya-visto="recursoVisto(recurso.id)"
+                :clave-progreso="'cp_video_' + idusuario + '_' + recurso.id"
+                @visto="marcarVisto(recurso.id)"
+              />
             </div>
 
             <!-- Enlace para PDFs y otros -->
             <div v-else class="recurso-accion">
-              <a :href="recurso.url_recurso" target="_blank" class="btn-ver-recurso">
+              <a :href="recurso.url_recurso" target="_blank" class="btn-ver-recurso" @click="marcarVisto(recurso.id)">
                 <Icon name="external-link" /> Ver Recurso
               </a>
             </div>
@@ -99,26 +109,26 @@
       <div v-if="tabActual === 'evaluacion'" class="tab-content">
         <div class="evaluacion-info">
           <div class="info-item">
-            <span class="info-label">📝 Total de Preguntas:</span>
-            <span class="info-value">{{ capacitacion.preguntas ? capacitacion.preguntas.length : 0 }}</span>
+            <span class="info-label"><Icon name="list" /> Total de Preguntas:</span>
+            <span class="info-value">{{ capacitacion.preguntas_count != null ? capacitacion.preguntas_count : (capacitacion.preguntas ? capacitacion.preguntas.length : 0) }}</span>
           </div>
           <div class="info-item">
-            <span class="info-label">🎯 Puntaje Mínimo:</span>
-            <span class="info-value">{{ capacitacion.puntaje_minimo_aprobacion }}%</span>
+            <span class="info-label"><Icon name="target" /> Puntaje Mínimo:</span>
+            <span class="info-value">{{ capacitacion.sin_calificacion ? 'Sin calificación' : capacitacion.puntaje_minimo_aprobacion + '%' }}</span>
           </div>
           <div class="info-item">
-            <span class="info-label">🔄 Intentos Permitidos:</span>
+            <span class="info-label"><Icon name="refresh" /> Intentos Permitidos:</span>
             <span class="info-value">{{ capacitacion.intentos_permitidos || 'Ilimitados' }}</span>
           </div>
           <div class="info-item">
-            <span class="info-label">🔄 Intentos Restantes:</span>
+            <span class="info-label"><Icon name="redo" /> Intentos Restantes:</span>
             <span class="info-value">{{ intentosRestantes }}</span>
           </div>
         </div>
 
         <div v-if="intentoActual && intentoActual.estado === 'en_progreso'" class="intento-progreso">
           <div class="alert-info">
-            ℹ️ Tienes una evaluación en progreso
+            <Icon name="info" /> Tienes una evaluación en progreso
           </div>
           <div class="progreso-info">
             <p>Progreso actual: <strong>{{ intentoActual.porcentaje_progreso }}%</strong></p>
@@ -127,28 +137,38 @@
             </div>
           </div>
           <button @click="continuarEvaluacion" class="btn-continuar-eval">
-            ▶️ Continuar Evaluación
+            <Icon name="play" /> Continuar Evaluación
+          </button>
+        </div>
+
+        <div v-else-if="puedeIniciarEvaluacion && !materialCompleto" class="accion-evaluacion material-pendiente">
+          <p class="material-aviso">
+            <Icon name="lock" /> Primero revisa todo el material de estudio
+            ({{ recursosVistos }} de {{ totalRecursos }} visto{{ totalRecursos === 1 ? '' : 's' }}).
+          </p>
+          <button @click="cambiarTab('material')" class="btn-ir-material">
+            <Icon name="book" /> Ir al material
           </button>
         </div>
 
         <div v-else-if="puedeIniciarEvaluacion" class="accion-evaluacion">
           <button @click="iniciarEvaluacion" class="btn-iniciar" :disabled="iniciando">
-            {{ iniciando ? '⏳ Iniciando...' : '🚀 Iniciar Evaluación' }}
+            <Icon :name="iniciando ? 'hourglass' : 'play'" /> {{ iniciando ? 'Iniciando...' : 'Iniciar Evaluación' }}
           </button>
           <p class="nota-importante">
-            ⚠️ <strong>Importante:</strong> Una vez iniciada, debes completar todas las preguntas. 
+            <Icon name="warning" /> <strong>Importante:</strong> Una vez iniciada, debes completar todas las preguntas. 
             Puedes salir y regresar mientras la capacitación esté vigente.
           </p>
         </div>
 
         <div v-else-if="!puedeIniciarEvaluacion && intentosRestantes === 0" class="sin-intentos">
-          <p>😔 Has agotado todos los intentos disponibles para esta evaluación.</p>
+          <p><Icon name="info" /> Has agotado todos los intentos disponibles para esta evaluación.</p>
           <p>Contacta al administrador si necesitas más oportunidades.</p>
         </div>
 
         <!-- HISTORIAL DE INTENTOS -->
         <div v-if="misIntentos.length > 0" class="historial-intentos">
-          <h3>📊 Historial de Intentos</h3>
+          <h3><Icon name="chart" /> Historial de Intentos</h3>
           <div class="intento-item" v-for="intento in misIntentos" :key="intento.id">
             <div class="intento-numero-badge">
               #{{ intento.numero_intento }}
@@ -159,9 +179,9 @@
               </div>
               <div v-if="intento.estado === 'completado'" class="intento-resultado">
                 <span :class="intento.aprobado ? 'aprobado' : 'reprobado'">
-                  {{ intento.aprobado ? '✅ Aprobado' : '❌ Reprobado' }}
+                  <Icon :name="intento.aprobado ? 'check-circle' : 'close'" /> {{ capacitacion.sin_calificacion ? 'Completada' : (intento.aprobado ? 'Aprobado' : 'Reprobado') }}
                 </span>
-                <span class="puntaje">{{ intento.puntaje_obtenido }}%</span>
+                <span v-if="!capacitacion.sin_calificacion" class="puntaje">{{ intento.puntaje_obtenido }}%</span>
               </div>
               <div class="intento-fecha">
                 {{ formatearFecha(intento.created_at) }}
@@ -201,7 +221,9 @@ export default {
       capacitacion: null,
       intentoActual: null,
       misIntentos: [],
-      tabActual: 'material'
+      tabActual: 'material',
+      // Recursos que ya revisó (se guarda en el navegador por colaborador y capacitación)
+      vistos: []
     };
   },
   computed: {
@@ -212,6 +234,18 @@ export default {
       const usados = this.misIntentos.length;
       const restantes = this.capacitacion.intentos_permitidos - usados;
       return Math.max(0, restantes);
+    },
+    totalRecursos() {
+      return this.capacitacion && this.capacitacion.recursos ? this.capacitacion.recursos.length : 0;
+    },
+    recursosVistos() {
+      if (!this.capacitacion || !this.capacitacion.recursos) return 0;
+      return this.capacitacion.recursos.filter(r => this.vistos.includes(r.id)).length;
+    },
+    // Debe revisar todo el material antes de la evaluación (si ya tiene intentos, no se le bloquea)
+    materialCompleto() {
+      if (this.misIntentos.length > 0 || this.intentoActual) return true;
+      return this.recursosVistos >= this.totalRecursos;
     },
     puedeIniciarEvaluacion() {
       if (!this.capacitacion) return false;
@@ -239,12 +273,13 @@ export default {
           const data = response.data.data;
           this.capacitacion = data.capacitacion;
           this.intentoActual = data.tiene_intento_en_progreso ? data.intento_en_progreso : null;
+          this.vistos = this.leerVistos();
           
           // Cargar intentos
           await this.cargarIntentos();
         }
       } catch (error) {
-        alert('Error al cargar la capacitación');
+        this.$vs.notify({ text: 'Error al cargar la capacitación', color: 'danger', iconPack: 'feather', icon: 'icon-alert-triangle' });
       } finally {
         this.cargando = false;
       }
@@ -283,7 +318,7 @@ export default {
         }
       } catch (error) {
         const mensaje = (error.response && error.response.data && error.response.data.message) || 'Error al iniciar la evaluación';
-        alert(mensaje);
+        this.$vs.notify({ text: mensaje, color: 'danger', iconPack: 'feather', icon: 'icon-alert-triangle' });
       } finally {
         this.iniciando = false;
       }
@@ -306,15 +341,30 @@ export default {
       });
     },
 
+    claveVistos() {
+      return 'cp_material_' + this.idusuario + '_' + this.capacitacionId;
+    },
+    leerVistos() {
+      try { return JSON.parse(localStorage.getItem(this.claveVistos())) || []; } catch (e) { return []; }
+    },
+    recursoVisto(id) {
+      return this.vistos.includes(id);
+    },
+    marcarVisto(id) {
+      if (this.vistos.includes(id)) return;
+      this.vistos = this.vistos.concat(id);
+      try { localStorage.setItem(this.claveVistos(), JSON.stringify(this.vistos)); } catch (e) { /* sin localStorage */ }
+    },
+
     tipoRecursoIcon(tipo) {
       const icons = {
-        video: '🎥',
-        pdf: '📄',
-        documento: '📝',
-        enlace: '🔗',
-        imagen: '🖼️'
+        video: 'video',
+        pdf: 'pdf',
+        documento: 'document',
+        enlace: 'link',
+        imagen: 'image'
       };
-      return icons[tipo] || '📎';
+      return icons[tipo] || 'file';
     },
 
     tipoRecursoLabel(tipo) {
@@ -354,11 +404,51 @@ export default {
 </script>
 
 <style scoped>
+.recurso-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.recurso-estado.visto {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+.recurso-estado.pendiente {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+.material-aviso {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  color: #f59e0b;
+  font-weight: 600;
+}
+.btn-ir-material {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 24px;
+  border: none;
+  border-radius: 8px;
+  background: #3b82f6;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .ver-capacitacion {
-  background-color: #0f172a;
+  background-color: var(--cp-superficie);
   min-height: 100vh;
   padding: 24px;
-  color: #f8fafc;
+  color: var(--cp-texto);
 }
 
 .capacitacion-header {
@@ -367,7 +457,7 @@ export default {
 
 .btn-volver {
   background: rgba(59, 130, 246, 0.1);
-  color: #60a5fa;
+  color: var(--cp-acento);
   border: 1px solid rgba(59, 130, 246, 0.3);
   padding: 10px 20px;
   border-radius: 8px;
@@ -383,7 +473,7 @@ export default {
 .loading-container {
   text-align: center;
   padding: 60px 20px;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 1.1rem;
 }
 
@@ -397,14 +487,14 @@ export default {
 
 .info-header h1 {
   margin: 0;
-  font-size: 2rem;
-  color: #ffffff;
+  font-size: 1.5rem;
+  color: var(--cp-texto);
   flex: 1;
 }
 
 .badge-disponible {
   background-color: rgba(34, 197, 94, 0.2);
-  color: #4ade80;
+  color: var(--cp-verde);
   padding: 8px 16px;
   border-radius: 20px;
   font-size: 0.9rem;
@@ -413,15 +503,15 @@ export default {
 }
 
 .descripcion {
-  color: #cbd5e1;
-  font-size: 1.05rem;
+  color: var(--cp-texto-medio);
+  font-size: 0.95rem;
   line-height: 1.6;
   margin-bottom: 32px;
 }
 
 .intento-actual-card {
-  background-color: rgba(30, 41, 59, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--cp-panel);
+  border: 1px solid var(--cp-linea-fuerte);
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 32px;
@@ -436,11 +526,11 @@ export default {
 
 .intento-header h3 {
   margin: 0;
-  color: #ffffff;
+  color: var(--cp-texto);
 }
 
 .intento-numero {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 0.9rem;
 }
 
@@ -463,17 +553,17 @@ export default {
 }
 
 .resultado-icon {
-  font-size: 2.5rem;
+  font-size: 1.8rem;
 }
 
 .resultado-info h4 {
   margin: 0 0 4px 0;
-  color: #ffffff;
+  color: var(--cp-texto);
 }
 
 .resultado-info p {
   margin: 0;
-  color: #cbd5e1;
+  color: var(--cp-texto-medio);
   font-size: 0.95rem;
 }
 
@@ -487,7 +577,7 @@ export default {
 
 .progress-box p {
   margin: 0 0 12px 0;
-  color: #cbd5e1;
+  color: var(--cp-texto-medio);
 }
 
 .btn-continuar {
@@ -504,14 +594,14 @@ export default {
   display: flex;
   gap: 8px;
   margin-bottom: 24px;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 2px solid var(--cp-linea-fuerte);
 }
 
 .tab-btn {
   background: transparent;
   border: none;
-  color: #94a3b8;
-  padding: 12px 24px;
+  color: var(--cp-texto-suave);
+  padding: 10px 20px;
   font-weight: 600;
   cursor: pointer;
   border-bottom: 3px solid transparent;
@@ -534,8 +624,8 @@ export default {
 }
 
 .recurso-card {
-  background-color: rgba(30, 41, 59, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--cp-panel);
+  border: 1px solid var(--cp-linea-fuerte);
   border-radius: 12px;
   padding: 20px;
   transition: all 0.3s;
@@ -555,11 +645,16 @@ export default {
 
 .recurso-card.recurso-video .recurso-header {
   padding-bottom: 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--cp-linea-fuerte);
 }
 
 .recurso-contenido {
   padding: 0 20px 20px 20px;
+  /* Video a un tamaño cómodo: no ocupa todo el ancho en pantallas grandes */
+  width: 100%;
+  box-sizing: border-box;
+  max-width: 880px;
+  margin: 0 auto;
 }
 
 .recurso-accion {
@@ -575,7 +670,7 @@ export default {
 .empty-recursos {
   text-align: center;
   padding: 60px 20px;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .empty-recursos p {
@@ -584,7 +679,7 @@ export default {
 }
 
 .recurso-icon {
-  font-size: 2.5rem;
+  font-size: 1.6rem;
   flex-shrink: 0;
 }
 
@@ -594,20 +689,20 @@ export default {
 
 .recurso-info h4 {
   margin: 0 0 4px 0;
-  color: #ffffff;
-  font-size: 1.1rem;
+  color: var(--cp-texto);
+  font-size: 1rem;
 }
 
 .recurso-info p {
   margin: 0 0 8px 0;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 0.9rem;
 }
 
 .recurso-tipo {
   display: inline-block;
   background-color: rgba(139, 92, 246, 0.2);
-  color: #a78bfa;
+  color: var(--cp-morado);
   padding: 4px 12px;
   border-radius: 12px;
   font-size: 0.8rem;
@@ -641,7 +736,7 @@ export default {
 }
 
 .info-item {
-  background-color: rgba(30, 41, 59, 0.5);
+  background-color: var(--cp-panel);
   padding: 16px;
   border-radius: 8px;
   display: flex;
@@ -650,21 +745,21 @@ export default {
 }
 
 .info-label {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 0.85rem;
   font-weight: 600;
 }
 
 .info-value {
   color: #3b82f6;
-  font-size: 1.5rem;
+  font-size: 1.2rem;
   font-weight: bold;
 }
 
 .accion-evaluacion {
   text-align: center;
   padding: 32px;
-  background-color: rgba(30, 41, 59, 0.3);
+  background-color: var(--cp-panel);
   border-radius: 12px;
 }
 
@@ -678,7 +773,7 @@ export default {
 
 .alert-info {
   background-color: rgba(59, 130, 246, 0.1);
-  color: #60a5fa;
+  color: var(--cp-acento);
   padding: 12px;
   border-radius: 8px;
   margin-bottom: 16px;
@@ -691,13 +786,13 @@ export default {
 
 .progreso-info p {
   margin: 0 0 8px 0;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .progreso-barra {
   width: 100%;
   height: 12px;
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-linea);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -731,7 +826,7 @@ export default {
 .accion-evaluacion {
   text-align: center;
   padding: 32px;
-  background-color: rgba(30, 41, 59, 0.3);
+  background-color: var(--cp-panel);
   border-radius: 12px;
 }
 
@@ -739,9 +834,9 @@ export default {
   background-color: #22c55e;
   color: white;
   border: none;
-  padding: 16px 48px;
+  padding: 12px 32px;
   border-radius: 8px;
-  font-size: 1.1rem;
+  font-size: 1rem;
   font-weight: bold;
   cursor: pointer;
   transition: all 0.2s;
@@ -768,18 +863,18 @@ export default {
 .sin-intentos {
   text-align: center;
   padding: 32px;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .historial-intentos {
   margin-top: 32px;
   padding-top: 32px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--cp-linea-fuerte);
 }
 
 .historial-intentos h3 {
   margin: 0 0 16px 0;
-  color: #ffffff;
+  color: var(--cp-texto);
 }
 
 .intento-item {
@@ -787,7 +882,7 @@ export default {
   align-items: center;
   gap: 16px;
   padding: 16px;
-  background-color: rgba(30, 41, 59, 0.3);
+  background-color: var(--cp-panel);
   border-radius: 8px;
   margin-bottom: 12px;
 }
@@ -822,21 +917,21 @@ export default {
 
 .intento-estado.completado {
   background-color: rgba(34, 197, 94, 0.2);
-  color: #4ade80;
+  color: var(--cp-verde);
 }
 
 .intento-estado.en_progreso {
   background-color: rgba(59, 130, 246, 0.2);
-  color: #60a5fa;
+  color: var(--cp-acento);
 }
 
 .intento-resultado .aprobado {
-  color: #4ade80;
+  color: var(--cp-verde);
   font-weight: 600;
 }
 
 .intento-resultado .reprobado {
-  color: #f87171;
+  color: var(--cp-rojo);
   font-weight: 600;
 }
 

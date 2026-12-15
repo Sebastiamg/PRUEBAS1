@@ -9,10 +9,10 @@
           <br>
         </template>
         <template slot="thead">
-            <vs-th width="35%">Documento</vs-th>
-            <vs-th width="15%">Contrato</vs-th>
+            <vs-th width="25%">Documento</vs-th>
+            <vs-th width="25%">Contrato</vs-th>
             <vs-th width="30%">Detalle</vs-th>
-            <vs-th width="30%">Acción</vs-th>
+            <vs-th width="20%">Acción</vs-th>
         </template>
         <template slot-scope="{data}">
         <vs-tr :data="tr" :key="indextr" v-for="(tr, indextr) in data">
@@ -75,6 +75,7 @@
             <p> {{ tr.doc_observacion }}</p>
             <b>Contrato:</b>
             {{ tr.ven_codigo }}
+            <p v-if="tr.verificado_por" class="mt-2 text-success"><b>Verificado por:</b> {{ tr.verificador_nombre || ('Usuario #' + tr.verificado_por) }} · {{ tr.verificado_at }}</p>
             <!-- <div v-if="tr.pedido_pagos_hijo.length">
               <vs-collapse accordion >
                 <vs-collapse-item  style="position:relative;left:-50px;">
@@ -170,6 +171,7 @@
             </div>
           </vs-td>
           <vs-td align="center">
+            <p v-if="tr.verificado_por" class="mb-2"><vs-chip color="success">✔ Verificado</vs-chip></p>
             <!-- Solo mostrar botones de acción si el estado es Activo (1) -->
             <vs-dropdown vs-custom-content vs-trigger-click v-if="Number(estadoPagos) === 1 && (userAdminFacturador || userRoot || (userFacturador && tr.estado == 0) && tr.tipo_pago_id!=4)">
               <vs-button class="a-icons" href.prevent icon="more_vert" type="border" v-if="tr.tipo_pago_id!=4"></vs-button>
@@ -181,6 +183,10 @@
                   <!--Ver Detalles de Pago-->
                   <vs-dropdown-item>
                     <vs-button color="primary" type="line" @click="abrirDetallesPago(tr)" icon-pack="feather" icon="icon-list" class="w-full">📋 Ver Detalles de Pago</vs-button>
+                  </vs-dropdown-item>
+                  <!--Verificar factura y retencion de una liquidacion automatica-->
+                  <vs-dropdown-item v-if="Number(tr.tipo_pago_id) === 2" :disabled="!!tr.verificado_por">
+                    <vs-button color="success" type="line" :disabled="!!tr.verificado_por" @click="verificarLiquidacion(tr)" icon-pack="feather" icon="icon-check-circle" class="w-full">{{ tr.verificado_por ? '✔ Verificado' : '✔ Verificar' }}</vs-button>
                   </vs-dropdown-item>
                   <!--Aprobar anticipo solicitado-->
                   <vs-dropdown-item v-if="(userAdminFacturador || userRoot) && tr.ifAntAprobado == 1">
@@ -547,6 +553,31 @@ export default {
           cancelText:'Cancelar',
           text: 'Estás seguro de reabrir el pago?',
           accept:this.reAbriPago
+        })
+      },
+      verificarLiquidacion(tr){
+        let me = this
+        if (tr.verificado_por) return
+        me.$vs.dialog({
+          type: 'confirm', color: 'success', title: 'Verificar pago',
+          text: '¿Confirmas que verificaste este pago?',
+          acceptText: 'Verificar ✔', cancelText: 'Cancelar',
+          accept: () => {
+            let formData = new FormData()
+            formData.append('id_pago', tr.doc_codigo)
+            formData.append('id_usuario', me.usuario.idusuario)
+            me.$http.post(me.$server_url + 'verificarOrdenCompraPago', formData).then(r => {
+              if (r.data && r.data.status == '1') {
+                const d = new Date(), p = n => String(n).padStart(2, '0')
+                const ahora = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds())
+                const nombre = r.data.verificado_por_nombre || ((me.usuario.nombres || '') + ' ' + (me.usuario.apellidos || '')).trim()
+                me.$set(tr, 'verificado_por', me.usuario.idusuario)
+                me.$set(tr, 'verificado_at', r.data.verificado_at || ahora)
+                me.$set(tr, 'verificador_nombre', nombre)
+                me.$vs.notify({ title: 'Verificado', text: 'Quedó registrado quién verificó.', color: 'success' })
+              } else me.$vs.notify({ title: 'Error', text: (r.data && r.data.message) || 'No se pudo verificar', color: 'danger' })
+            }).catch(e => me.$vs.notify({ title: 'Aviso', text: (e.response && e.response.data && e.response.data.message) || 'No se pudo verificar', color: 'danger' }))
+          }
         })
       },
       abrirDetallesPago(tr){

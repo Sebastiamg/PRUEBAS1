@@ -80,8 +80,8 @@
         </div>
 
         <!-- PERMISO CARGO A VACACIONES (subtipo '2') -->
-        <div v-else-if="encabezado.tpe_tipo_solicitud === '0' && encabezado.tpe_subtipo_permiso == '2'" style="margin-bottom:12px;">
-            <p style="font-size:12px; margin-bottom:6px; font-weight:bold;">Fechas a cargo de vacaciones (Total: {{ encabezado.tpe_p_v_total_dias || detalles.length }} días):</p>
+        <div v-else-if="encabezado.tpe_tipo_solicitud === '0' && (encabezado.tpe_subtipo_permiso == '2' || encabezado.tpe_subtipo_permiso == '6')" style="margin-bottom:12px;">
+            <p style="font-size:12px; margin-bottom:6px; font-weight:bold;">{{ encabezado.tpe_subtipo_permiso == '6' ? 'Fechas de permiso' : 'Fechas a cargo de vacaciones' }} (Total: {{ encabezado.tpe_p_v_total_dias || detalles.length }} días):</p>
             <div style="display:flex; flex-wrap:wrap; gap:8px; padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
                 <span v-for="(d, i) in detalles" :key="i"
                     style="background:#dbeafe; border:1px solid #93c5fd; border-radius:12px; padding:3px 10px; font-size:12px;">
@@ -99,8 +99,7 @@
                         <th style="padding:4px;">N°</th>
                         <th style="padding:4px;">Día</th>
                         <th style="padding:4px;">Fecha</th>
-                        <th style="padding:4px;">Hora Salida</th>
-                        <th style="padding:4px;">Hora Entrada</th>
+                        <th v-for="c in columnasHora" :key="c.campo" style="padding:4px;">{{ c.label }}</th>
                         <th style="padding:4px;">Actividad</th>
                     </tr>
                 </thead>
@@ -109,8 +108,7 @@
                         <td style="padding:3px 5px; text-align:center;">{{ i + 1 }}</td>
                         <td style="padding:3px 5px; text-align:center;">{{ getDia(d.tpd_p_fecha) }}</td>
                         <td style="padding:3px 5px; text-align:center;">{{ formatFecha(d.tpd_p_fecha) }}</td>
-                        <td style="padding:3px 5px; text-align:center;">{{ d.tpd_p_hora_salida }}</td>
-                        <td style="padding:3px 5px; text-align:center;">{{ d.tpd_p_hora_entrada }}</td>
+                        <td v-for="c in columnasHora" :key="c.campo" style="padding:3px 5px; text-align:center;">{{ d[c.campo] }}</td>
                         <td style="padding:3px 5px; white-space:pre-wrap;">{{ d.tpd_p_actividad }}</td>
                     </tr>
                 </tbody>
@@ -128,8 +126,7 @@
                         <th style="padding:4px;">N°</th>
                         <th style="padding:4px;">Día</th>
                         <th style="padding:4px;">Fecha</th>
-                        <th style="padding:4px;">Hora Salida</th>
-                        <th style="padding:4px;">Hora Entrada</th>
+                        <th v-for="c in columnasHora" :key="c.campo" style="padding:4px;">{{ c.label }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -137,8 +134,7 @@
                         <td style="padding:3px 5px; text-align:center;">{{ i + 1 }}</td>
                         <td style="padding:3px 5px; text-align:center;">{{ getDia(d.tpd_p_fecha) }}</td>
                         <td style="padding:3px 5px; text-align:center;">{{ formatFecha(d.tpd_p_fecha) }}</td>
-                        <td style="padding:3px 5px; text-align:center;">{{ d.tpd_p_hora_salida }}</td>
-                        <td style="padding:3px 5px; text-align:center;">{{ d.tpd_p_hora_entrada }}</td>
+                        <td v-for="c in columnasHora" :key="c.campo" style="padding:3px 5px; text-align:center;">{{ d[c.campo] }}</td>
                     </tr>
                 </tbody>
             </table>
@@ -222,6 +218,13 @@ export default {
             const u = this.listaUsuarios.find(x => x.idusuario == this.encabezado.tpe_solicitado_por);
             return u ? (u.nombres + ' ' + u.apellidos) : ('ID: ' + this.encabezado.tpe_solicitado_por);
         },
+        // Siempre: primero la hora de entrada y luego la de salida.
+        columnasHora() {
+            return [
+                { label: 'Hora Entrada', campo: 'tpd_p_hora_entrada' },
+                { label: 'Hora Salida', campo: 'tpd_p_hora_salida' },
+            ];
+        },
     },
     mounted() {
         Promise.all([
@@ -266,6 +269,9 @@ export default {
             if (!val) return '';
             return this.departamentos[Number(val)] || val;
         },
+        tieneHora(h) {
+            return !!h && String(h).trim() !== '' && String(h).trim() !== '00:00:00';
+        },
         getDia(fecha) {
             if (!fecha) return '';
             return this.diasSemana[new Date(fecha + 'T00:00:00').getDay()];
@@ -278,7 +284,7 @@ export default {
             return `${anio}-${meses[parseInt(mes, 10) - 1]}-${dia}`;
         },
         resolverSubtipo() {
-            const map = { '0': 'Calamidad Doméstica', '1': 'Citas Médicas', '2': 'Cargo a vacaciones', '3': 'Permiso Institucional', '4': 'Asuntos Personales', '5': 'Otro' };
+            const map = { '0': 'Calamidad Doméstica', '1': 'Citas Médicas', '2': 'Cargo a vacaciones', '3': 'Permiso Institucional', '4': 'Asuntos Personales', '5': 'Otro', '6': 'Maternidad / Paternidad' };
             return map[this.encabezado.tpe_subtipo_permiso] || this.encabezado.tpe_subtipo_permiso || '-';
         },
         getCancelar() { this.$emit('change', { verificacionemitimprimir: 2 }); },

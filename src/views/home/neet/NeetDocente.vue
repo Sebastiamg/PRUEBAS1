@@ -2,34 +2,21 @@
   <div class="mt-3">
     <div v-if="arregloAsignados.length > 0">
       <!--FILTRO SUBNIVEL-->
-        <vs-tabs :color="colorx">
-          <vs-tab                                 :label="'Todos '+'('+sumaTotal+')'" icon-pack="feather" icon="icon-bookmark"                        @click="subnivel = 0;fSolucionario=100;filtroDocumentos()">
-          </vs-tab>
-          <vs-tab v-if="SumaElemental > 0"        :label="'Elemental '+'('+SumaElemental+')'" icon-pack="feather"  icon="icon-disc"                   @click="subnivel = 1;fSolucionario=100;filtroDocumentos()">
-          </vs-tab>
-          <vs-tab v-if="SumaMedia > 0"            :label="'Media '+'('+SumaMedia+')'" icon-pack="feather"  icon="icon-disc"                           @click="subnivel = 2;fSolucionario=100;filtroDocumentos()">
-          </vs-tab>
-          <vs-tab v-if="SumaSuperior > 0"         :label="'Superior '+'('+SumaSuperior+')'" icon-pack="feather"  icon="icon-disc"                     @click="subnivel = 3;fSolucionario=100;filtroDocumentos()">
-          </vs-tab>
-          <vs-tab v-if="SumaBachillerato > 0"     :label="'Bachillerato '+'('+SumaBachillerato+')'" icon-pack="feather"  icon="icon-disc"             @click="subnivel = 4;fSolucionario=100;filtroDocumentos()">
-          </vs-tab>
-          <vs-tab v-if="SumaDocumentoGeneral > 0" :label="'Documentos Generales '+'('+SumaDocumentoGeneral+')'" icon-pack="feather"  icon="icon-disc" @click="subnivel = 5;fSolucionario=100;filtroDocumentos()">
-          </vs-tab>
-        </vs-tabs>
+      <div class="nd-tabs" role="tablist">
+        <button v-for="n in niveles" :key="n.id" type="button" role="tab" class="nd-tab" :class="{ 'nd-tab-activa': subnivel == n.id }" :aria-selected="String(subnivel == n.id)"
+          @click="subnivel = n.id;fSolucionario=100;filtroDocumentos()">
+          {{ n.nombre }} <span class="nd-cuenta">{{ n.cantidad }}</span>
+        </button>
+      </div>
       <!--FILTRO SOLUCIONARIO-->
-      <ul class="flex mt-2">
-        <li class="mr-3">Filtro por solucionario:</li>
-        <li>
-          <vs-radio v-model="fSolucionario" @input="filtroDocumentos()" class="mr-2" vs-name="radios1fSolucionario" vs-value="100"><b>{{ sumaTotalSolucionario }}</b> Todos</vs-radio>
-        </li>
-        <li>
-          <vs-radio v-model="fSolucionario" @input="filtroDocumentos()" class="mr-2" vs-name="radios1fSolucionario" vs-value="0"><b>{{ SumaSinSolucionario }}</b> Sin solucionario</vs-radio>
-        </li>
-        <li>
-          <vs-radio v-model="fSolucionario" @input="filtroDocumentos()"              vs-name="radios1fSolucionario" vs-value="1"><b>{{ SumaConSolucionario }}</b> Con solucionario</vs-radio>
-        </li>
-      </ul>
+      <div class="nd-filtro" role="group" aria-label="Filtrar por solucionario">
+        <span class="nd-filtro-etiqueta">Solucionario:</span>
+        <button type="button" class="nd-chip" :class="{ 'nd-chip-activo': fSolucionario == 100 }" @click="fSolucionario = 100;filtroDocumentos()">Todos <b>{{ sumaTotalSolucionario }}</b></button>
+        <button type="button" class="nd-chip" :class="{ 'nd-chip-activo': fSolucionario == 0 }" @click="fSolucionario = 0;filtroDocumentos()">Sin solucionario <b>{{ SumaSinSolucionario }}</b></button>
+        <button type="button" class="nd-chip" :class="{ 'nd-chip-activo': fSolucionario == 1 }" @click="fSolucionario = 1;filtroDocumentos()">Con solucionario <b>{{ SumaConSolucionario }}</b></button>
+      </div>
       <listadoDocumentosVue
+      :modoTarjetas="true"
       :arregloTemas="arregloTemas"
       :listaDatos="tmparregloAsignados"
       :desdeLibro="desdeLibro"
@@ -88,6 +75,18 @@ export default{
     },
   },
   computed:{
+    // Pestañas de nivel: solo las que tienen documentos (Todos siempre)
+    niveles(){
+      const lista = [
+        { id: 0, nombre: 'Todos', cantidad: this.sumaTotal },
+        { id: 1, nombre: 'Elemental', cantidad: this.SumaElemental },
+        { id: 2, nombre: 'Media', cantidad: this.SumaMedia },
+        { id: 3, nombre: 'Superior', cantidad: this.SumaSuperior },
+        { id: 4, nombre: 'Bachillerato', cantidad: this.SumaBachillerato },
+        { id: 5, nombre: 'Documentos generales', cantidad: this.SumaDocumentoGeneral },
+      ]
+      return lista.filter(n => n.id === 0 || n.cantidad > 0)
+    },
     sumaTotal(){
       let me = this;
       let total = me.arregloAsignados.length
@@ -175,3 +174,22 @@ export default{
   },
 }
 </script>
+
+<style scoped>
+.nd-tabs { display: flex; gap: 4px; margin-bottom: 16px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; }
+/* sin barra de desplazamiento visible (se sigue pudiendo deslizar) */
+.nd-tabs { scrollbar-width: none; -ms-overflow-style: none; }
+.nd-tabs::-webkit-scrollbar { display: none; }
+.nd-tab { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 9px 14px; font-size: 0.875rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
+.nd-tab:hover { color: #0f172a; }
+.nd-tab-activa { color: #6d28d9; border-bottom-color: #7c3aed; font-weight: 600; }
+.nd-cuenta { padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.4rem; color: #475569; background: #f1f5f9; border-radius: 999px; }
+.nd-tab-activa .nd-cuenta { color: #6d28d9; background: #ede9fe; }
+.nd-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.nd-filtro-etiqueta { margin-right: 2px; font-size: 0.8rem; font-weight: 600; color: #64748b; }
+.nd-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: 0.82rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+.nd-chip:hover { border-color: #cbd5e1; }
+.nd-chip b { font-weight: 700; color: #0f172a; }
+.nd-chip-activo, .nd-chip-activo:hover { color: #fff; background: #7c3aed; border-color: #7c3aed; }
+.nd-chip-activo b { color: #fff; }
+</style>

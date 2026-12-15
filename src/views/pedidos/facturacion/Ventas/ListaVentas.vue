@@ -6,6 +6,10 @@
                 <h3 class="text-xl font-bold">{{ totalizado ? 'Documentos de Venta del Totalizado' : 'Documentos de Venta del Contrato' }}</h3>
                 <p class="text-sm text-gray-600">{{ contratoSeleccionado }}</p>
             </div>
+            <div v-if="hayPreContificoEnviadas">
+                <span v-if="sincronizandoFacturas" class="chip chip-primary"><i class="fas fa-sync fa-spin"></i>&nbsp;Buscando facturas y cobros en Contifico...</span>
+                <button v-else class="lv-btn lv-btn-chico lv-btn-contifico-borde" @click="sincronizarFacturasContifico(true)"><i class="fas fa-sync"></i> Actualizar facturas y cobros</button>
+            </div>
         </div>
 
         <!-- Loading -->
@@ -133,6 +137,38 @@
                                     <span class="lv-k">Enviado</span>
                                     <span class="lv-v">{{ venta.fecha_envio_contifico }}</span>
                                 </div>
+                                <!-- Factura (FAC) que el facturador emite en Contifico a partir de la pre-factura -->
+                                <template v-if="contificoEnviada(venta) && venta.contifico_tipo === 'PRE' && venta.est_ven_codigo !== 3">
+                                    <div class="lv-caja-fila">
+                                        <span class="lv-k">Factura</span>
+                                        <span v-if="venta.contifico_factura_id" class="lv-mono">{{ venta.contifico_factura_documento }}</span>
+                                        <span v-else class="lv-pill" style="background:#6b7280;">Sin factura</span>
+                                    </div>
+                                    <div v-if="venta.contifico_factura_id" class="lv-caja-fila">
+                                        <span class="lv-k">Estado factura</span>
+                                        <span class="lv-pill" :style="{ background: estadoFacturaColor(venta) }">{{ estadoFacturaTexto(venta) }}</span>
+                                    </div>
+                                    <div v-if="facturaVigente(venta)" class="lv-caja-fila">
+                                        <span class="lv-k">Total / Saldo</span>
+                                        <span class="lv-v">$ {{ Number(venta.contifico_factura_total || 0).toFixed(2) }} / $ {{ Number(venta.contifico_factura_saldo || 0).toFixed(2) }}</span>
+                                    </div>
+                                    <div v-if="venta.contifico_factura_id && venta.contifico_factura_origen" class="lv-caja-fila">
+                                        <span class="lv-k">Enlace</span>
+                                        <span class="lv-v">{{ origenFacturaTexto(venta.contifico_factura_origen) }}</span>
+                                    </div>
+                                    <div v-if="venta.contifico_sync_fecha" class="lv-caja-fila">
+                                        <span class="lv-k">Actualizado</span>
+                                        <span class="lv-v">{{ venta.contifico_sync_fecha }}</span>
+                                    </div>
+                                    <div class="lv-caja-fila">
+                                        <button v-if="!facturaVigente(venta)" class="lv-btn lv-btn-chico lv-btn-contifico-borde" @click="abrirEnlazarFactura(venta)">
+                                            <i class="fas fa-link"></i> {{ venta.contifico_factura_id ? 'Enlazar otra factura' : 'Enlazar factura' }}
+                                        </button>
+                                        <button v-else class="lv-btn lv-btn-chico lv-btn-anular" @click="quitarEnlaceFactura(venta)">
+                                            <i class="fas fa-unlink"></i> Quitar enlace
+                                        </button>
+                                    </div>
+                                </template>
                             </div>
 
                             <!-- Pedido Perseo -->
@@ -183,7 +219,7 @@
 
                             <!-- Enviar a Perseo (no aplica a ventas generadas con Contifico) -->
                             <button
-                                v-if="((venta.est_ven_codigo === 2 && venta.estadoPerseo !== 1 && (venta.idtipodoc == 1 || venta.idtipodoc == 2)) || userRoot) && !esVentaContifico(venta)"
+                                v-if="((venta.est_ven_codigo === 2 && venta.estadoPerseo !== 1 && (venta.idtipodoc == 1 || venta.idtipodoc == 2)) || userRoot) && !esVentaContifico(venta) && perseoDisponible(venta.periodo_id)"
                                 type="button"
                                 class="lv-btn lv-btn-perseo"
                                 @click="enviarAPerseo(venta)"
@@ -193,7 +229,7 @@
 
                             <!-- Enviar a Contifico (ventas guardadas sin enviar) -->
                             <button
-                                v-if="contificoPendiente(venta) && venta.est_ven_codigo !== 3 && [1, 2, 3, 4].includes(Number(venta.idtipodoc))"
+                                v-if="contificoPendiente(venta) && contificoDisponible(venta.periodo_id) && venta.est_ven_codigo !== 3 && [1, 2, 3, 4].includes(Number(venta.idtipodoc))"
                                 type="button"
                                 class="lv-btn lv-btn-contifico"
                                 @click="enviarAContifico(venta)"
@@ -561,6 +597,19 @@
             </div>
         </vs-popup>
 
+        <!-- Enlazar a mano la factura de Contifico de una venta -->
+        <vs-popup class="holamundo" title="Enlazar factura de Contifico" :active.sync="popupEnlazarFactura">
+            <div v-if="ventaEnlazar">
+                <p class="mb-2">Venta <b>{{ ventaEnlazar.ven_codigo }}</b> (pre-factura <b>{{ ventaEnlazar.contifico_documento }}</b>)</p>
+                <p class="mb-4 text-sm text-gray-600">Escriba el número de la factura que el facturador emitió en Contifico para este cliente, por ejemplo 001-005-000000010.</p>
+                <vs-input class="w-full" label="Número de factura" placeholder="001-005-000000000" v-model="numeroFacturaEnlazar" @keyup.enter="enlazarFactura" />
+                <div class="flex justify-end mt-6">
+                    <vs-button color="dark" type="flat" class="mr-2" @click="popupEnlazarFactura = false">Cancelar</vs-button>
+                    <vs-button color="success" :disabled="enlazandoFactura || !numeroFacturaEnlazar.trim()" @click="enlazarFactura">Enlazar</vs-button>
+                </div>
+            </div>
+        </vs-popup>
+
         <!-- Enviar acta / nota de venta a Contifico: como Egreso o como Proforma/Pre-factura -->
         <EnviarContificoTipoModal
             :visible.sync="popupContificoTipo"
@@ -574,8 +623,14 @@
 const ReporteVentasPDF = () => import('../imprimir/ReporteVentasPDF.vue');
 const VentaEditarModalPerseo = () => import('../perseo/ventas/VentaEditarModalPerseo.vue');
 const EnviarContificoTipoModal = () => import('../components/EnviarContificoTipoModal.vue');
+import ContificoActivoMixin from '@/mixins/ContificoActivoMixin';
 
 export default {
+    mixins: [ContificoActivoMixin],
+    watch: {
+        // Contifico activo por periodo (configuracion_general): solo se ofrece enviar si el periodo lo tiene activo
+        ventas(lista) { this.cargarContificoPeriodos((lista || []).map(v => v.periodo_id)); }
+    },
     components: {
         ReporteVentasPDF,
         VentaEditarModalPerseo,
@@ -633,7 +688,19 @@ export default {
             ventaEnvioPerseo: null,
             // Enviar acta / nota de venta a Contifico (Egreso o Proforma/Pre-factura)
             popupContificoTipo: false,
-            ventaContificoTipo: null
+            ventaContificoTipo: null,
+            // Facturas (FAC) de Contifico: busqueda en segundo plano y enlace manual
+            sincronizandoFacturas: false,
+            popupEnlazarFactura: false,
+            ventaEnlazar: null,
+            numeroFacturaEnlazar: '',
+            enlazandoFactura: false
+        }
+    },
+    computed: {
+        // Hay pre-facturas enviadas a Contifico: solo entonces tiene sentido buscar facturas y cobros
+        hayPreContificoEnviadas() {
+            return (this.ventas || []).some(v => this.contificoEnviada(v) && v.contifico_tipo === 'PRE' && v.est_ven_codigo !== 3);
         }
     },
     mounted() {
@@ -714,6 +781,128 @@ export default {
             return true;
         },
         
+        // ---------- Facturas (FAC) de Contifico ----------
+        // contifico_factura_estado: P pendiente | C cobrada | A anulada en Contifico | E eliminada en Contifico
+        facturaVigente(venta) {
+            return !!venta.contifico_factura_id && ['A', 'E'].indexOf(venta.contifico_factura_estado) === -1;
+        },
+        estadoFacturaTexto(venta) {
+            const e = venta.contifico_factura_estado;
+            if (e === 'A') return 'Anulada en Contifico';
+            if (e === 'E') return 'Eliminada en Contifico';
+            return Number(venta.contifico_factura_saldo || 0) <= 0 ? 'Cobrada' : 'Pendiente de cobro';
+        },
+        estadoFacturaColor(venta) {
+            const e = venta.contifico_factura_estado;
+            if (e === 'A' || e === 'E') return '#EA5455';
+            return Number(venta.contifico_factura_saldo || 0) <= 0 ? '#28C76F' : '#FF9F43';
+        },
+        origenFacturaTexto(origen) {
+            return { 'AUTO-DESC': 'Automático (código de la venta)', 'AUTO-DATOS': 'Automático (total y productos)', 'MANUAL': 'Manual' }[origen] || origen;
+        },
+        // Llama a anclar o sincronizar de una empresa; si quedan clientes pendientes repite con el cursor desde_ruc (maximo 8 vueltas)
+        async llamarFacturasContifico(empresa, accion, cuerpo) {
+            const total = { vinculadas: 0, ambiguas: 0, sin_coincidencia: 0, creados: 0, completados: 0, anulados: 0, facturas_anuladas: 0, facturas_no_encontradas: 0, detenido: null };
+            let desde = null;
+            for (let vuelta = 0; vuelta < 8; vuelta++) {
+                const res = await this.$http.post(this.$server_url + 'api/contifico/empresas/' + empresa + '/facturas/' + accion, Object.assign({}, cuerpo, desde ? { desde_ruc: desde } : {}));
+                const d = res.data || {};
+                Object.keys(d.resumen || {}).forEach(k => { if (typeof total[k] === 'number') total[k] += Number(d.resumen[k]) || 0; });
+                if (d.detenido) { total.detenido = d.detenido; break; }
+                if (!(d.clientes_pendientes > 0) || !d.ultimo_ruc) break;
+                desde = d.ultimo_ruc;
+            }
+            return total;
+        },
+        // Busca la factura de las pre-facturas sin factura y copia saldo y cobros de las que ya la tienen
+        async sincronizarFacturasContifico(manual) {
+            if (this.sincronizandoFacturas || !this.hayPreContificoEnviadas) return;
+            this.sincronizandoFacturas = true;
+            const resumen = { vinculadas: 0, ambiguas: 0, creados: 0, completados: 0, anulados: 0, facturas_anuladas: 0, facturas_no_encontradas: 0 };
+            let detenido = null;
+            let fallo = false;
+            try {
+                const porEmpresa = {};
+                this.ventas.filter(v => this.contificoEnviada(v) && v.contifico_tipo === 'PRE' && v.est_ven_codigo !== 3).forEach(v => {
+                    (porEmpresa[v.id_empresa] = porEmpresa[v.id_empresa] || []).push(v);
+                });
+                for (const empresa of Object.keys(porEmpresa)) {
+                    const lista = porEmpresa[empresa];
+                    const sinFactura = lista.filter(v => !this.facturaVigente(v)).map(v => v.ven_codigo);
+                    if (sinFactura.length) {
+                        const a = await this.llamarFacturasContifico(empresa, 'anclar', { ven_codigos: sinFactura, forzar: manual === true });
+                        resumen.vinculadas += a.vinculadas; resumen.ambiguas += a.ambiguas;
+                        detenido = detenido || a.detenido;
+                    }
+                    const s = await this.llamarFacturasContifico(empresa, 'sincronizar', { ven_codigos: lista.map(v => v.ven_codigo), forzar: manual === true, user_created: this.usuario ? this.usuario.idusuario : null });
+                    ['creados', 'completados', 'anulados', 'facturas_anuladas', 'facturas_no_encontradas'].forEach(k => { resumen[k] += s[k]; });
+                    detenido = detenido || s.detenido;
+                }
+            } catch (e) {
+                fallo = true;
+                console.error('Facturas de Contifico:', e);
+                if (manual === true) {
+                    const data = e.response && e.response.data;
+                    this.$vs.notify({ title: 'Error', text: (data && data.message) ? data.message : 'No se pudo consultar Contifico', color: 'danger', iconPack: 'feather', icon: 'icon-alert-circle' });
+                }
+            }
+            this.sincronizandoFacturas = false;
+            if (!fallo) { this.getVentas(true); }
+            if (manual === true && !fallo) {
+                const partes = [];
+                if (resumen.vinculadas) partes.push(resumen.vinculadas + ' factura(s) enlazada(s)');
+                if (resumen.ambiguas) partes.push(resumen.ambiguas + ' con más de una candidata (enlazar a mano)');
+                if (resumen.creados + resumen.completados) partes.push((resumen.creados + resumen.completados) + ' cobro(s) copiado(s)');
+                if (resumen.anulados) partes.push(resumen.anulados + ' cobro(s) anulado(s) porque se borraron en Contifico');
+                if (resumen.facturas_anuladas) partes.push(resumen.facturas_anuladas + ' factura(s) anulada(s) en Contifico');
+                if (resumen.facturas_no_encontradas) partes.push(resumen.facturas_no_encontradas + ' factura(s) eliminada(s) en Contifico');
+                this.$vs.notify({ title: detenido ? 'Consulta incompleta' : 'Facturas actualizadas', text: detenido || (partes.length ? partes.join('. ') + '.' : 'Sin novedades en Contifico.'), color: detenido ? 'warning' : 'success', iconPack: 'feather', icon: 'icon-refresh-cw', time: 6000 });
+            }
+        },
+        abrirEnlazarFactura(venta) {
+            this.ventaEnlazar = venta;
+            this.numeroFacturaEnlazar = '';
+            this.popupEnlazarFactura = true;
+        },
+        enlazarFactura() {
+            const me = this;
+            if (me.enlazandoFactura || !me.ventaEnlazar || !me.numeroFacturaEnlazar.trim()) return;
+            me.enlazandoFactura = true;
+            me.$http.post(me.$server_url + 'api/contifico/empresas/' + me.ventaEnlazar.id_empresa + '/facturas/vincular', {
+                ven_codigo: me.ventaEnlazar.ven_codigo, numero_factura: me.numeroFacturaEnlazar.trim()
+            }).then(res => {
+                me.enlazandoFactura = false;
+                me.popupEnlazarFactura = false;
+                const avisos = (res.data.avisos || []).join(' ');
+                me.$vs.notify({ title: avisos ? 'Factura enlazada con aviso' : 'Factura enlazada', text: res.data.message + (avisos ? ' ' + avisos : ''), color: avisos ? 'warning' : 'success', iconPack: 'feather', icon: 'icon-link', time: 6000 });
+                me.getVentas(true);
+                me.sincronizarFacturasContifico(true);
+            }).catch(e => {
+                me.enlazandoFactura = false;
+                const data = e.response && e.response.data;
+                me.$vs.notify({ title: 'No se pudo enlazar', text: (data && data.message) ? data.message : 'Error al enlazar la factura', color: 'danger', iconPack: 'feather', icon: 'icon-alert-circle' });
+            });
+        },
+        quitarEnlaceFactura(venta) {
+            const me = this;
+            me.$vs.dialog({
+                type: 'confirm',
+                color: 'danger',
+                title: 'Quitar enlace',
+                text: '¿Quitar el enlace de la venta ' + venta.ven_codigo + ' con la factura ' + venta.contifico_factura_documento + '? La factura no se modifica en Contifico; los cobros ya copiados se mantienen.',
+                accept: function () {
+                    me.$http.post(me.$server_url + 'api/contifico/empresas/' + venta.id_empresa + '/facturas/desvincular', { ven_codigo: venta.ven_codigo })
+                        .then(res => {
+                            me.$vs.notify({ title: 'Enlace quitado', text: res.data.message, color: 'success', iconPack: 'feather', icon: 'icon-check' });
+                            me.getVentas(true);
+                        })
+                        .catch(e => {
+                            const data = e.response && e.response.data;
+                            me.$vs.notify({ title: 'Error', text: (data && data.message) ? data.message : 'No se pudo quitar el enlace', color: 'danger', iconPack: 'feather', icon: 'icon-alert-circle' });
+                        });
+                }
+            });
+        },
         // ---------- Contifico ----------
         // estadoContifico: null = venta de Perseo | 0 = guardada, pendiente de enviar | 1 = enviada
         esVentaContifico(venta) {
@@ -773,9 +962,9 @@ export default {
             return colores[idtipodoc] || '#6b7280';
         },
 
-        getVentas() {
+        getVentas(silencioso) {
             let me = this;
-            me.loading = true;
+            if (silencioso !== true) { me.loading = true; }
             
             let url;
             if (me.totalizado) {
@@ -792,6 +981,8 @@ export default {
                 } else {
                     me.ventas = [];
                 }
+                // Una sola vez al abrir: busca las facturas y los cobros en segundo plano (no bloquea la lista)
+                if (silencioso !== true) { me.sincronizarFacturasContifico(false); }
             })
             .catch((e) => {
                 me.loading = false;
@@ -2055,8 +2246,8 @@ export default {
     font-weight: 700;
     line-height: 1.4;
 }
-.lv-pill-contifico { background: linear-gradient(135deg, #00cfe8, #0b8fb3); }
-.lv-pill-perseo { background: linear-gradient(135deg, #e07bff, #da3cf9); }
+.lv-pill-contifico { background: #00cfe8; }
+.lv-pill-perseo { background: #7367f0; }
 
 .lv-meta { display: flex; flex-direction: column; gap: 6px; max-width: 360px; }
 .lv-meta-chico { margin-top: 8px; gap: 3px; }
@@ -2108,7 +2299,7 @@ export default {
     border-radius: 10px;
     color: #fff;
     font-weight: 700;
-    background: linear-gradient(135deg, #3ad18a, #1f9d57);
+    background: #28c76f;
     box-shadow: 0 4px 12px rgba(40, 199, 111, .28);
 }
 .lv-totales-total span { font-size: 11px; letter-spacing: .1em; opacity: .9; }
@@ -2156,6 +2347,8 @@ export default {
 .lv-btn-editar   { background: #fff4e5; color: #d97706; border-color: #fadcb0; }
 .lv-btn-anular   { background: #fff; color: #d12e2e; border-color: #f3c0c0; }
 .lv-btn-anular:hover { background: #fde8e8; }
-.lv-btn-perseo   { background: linear-gradient(135deg, #ffb35c, #ff9f43); color: #fff; }
-.lv-btn-contifico { background: linear-gradient(135deg, #3ad18a, #1f9d57); color: #fff; }
+.lv-btn-perseo   { background: #ff9f43; color: #fff; }
+.lv-btn-contifico { background: #28c76f; color: #fff; }
+.lv-btn-contifico-borde { background: #fff; color: #1f9d57; border-color: #bfe8d0; }
+.lv-btn-contifico-borde:hover { background: #effbf4; }
 </style>

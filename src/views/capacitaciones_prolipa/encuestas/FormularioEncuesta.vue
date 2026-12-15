@@ -115,6 +115,11 @@
             <label>Texto Informativo (Opcional)</label>
             <textarea v-model="seccion.descripcion" rows="2" placeholder="Información adicional que verá el colaborador antes de responder esta sección..."></textarea>
           </div>
+          <div class="form-group">
+            <label>Video antes de las preguntas (Opcional)</label>
+            <CampoVideoSeccion v-model="seccion.video_url" @subiendo="marcarSubida" />
+            <small class="ayuda-video">El colaborador debe ver el video completo, sin adelantarlo, para pasar a las preguntas de esta sección.</small>
+          </div>
 
           <div class="preguntas-lista">
             <div v-for="(pregunta, pIndex) in seccion.preguntas" :key="'pregunta-' + sIndex + '-' + pIndex" class="pregunta-card">
@@ -209,7 +214,7 @@
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn-submit" :disabled="guardando">
+        <button type="submit" class="btn-submit" :disabled="guardando || videosSubiendo > 0">
           <template v-if="guardando">Guardando Encuesta...</template>
           <template v-else><Icon name="rocket" /> Guardar encuesta</template>
         </button>
@@ -220,6 +225,7 @@
 
 <script>
 import Icon from '../components/Icon.vue';
+import CampoVideoSeccion from '../components/CampoVideoSeccion.vue';
 
 function nuevaOpcion() {
   return { texto_opcion: '' };
@@ -242,6 +248,7 @@ function nuevaSeccion() {
   return {
     titulo: '',
     descripcion: '',
+    video_url: null,
     preguntas: [nuevaPregunta()]
   };
 }
@@ -249,7 +256,8 @@ function nuevaSeccion() {
 export default {
   name: 'FormularioEncuesta',
   components: {
-    Icon
+    Icon,
+    CampoVideoSeccion
   },
   props: {
     idusuario: {
@@ -260,6 +268,7 @@ export default {
   data() {
     return {
       guardando: false,
+      videosSubiendo: 0,
       cargandoDepartamentos: true,
       departamentos: [],
       form: {
@@ -277,6 +286,9 @@ export default {
     this.cargarDepartamentos();
   },
   methods: {
+    marcarSubida(activa) {
+      this.videosSubiendo = Math.max(0, this.videosSubiendo + (activa ? 1 : -1));
+    },
     async cargarDepartamentos() {
       this.cargandoDepartamentos = true;
       try {
@@ -383,6 +395,7 @@ export default {
         secciones: this.form.secciones.map(seccion => ({
           titulo: seccion.titulo,
           descripcion: seccion.descripcion,
+          video_url: seccion.video_url || null,
           preguntas: seccion.preguntas.map(pregunta => ({
             enunciado: pregunta.enunciado,
             tipo_pregunta: pregunta.tipo_pregunta,
@@ -531,4 +544,5 @@ input[type="datetime-local"].input-datetime:focus {
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+.ayuda-video { font-size: 0.75rem; color: #64748b; }
 </style>

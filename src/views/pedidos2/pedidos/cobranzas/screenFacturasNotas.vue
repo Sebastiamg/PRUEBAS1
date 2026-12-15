@@ -54,14 +54,14 @@
 
                         <div v-if="usarComponenteNuevo" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;">
                             <div style="background: white; border-left: 3px solid #3b82f6; border-radius: 4px; padding: 8px 10px; border: 1px solid #e5e7eb;">
-                                <p style="font-size: 8px; margin: 0 0 2px 0; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: #64748b;">Total Notas</p>
-                                <h3 style="font-size: 16px; font-weight: 700; line-height: 1.2; margin: 0 0 2px 0; color: #0f172a;">${{ totalNotas | filtrarDecimal }}</h3>
-                                <p style="margin: 0; font-size: 8px; font-weight: 600; letter-spacing: 0.3px; color: #64748b;">{{ cantidadNotas }} doc.</p>
+                                <p style="font-size: 8px; margin: 0 0 2px 0; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: #64748b;">Total PreFact. y Notas</p>
+                                <h3 style="font-size: 16px; font-weight: 700; line-height: 1.2; margin: 0 0 2px 0; color: #0f172a;">${{ totalDocumentosNuevo | filtrarDecimal }}</h3>
+                                <p style="margin: 0; font-size: 8px; font-weight: 600; letter-spacing: 0.3px; color: #64748b;">{{ cantidadFacturas + cantidadNotas }} doc.</p>
                             </div>
                             <div style="background: white; border-left: 3px solid #10b981; border-radius: 4px; padding: 8px 10px; border: 1px solid #e5e7eb;">
                                 <p style="font-size: 8px; margin: 0 0 2px 0; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: #64748b;">Gestionado</p>
                                 <h3 style="font-size: 16px; font-weight: 700; line-height: 1.2; margin: 0 0 2px 0; color: #0f172a;">${{ totalPagosNuevo | filtrarDecimal }}</h3>
-                                <p style="margin: 0; font-size: 8px; font-weight: 600; letter-spacing: 0.3px; color: #64748b;">Abonos + Dev.</p>
+                                <p style="margin: 0; font-size: 8px; font-weight: 600; letter-spacing: 0.3px; color: #64748b;">Abonos + Dev. + Ret. + Cruces</p>
                             </div>
                             <div style="background: white; border-left: 3px solid #f59e0b; border-radius: 4px; padding: 8px 10px; border: 1px solid #e5e7eb;">
                                 <p style="font-size: 8px; margin: 0 0 2px 0; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: #64748b;">Saldo Pendiente</p>
@@ -159,9 +159,26 @@
                                 <i class="feather icon-plus" style="font-size: 12px; margin-right: 4px;"></i>
                                 Nuevo Abono
                             </vs-button>
+                            <!-- Componente nuevo: la retención se registra sobre prefacturas enviadas a Perseo (ya no hay f_venta_agrupado) -->
+                            <vs-button v-if="cantidadFacturas > 0" color="danger" type="border" size="small" @click="verificareditornew = 'new';NuevaRetencion()" style="font-size: 11px; padding: 5px 12px; min-height: 30px;">
+                                <i class="feather icon-file-minus" style="font-size: 12px; margin-right: 4px;"></i>
+                                Generar Retención
+                            </vs-button>
+                            <vs-button v-if="cantidadFacturas > 0 || cantidadNotas > 0" color="warning" type="border" size="small" @click="NuevoCruce()" style="font-size: 11px; padding: 5px 12px; min-height: 30px;">
+                                <i class="feather icon-shuffle" style="font-size: 12px; margin-right: 4px;"></i>
+                                Nuevo Cruce
+                            </vs-button>
+                            <vs-button v-if="cantidadFacturas > 0 || cantidadNotas > 0" color="primary" type="border" size="small" disabled @click="abrirFacturaOperativa()" style="font-size: 11px; padding: 5px 12px; min-height: 30px;">
+                                <i class="feather icon-file-plus" style="font-size: 12px; margin-right: 4px;"></i>
+                                Fact. Operativa
+                            </vs-button>
                             <vs-button color="primary" type="border" size="small" :disabled="totalAbonoNotas <= 0" @click="openabonoNotas()" style="font-size: 11px; padding: 5px 12px; min-height: 30px;">
                                 <i class="feather icon-list" style="font-size: 12px; margin-right: 4px;"></i>
-                                Ver Abonos ({{ totalAbonoNotas }})
+                                Ver Abonos Notas ({{ totalAbonoNotas }})
+                            </vs-button>
+                            <vs-button v-if="cantidadFacturas > 0 || totalAbonoFacturas > 0" color="#8b5cf6" type="border" size="small" :disabled="totalAbonoFacturas <= 0" @click="openabonoFacturas()" style="font-size: 11px; padding: 5px 12px; min-height: 30px;">
+                                <i class="feather icon-list" style="font-size: 12px; margin-right: 4px;"></i>
+                                Ver Abonos PreFacturas ({{ totalAbonoFacturas }})
                             </vs-button>
                             <vs-button color="dark" type="border" size="small" v-if="cargoDevoluciones" @click="popupPDF = true" style="font-size: 11px; padding: 5px 12px; min-height: 30px;">
                                 <i class="feather icon-file-text" style="font-size: 12px; margin-right: 4px;"></i>
@@ -220,21 +237,66 @@
                         </div>
 
                         <!-- BLOQUE PREFACTURAS (nuevo - línea compacta) -->
-                        <div v-if="usarComponenteNuevo && cantidadFacturas > 0" style="display: flex; align-items: center; gap: 12px; background: #f8f9fa; border-left: 3px solid #8b5cf6; border-radius: 4px; padding: 6px 10px; margin-bottom: 10px;">
-                            <span style="font-size: 10px; font-weight: 700; color: #475569;">PreFacturas</span>
-                            <vs-chip color="dark" style="font-size: 7px; padding: 1px 5px;">Solo info</vs-chip>
-                            <div style="display: flex; align-items: baseline; gap: 3px;">
-                                <span style="font-size: 9px; color: #64748b;">Docs:</span>
-                                <span style="font-size: 12px; font-weight: 700; color: #1e293b;">{{ cantidadFacturas }}</span>
-                                <span style="font-size: 10px; font-weight: 600; color: #8b5cf6;">${{ totalFacturas | filtrarDecimal }}</span>
+                        <div v-if="usarComponenteNuevo && (cantidadFacturas > 0 || totalAbonoFacturas > 0 || cantidadFacturasOperativasPrefacturas > 0)" class="notas-card-ejecutivo p-3 rounded-xl shadow notas-card-full" style="border-left: 3px solid #8b5cf6;">
+                            <h3 class="notas-title-ejecutivo mb-3">PreFacturas</h3>
+                            <div class="resumen-ejecutivo-row resumen-notas-scroll">
+                                <div class="resumen-ejecutivo-item">
+                                    <span class="resumen-ejecutivo-label">PreFacturas</span>
+                                    <span class="resumen-ejecutivo-main">{{ cantidadFacturas }}</span>
+                                    <span class="resumen-ejecutivo-value">${{ totalFacturas | filtrarDecimal }}</span>
+                                </div>
+                                <div class="resumen-ejecutivo-item">
+                                    <span class="resumen-ejecutivo-label">Devoluciones</span>
+                                    <span class="resumen-ejecutivo-main">{{ devolucionesFacturas.length }}</span>
+                                    <span class="resumen-ejecutivo-value">${{ totalDevolucionesFacturas | filtrarDecimal }}</span>
+                                </div>
+                                <div class="resumen-ejecutivo-item">
+                                    <span class="resumen-ejecutivo-label">Abonos</span>
+                                    <span class="resumen-ejecutivo-main">{{ totalAbonoFacturas }}</span>
+                                    <span class="resumen-ejecutivo-value">${{ abonoFacturas | filtrarDecimal }}</span>
+                                </div>
+                                <div class="resumen-ejecutivo-item">
+                                    <span class="resumen-ejecutivo-label">Retenciones</span>
+                                    <span class="resumen-ejecutivo-main">{{ totalRetencionValor }}</span>
+                                    <span class="resumen-ejecutivo-value">${{ retencionValor | filtrarDecimal }}</span>
+                                </div>
+                                <div class="resumen-ejecutivo-item">
+                                    <span class="resumen-ejecutivo-label">Cruces</span>
+                                    <span class="resumen-ejecutivo-main">{{ totalCruceValor }}</span>
+                                    <span class="resumen-ejecutivo-value">${{ cruceValor | filtrarDecimal }}</span>
+                                </div>
+                                <div class="resumen-ejecutivo-item">
+                                    <span class="resumen-ejecutivo-label">Fact. Operativas</span>
+                                    <span class="resumen-ejecutivo-main">{{ cantidadFacturasOperativasPrefacturas }}</span>
+                                    <span class="resumen-ejecutivo-value">${{ totalFacturasOperativasPrefacturas | filtrarDecimal }}</span>
+                                </div>
+                                <div class="resumen-ejecutivo-item resumen-ejecutivo-item-saldo">
+                                    <span class="resumen-ejecutivo-label">Saldo</span>
+                                    <span class="resumen-ejecutivo-value">${{ saldoPrefacturasNuevo | filtrarDecimal }}</span>
+                                </div>
                             </div>
-                            <div v-if="devolucionesFacturas.length > 0" style="display: flex; align-items: baseline; gap: 3px;">
-                                <span style="font-size: 9px; color: #64748b;">Dev:</span>
-                                <span style="font-size: 12px; font-weight: 700; color: #1e293b;">{{ devolucionesFacturas.length }}</span>
-                                <span style="font-size: 10px; font-weight: 600; color: #8b5cf6;">${{ totalDevolucionesFacturas | filtrarDecimal }}</span>
+                            <div class="mt-4 flex justify-center">
+                                <vs-dropdown vs-custom-content vs-trigger-click>
+                                    <vs-button color="#8b5cf6" type="border" icon="visibility">Ver Detalles</vs-button>
+                                    <vs-dropdown-menu class="w-48">
+                                        <vs-dropdown-item v-if="cantidadFacturas > 0" divider>
+                                            <div @click="popupVerFacturas = true" class="p-2">PreFacturas</div>
+                                        </vs-dropdown-item>
+                                        <vs-dropdown-item v-if="devolucionesFacturas.length > 0" divider>
+                                            <div @click="popupVerFacturasDevoluciones = true" class="p-2">Devoluciones</div>
+                                        </vs-dropdown-item>
+                                        <vs-dropdown-item v-if="totalRetencionValor > 0" divider>
+                                            <div @click="ListadoRetenciones()" class="p-2">Retenciones</div>
+                                        </vs-dropdown-item>
+                                        <vs-dropdown-item v-if="totalCruceValor > 0" divider>
+                                            <div @click="ListadoCruces('facturas')" class="p-2">Cruces</div>
+                                        </vs-dropdown-item>
+                                        <vs-dropdown-item v-if="cantidadFacturasOperativasPrefacturas > 0" divider>
+                                            <div @click="filtroFacturasOperativas='prefacturas'; popupVerFacturasOperativas = true" class="p-2">Fact. Operativas</div>
+                                        </vs-dropdown-item>
+                                    </vs-dropdown-menu>
+                                </vs-dropdown>
                             </div>
-                            <div style="flex: 1"></div>
-                            <vs-button color="primary" type="border" size="small" @click="popupVerFacturas = true" style="font-size: 9px; padding: 2px 10px; min-height: 24px;">Ver</vs-button>
                         </div>
 
                         <!-- BLOQUE NOTAS -->
@@ -275,13 +337,18 @@
                                     <span class="resumen-ejecutivo-value">${{ abonoNotasGestionadoNuevo | filtrarDecimal }}</span>
                                 </div>
                                 <div class="resumen-ejecutivo-item">
+                                    <span class="resumen-ejecutivo-label">Cruces</span>
+                                    <span class="resumen-ejecutivo-main">{{ totalCruceValorNotas }}</span>
+                                    <span class="resumen-ejecutivo-value">${{ cruceValorNotas | filtrarDecimal }}</span>
+                                </div>
+                                <div class="resumen-ejecutivo-item">
                                     <span class="resumen-ejecutivo-label">Fact. Operativas</span>
                                     <span class="resumen-ejecutivo-main">{{ cantidadFacturasOperativasNotas }}</span>
                                     <span class="resumen-ejecutivo-value">${{ totalFacturasOperativasNotas | filtrarDecimal }}</span>
                                 </div>
                                 <div class="resumen-ejecutivo-item resumen-ejecutivo-item-saldo">
                                     <span class="resumen-ejecutivo-label">Saldo</span>
-                                    <span class="resumen-ejecutivo-value">${{ saldoPendienteNuevo | filtrarDecimal }}</span>
+                                    <span class="resumen-ejecutivo-value">${{ saldoNotasNuevo | filtrarDecimal }}</span>
                                 </div>
                             </div>
 
@@ -301,7 +368,7 @@
                                                 Devoluciones
                                             </div>
                                         </vs-dropdown-item>
-                                        <vs-dropdown-item v-if="!usarComponenteNuevo && totalCruceValorNotas > 0" divider>
+                                        <vs-dropdown-item v-if="totalCruceValorNotas > 0" divider>
                                             <div @click="ListadoCruces('notas')" class="p-2">
                                                 Cruces
                                             </div>
@@ -451,8 +518,8 @@
             <div class="abono-nuevo-header">
                 <div class="abono-nuevo-header-left">
                     <!-- <div class="abono-nuevo-eyebrow">Nuevo flujo</div> -->
-                    <div class="abono-nuevo-title">Abono a Notas</div>
-                    <div class="abono-nuevo-subtitle">Distribuye el valor entre las notas y valida que cuadre exacto.</div>
+                    <div class="abono-nuevo-title">Abono a {{ tabAbono.notasOfactura == 0 ? 'PreFacturas' : 'Notas' }}</div>
+                    <div class="abono-nuevo-subtitle">Distribuye el valor entre los documentos y valida que cuadre exacto.</div>
                 </div>
                 <div class="abono-nuevo-summary">
                     <div class="abono-summary-card">
@@ -471,7 +538,7 @@
             </div>
 
             <div class="abono-nuevo-badges">
-                <span class="abono-chip abono-chip-primary">Destino: Notas</span>
+                <span class="abono-chip abono-chip-primary">Destino: {{ tabAbono.notasOfactura == 0 ? 'PreFacturas' : 'Notas' }}</span>
                 <span class="abono-chip">Concepto oculto para usuario</span>
                 <span class="abono-chip">Validación: suma exacta</span>
             </div>
@@ -498,13 +565,13 @@
                 </div>
                 <div class="abono-field">
                     <label>Valor a distribuir</label>
-                    <vs-input type="number" class="w-full" v-model="tabAbono.valor" placeholder="Valor" @input="calcularTotalDistribuidoAbonoNuevo" />
+                    <vs-input type="text" inputmode="decimal" class="w-full" v-model="tabAbono.valor" placeholder="0.00" @input="tabAbono.valor = normalizarMonto(tabAbono.valor); calcularTotalDistribuidoAbonoNuevo()" />
                 </div>
                 <div class="abono-field">
                     <label>Destino</label>
                     <div class="flex gap-4 pt-2 abono-destino-fixed">
-                        <vs-radio v-model="tabAbono.notasOfactura" vs-name="radiosNotasNuevo" vs-value="1">Notas</vs-radio>
-                        <vs-radio v-model="tabAbono.notasOfactura" vs-name="radiosNotasNuevo" vs-value="0" disabled>Facturas</vs-radio>
+                        <vs-radio v-model="tabAbono.notasOfactura" vs-name="radiosNotasNuevo" vs-value="1" :disabled="cantidadNotas == 0">Notas</vs-radio>
+                        <vs-radio v-model="tabAbono.notasOfactura" vs-name="radiosNotasNuevo" vs-value="0" :disabled="cantidadFacturas == 0">PreFacturas</vs-radio>
                     </div>
                 </div>
             </div>
@@ -513,6 +580,7 @@
                 <div class="abono-section-title">Distribución por documento</div>
                 <div class="abono-table-head">
                     <span>Documento</span>
+                    <span>Factura Perseo</span>
                     <span>Valor</span>
                     <span>Ya abonado</span>
                     <span>Disponible</span>
@@ -521,14 +589,15 @@
                 <div v-if="documentosAbonoNuevo.length > 0" class="abono-table-body">
                     <div v-for="(tr, indextr) in documentosAbonoNuevo" :key="indextr" class="abono-table-row" :class="{ 'abono-table-row-disabled': Number(tr.saldo_disponible) <= 0 }">
                         <span class="abono-doc-code">{{ tr.ven_codigo }}</span>
+                        <span>{{ tr.factura_perseo || '—' }}</span>
                         <span>${{ Number(tr.ven_valor).toFixed(2) }}</span>
                         <span>${{ Number(tr.ven_valor_abono).toFixed(2) }}</span>
                         <span class="abono-disponible">${{ Number(tr.saldo_disponible).toFixed(2) }}</span>
-                        <vs-input type="number" class="abono-input-mini" v-model="tr.abono_manual" @input="actualizarDistribucionAbonoNuevo(indextr)" :max="tr.saldo_disponible" min="0" :disabled="Number(tr.saldo_disponible) <= 0" />
+                        <vs-input type="text" inputmode="decimal" class="abono-input-mini" v-model="tr.abono_manual" @input="tr.abono_manual = normalizarMonto(tr.abono_manual); actualizarDistribucionAbonoNuevo(indextr)" :disabled="Number(tr.saldo_disponible) <= 0" />
                     </div>
                 </div>
                 <div v-else class="abono-empty-state">
-                    No hay notas disponibles para distribuir.
+                    No hay {{ tabAbono.notasOfactura == 0 ? 'prefacturas' : 'notas' }} disponibles para distribuir.
                 </div>
             </div>
 
@@ -803,8 +872,8 @@
                 :tiposDocumento="tiposDocumento"
                 ref="hijoComponente" />
             <div v-else>
-                <reporteNuevo v-if="usarComponenteNuevo" :datosCliente="datosCliente" :empresaCobranza="empresaCobranza" :periodoPuntosOInstitucion="periodoPuntosOInstitucion" :periodoSelect="periodoSelect" :devoluciones_all="devoluciones_all" ref="hijoComponente" />
-                <reporte v-else :datosCliente="datosCliente" :empresaCobranza="empresaCobranza" :periodoPuntosOInstitucion="periodoPuntosOInstitucion" :periodoSelect="periodoSelect" :devoluciones_all="devoluciones_all" ref="hijoComponente" />
+                <!-- Con prefacturas habilitadas, el modo nuevo usa el reporte completo (prefacturas + notas) -->
+                <reporte :datosCliente="datosCliente" :empresaCobranza="empresaCobranza" :periodoPuntosOInstitucion="periodoPuntosOInstitucion" :periodoSelect="periodoSelect" :devoluciones_all="devoluciones_all" ref="hijoComponente" />
             </div>
         </div>
     </vs-popup>
@@ -854,7 +923,7 @@
     </vs-popup>
     <!-- SECCION NUEVA RETENCION -->
     <vs-popup fullscreen class="informacionformhijo" @close="MetodosInicio()" title="Nueva Retención" :active.sync="popupRetencionNew">
-        <RetencionesComponent v-if="popupRetencionNew" :verificareditornew="verificareditornew" :datos="datosCliente[0]" :empresa="empresaCobranza" @change="changeHandleRetencionComponent" />
+        <RetencionesComponent v-if="popupRetencionNew" :verificareditornew="verificareditornew" :datos="datosCliente[0]" :empresa="empresaCobranza" :origen="usarComponenteNuevo ? 'prefacturas' : ''" :periodo="usarComponenteNuevo ? periodoPuntosOInstitucion : ''" @change="changeHandleRetencionComponent" />
     </vs-popup>
     <!-- SECCION LISTADO RETENCIONES -->
     <vs-popup fullscreen class="informacionformhijo" @close="MetodosInicio()" title="Listado Retenciones" :active.sync="popupListadoRetencion">
@@ -863,7 +932,7 @@
     <!-- SECCION CUENTAS CRUZADAS -->
     <!-- CREAR CRUCE -->
     <vs-popup fullscreen class="informacionformhijo" @close="CerrarCrearcionCruce('cancelar-guardado')" title="Crear Cruce" :active.sync="popupCuentasCruzadas">
-        <createdCuentasCruzadas v-if="popupCuentasCruzadas" :datos="datosCliente[0]" :empresa="empresaCobranza" :periodoSelect="periodoSelect" :usarComponenteNuevo="usarComponenteNuevo" @CerrarCrearcionCruce="CerrarCrearcionCruce" />
+        <createdCuentasCruzadas v-if="popupCuentasCruzadas" :datos="datosCliente[0]" :empresa="empresaCobranza" :periodoSelect="periodoSelect" @CerrarCrearcionCruce="CerrarCrearcionCruce" />
     </vs-popup>
     <!-- SECCION LISTADO CRUCES -->
     <vs-popup fullscreen class="informacionformhijo" title="Listado Cruces" :active.sync="popupListadoCruces">
@@ -1012,21 +1081,36 @@ export default {
             let resultado = base - ajuste;
             return resultado > 0 ? resultado : 0;
         },
+        totalDocumentosNuevo() {
+            return Number(this.totalFacturas) + Number(this.totalNotas);
+        },
+        totalPagosNotasNuevo() {
+            return Number(this.totalDevolucionesNotas) + Number(this.abonoNotasGestionadoNuevo) + Number(this.cruceValorNotas);
+        },
+        totalPagosPrefacturasNuevo() {
+            return Number(this.totalDevolucionesFacturas) + Number(this.abonoFacturas) + Number(this.retencionValor) + Number(this.cruceValor);
+        },
         totalPagosNuevo() {
-            return Number(this.totalDevolucionesNotas) + Number(this.abonoNotasGestionadoNuevo);
+            return this.totalPagosNotasNuevo + this.totalPagosPrefacturasNuevo;
+        },
+        saldoNotasNuevo() {
+            return (Number(this.totalNotas) - this.totalPagosNotasNuevo) + Number(this.totalFacturasOperativasNotas);
+        },
+        saldoPrefacturasNuevo() {
+            return (Number(this.totalFacturas) - this.totalPagosPrefacturasNuevo) + Number(this.totalFacturasOperativasPrefacturas);
         },
         saldoPendienteNuevo() {
-            return (Number(this.totalNotas) - Number(this.totalDevolucionesNotas) - Number(this.abonoNotasGestionadoNuevo)) + Number(this.totalFacturasOperativasNotas);
+            return this.saldoNotasNuevo + this.saldoPrefacturasNuevo;
         },
         totalDistribuidoAbonoNuevo() {
             let total = 0;
             for (let i = 0; i < this.documentosAbonoNuevo.length; i++) {
                 total += this.documentosAbonoNuevo[i].abono_manual ? Number(this.documentosAbonoNuevo[i].abono_manual) : 0;
             }
-            return total;
+            return this.redondear2(total);
         },
         saldoPendienteDistribucionNuevo() {
-            return Number(this.tabAbono.valor) - Number(this.totalDistribuidoAbonoNuevo);
+            return this.redondear2(Number(this.tabAbono.valor) - Number(this.totalDistribuidoAbonoNuevo));
         },
         abonoVentasJsonNuevo() {
             return this.documentosAbonoNuevo.map(item => {
@@ -1034,13 +1118,13 @@ export default {
                     ven_codigo: item.ven_codigo,
                     ven_valor: item.ven_valor,
                     ven_valor_abono: item.ven_valor_abono,
-                    abono_manual: item.abono_manual ? Number(item.abono_manual) : 0,
+                    abono_manual: item.abono_manual ? this.redondear2(item.abono_manual) : 0,
                     saldo_disponible: item.saldo_disponible,
                 };
             });
         },
         avanceCobroNuevo() {
-            let total = Number(this.totalNotas);
+            let total = Number(this.totalDocumentosNuevo);
             if (total <= 0) {
                 return 0;
             }
@@ -1054,7 +1138,7 @@ export default {
             return porcentaje;
         },
         estadoCobranzaNuevo() {
-            if (Number(this.totalNotas) <= 0) {
+            if (Number(this.totalDocumentosNuevo) <= 0) {
                 return 'Sin cartera';
             }
             if (Number(this.saldoPendienteNuevo) <= 0) {
@@ -1066,7 +1150,7 @@ export default {
             return 'Riesgo alto';
         },
         colorEstadoCobranzaNuevo() {
-            if (Number(this.totalNotas) <= 0) {
+            if (Number(this.totalDocumentosNuevo) <= 0) {
                 return 'primary';
             }
             if (Number(this.saldoPendienteNuevo) <= 0) {
@@ -1078,7 +1162,7 @@ export default {
             return 'danger';
         },
         descripcionEstadoCobranzaNuevo() {
-            if (Number(this.totalNotas) <= 0) {
+            if (Number(this.totalDocumentosNuevo) <= 0) {
                 return 'No hay valores pendientes para gestionar.';
             }
             if (Number(this.saldoPendienteNuevo) <= 0) {
@@ -1312,6 +1396,11 @@ export default {
         }
     },
     watch: {
+        'tabAbono.notasOfactura'() {
+            if (this.usarComponenteNuevo && this.popupAbonos) {
+                this.inicializarDocumentosAbonoNuevo();
+            }
+        },
         refreshTotalesKey() {
             let me = this;
             if (!me.usarComponenteNuevo) {
@@ -1897,7 +1986,8 @@ export default {
         newAbono() {
             let me = this;
             me.tabAbono.valor = '';
-            me.tabAbono.notasOfactura = me.usarComponenteNuevo ? 1 : '';
+            // Componente nuevo: destino por defecto Notas, o PreFacturas si el cliente solo tiene prefacturas
+            me.tabAbono.notasOfactura = me.usarComponenteNuevo ? (me.cantidadNotas == 0 && me.cantidadFacturas > 0 ? '0' : '1') : '';
             me.tabAbono.fecha = new Date().toISOString().substr(0, 10);
             me.tabAbono.cuenta = '';
             me.tabAbono.numeroDocumento = '';
@@ -1914,25 +2004,39 @@ export default {
         inicializarDocumentosAbonoNuevo() {
             let me = this;
             me.documentosAbonoNuevo = [];
-            if (!me.arreglonotas || me.arreglonotas.length == 0) {
+            let documentos = me.tabAbono.notasOfactura == 0 ? me.arreglofacturas : me.arreglonotas;
+            if (!documentos || documentos.length == 0) {
                 return;
             }
-            for (let i = 0; i < me.arreglonotas.length; i++) {
-                let nota = me.arreglonotas[i];
+            for (let i = 0; i < documentos.length; i++) {
+                let nota = documentos[i];
                 let valor = nota && nota.ven_valor ? Number(nota.ven_valor) : 0;
                 let abonado = nota && nota.ven_valor_abono ? Number(nota.ven_valor_abono) : 0;
-                let saldo = valor - abonado;
+                let saldo = me.redondear2(valor - abonado);
                 if (saldo < 0) {
                     saldo = 0;
                 }
                 me.documentosAbonoNuevo.push({
                     ven_codigo: nota.ven_codigo,
+                    factura_perseo: nota.factura_perseo || '',
                     ven_valor: valor,
                     ven_valor_abono: abonado,
                     saldo_disponible: saldo,
                     abono_manual: 0,
                 });
             }
+        },
+        // Montos siempre con punto decimal: la coma se convierte en punto, solo digitos y maximo 2 decimales
+        redondear2(valor) {
+            return Math.round(((Number(valor) || 0) + Number.EPSILON) * 100) / 100;
+        },
+        normalizarMonto(valor) {
+            let texto = String(valor == null ? '' : valor).replace(/,/g, '.').replace(/[^0-9.]/g, '');
+            let partes = texto.split('.');
+            if (partes.length > 1) {
+                texto = partes[0] + '.' + partes.slice(1).join('').slice(0, 2);
+            }
+            return texto;
         },
         actualizarDistribucionAbonoNuevo(index) {
             let me = this;
@@ -1994,9 +2098,6 @@ export default {
         },
         guardarAbono() {
             let me = this;
-            if (me.usarComponenteNuevo) {
-                me.tabAbono.notasOfactura = 1;
-            }
             let totalesFacturaNotas = (me.totalFacturas + me.totalNotas).toFixed(2);
 
             if (!me.tabAbono.fecha) {
@@ -2110,15 +2211,15 @@ export default {
             formData.append("abono_totalNotas", (me.totalNotas).toFixed(2));
             formData.append("abono_totalFacturas", (me.totalFacturas).toFixed(2));
             formData.append('abono_clientePerseo', me.usuario.idusuario);
-            formData.append('idClientePerseo', me.datosCliente[0].clientesid);
-            formData.append('clienteCodigoPerseo', me.datosCliente[0].clientescodigo);
+            formData.append('idClientePerseo', me.datosCliente[0].clientesid_perseo || me.datosCliente[0].clientesid);
+            formData.append('clienteCodigoPerseo', me.datosCliente[0].clientescodigo || '');
             formData.append('user_created', me.usuario.idusuario);
             formData.append('abono_concepto', abonoConcepto);
             formData.append('abono_ruc_cliente', me.datosCliente[0].identificacion);
             if (me.usarComponenteNuevo) {
                 formData.append('abono_ventas', JSON.stringify(me.abonoVentasJsonNuevo));
                 formData.append('abono_total_distribuido', me.totalDistribuidoAbonoNuevo);
-                formData.append('abono_tipo_destino', 'notas');
+                formData.append('abono_tipo_destino', me.tabAbono.notasOfactura == 0 ? 'facturas' : 'notas');
             }
             // formData.append("tipo", me.setMenu );
             me.$vs.loading();
@@ -2466,10 +2567,6 @@ export default {
             // Función genérica para procesar facturas o notas
             const procesarDevoluciones = async (documentos, tipo) => {
                 const devoluciones = await Promise.all(documentos.map(async (documento) => {
-                    // Si usamos componente nuevo, ignoramos las que sean de tipo prefactura (PF-)
-                    if (me.usarComponenteNuevo && documento.ven_codigo.includes('PF-')) {
-                        return [];
-                    }
                     const detalles = await obtenerDetallesDevolucion(documento.ven_codigo);
                     return detalles.map(devolucion => ({
                         codigo_devolucion: devolucion.codigo_devolucion,
@@ -2491,18 +2588,11 @@ export default {
             };
 
             try {
-                // Si usamos el componente nuevo, NO consultamos facturas/prefacturas, solo notas
-                if (me.usarComponenteNuevo) {
-                    await Promise.all([
-                        procesarDevoluciones(notas, 'notas')
-                    ]);
-                } else {
-                    // Ejecutar ambas funciones en paralelo
-                    await Promise.all([
-                        procesarDevoluciones(facturas, 'facturas'),
-                        procesarDevoluciones(notas, 'notas')
-                    ]);
-                }
+                // Ejecutar ambas funciones en paralelo
+                await Promise.all([
+                    procesarDevoluciones(facturas, 'facturas'),
+                    procesarDevoluciones(notas, 'notas')
+                ]);
 
                 // Calcular los totales por separado para facturas y notas
                 me.totalDevolucionesFacturas = me.devolucionesFacturas.reduce((total, devolucion) => total + devolucion.total_descuento, 0);
@@ -2874,8 +2964,8 @@ export default {
             formData.append('abono_empresa', me.empresa.id);
             formData.append('abono_clientePerseo', me.datosCliente[0].identificacion);
 
-            formData.append('idClientePerseo', me.datosCliente[0].clientesid);
-            formData.append('clienteCodigoPerseo', me.datosCliente[0].clientescodigo);
+            formData.append('idClientePerseo', me.datosCliente[0].clientesid_perseo || me.datosCliente[0].clientesid);
+            formData.append('clienteCodigoPerseo', me.datosCliente[0].clientescodigo || '');
             formData.append('abono_ruc_cliente', me.datosCliente[0].identificacion);
 
             me.$vs.loading();
@@ -3820,7 +3910,7 @@ export default {
 .abono-table-head,
 .abono-table-row {
     display: grid;
-    grid-template-columns: 1.25fr 0.8fr 0.95fr 0.95fr 1fr;
+    grid-template-columns: 1.25fr 1fr 0.8fr 0.95fr 0.95fr 1fr;
     gap: 8px;
     align-items: center;
 }

@@ -1,29 +1,28 @@
 <template>
-    <div>
-        <p class="text-primary font-semibold mt-3" style="font-size:19px;opacity:0.8;">Listado de libros</p>
-        <p>!Para crear un libro debe asignar una asignatura - Un libro tiene un asignatura</p>
-        <br>
-        <div class="vx-row mb-6">
-            <div class="vx-col xl:1/2 lg:w-1/2 md:w-1/2 sm:w-full">
-                <!-- currency -->
-                <vx-input-group class="mb-base" style="display:flex;flex-wrap: wrap;">
-                    <template slot="prepend">
-                    <div class="prepend-text bg-primary">
-                        <span>Búsqueda</span>
-                    </div>
-                    </template>
-                    <vs-input v-model="busqueda" @keyup.enter="LibrosBusqueda()"/>
-                </vx-input-group>
-                <!-- /currency -->
-            </div>
-            <div class="vx-col xl:1/2 lg:w-1/2 md:w-1/2 sm:w-full">
-              <div class="flex" style="flex-wrap: wrap;">
-                 <div class="ml-3">
-                  <vs-button @click="LibrosBusqueda();">Buscar</vs-button>
-                 </div>
-              </div>
+    <div class="sl">
+        <!-- Encabezado -->
+        <div class="sl-header">
+            <div class="sl-titulo">
+                <div class="sl-titulo-icono"><i class="fas fa-book"></i></div>
+                <div>
+                    <h3>Listado de libros</h3>
+                    <span>Para crear un libro debe asignar una asignatura: un libro tiene una asignatura.</span>
+                </div>
             </div>
         </div>
+
+        <!-- Búsqueda -->
+        <div class="sl-buscador-card">
+            <div class="sl-buscador-titulo"><i class="feather icon-search"></i> Búsqueda</div>
+            <div class="sl-buscador">
+                <div class="sl-input">
+                    <i class="feather icon-search"></i>
+                    <input type="text" v-model="busqueda" placeholder="Buscar libro por nombre, código o serie..." autocomplete="off" @keyup.enter="LibrosBusqueda()" />
+                </div>
+                <button type="button" class="sl-btn-buscar" @click="LibrosBusqueda();"><i class="feather icon-search"></i> Buscar</button>
+            </div>
+        </div>
+
         <!--LISTADO-->
         <ListadoLibrosVue :arreglosLibros ="arreglosLibros" @recharge="recharge" @nuevoLibro="nuevoLibro"/>
     </div>
@@ -96,4 +95,101 @@ export default{
 .busqueda{
     width:100%!important;
 }
+
+/* Búsqueda de libros (mismo patron visual que Movimientos y Empresas) */
+.sl {
+    --sl-primario: #046AE7;
+    --sl-borde: #e8eaf1;
+    --sl-texto: #2c3e50;
+    --sl-muted: #8a91a5;
+}
+.sl-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 12px 0 16px;
+    padding: 16px 20px;
+    background: #eef5fe;
+    border: 1px solid #c3dafb;
+    border-left: 4px solid var(--sl-primario);
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(34, 41, 47, .06);
+}
+.sl-titulo { display: flex; align-items: center; gap: 14px; }
+.sl-titulo-icono {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: #fff;
+    background: var(--sl-primario);
+    box-shadow: 0 6px 14px rgba(4, 106, 231, .3);
+}
+.sl-titulo h3 { margin: 0; font-size: 17px; font-weight: 800; color: var(--sl-texto); }
+.sl-titulo span { font-size: 12px; color: var(--sl-muted); }
+.sl-buscador-card {
+    margin-bottom: 16px;
+    padding: 14px 18px;
+    background: #fff;
+    border: 1px solid var(--sl-borde);
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(34, 41, 47, .06);
+}
+.sl-buscador-titulo {
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sl-muted);
+}
+.sl-buscador-titulo i { margin-right: 6px; color: var(--sl-primario); }
+.sl-buscador { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.sl-input { position: relative; flex: 1; min-width: 260px; max-width: 560px; }
+.sl-input i {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--sl-muted);
+}
+.sl-input input {
+    width: 100%;
+    height: 42px;
+    padding: 0 14px 0 40px;
+    font-size: 13px;
+    color: var(--sl-texto);
+    border: 1px solid #e0e3ec;
+    border-radius: 10px;
+    background: #fbfbfe;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+.sl-input input:focus {
+    border-color: #046AE7;
+    box-shadow: 0 0 0 3px rgba(4, 106, 231, .15);
+    background: #fff;
+}
+.sl-btn-buscar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 22px;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    background: var(--sl-primario);
+    box-shadow: 0 6px 14px rgba(4, 106, 231, .28);
+    transition: transform .1s;
+}
+.sl-btn-buscar:hover { transform: translateY(-1px); }
 </style>

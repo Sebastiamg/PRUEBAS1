@@ -1,53 +1,30 @@
 
 <template>
-<div class="vx-row">
-    <div class="vx-col w-full">
-        <vx-card he title-color="primary">
-            <vue-dropzone class="vx-card" ref="dropzone" id="drop1" @vdropzone-complete="guardar" :options="dropzoneOptions"></vue-dropzone>
-        </vx-card>
-        <!-- <vs-table max-items="10" search pagination :data="listaContenido">
-            <template slot="thead">
-                <vs-th>Archivo</vs-th>
-                <vs-th>Fecha de registro</vs-th>
-                <vs-th>Eliminar</vs-th>
-            </template>
-            <template slot-scope="{data}">
-                <vs-tr :key="indextr" v-for="(tr, indextr) in data">
-                    <vs-td :data="data[indextr].nombre">
-                        <a v-bind:href="'./'+data[indextr].url" target="_blank">
-                            <p>
-                                {{data[indextr].nombre}}
-                            </p>
-                        </a>
-                    </vs-td>
-                    <vs-td :data="data[indextr].updated_at">
-                        {{data[indextr].updated_at}}
-                    </vs-td>
-                    <vs-td :data="tr">
-                        <div class="flex">
-                            <vs-button type="border" size="small" icon-pack="feather" icon="icon-trash" class="mr-2" color="danger" @click="quitarContenido(tr.idcontenido)"></vs-button>
-                        </div>
-                    </vs-td>
-                </vs-tr>
-            </template>
-        </vs-table> -->
-        <div class="vx-row">
-            <div class="vx-col w-full mt-4 sm:w-1/4 md:w-1/4 lg:w-2/4 xl:w-4/4  mt-3" v-for="(item,$index) in listaContenido" :key="$index">
-                <vx-card class="text-center">
-                    <vs-alert color="#fff" active="true" class="responsive card-img-top">
-                        <a v-bind:href="$data_url+'tareas/'+item.url" :download="item.nombre" target="_blank">
-                            <p>
-                                {{item.nombre}}
-                            </p>
-                        </a>
-                    </vs-alert>
-                    <vs-avatar color="primary" icon-pack="feather" icon="icon-file" />
-                    <p class="mt-2">{{item.updated_at}}</p>
-                    <vs-button type="line" v-if="item.curso_idcurso != null" @click="quitarContenido(item.idcontenido)" line-origin="right" color="danger">Eliminar</vs-button>
-                </vx-card>
-            </div>
-        </div>
+<div class="ct">
+    <!-- Subir archivo -->
+    <div class="ct-zona">
+        <vue-dropzone class="ct-drop" ref="dropzone" id="drop1" @vdropzone-complete="guardar" :options="dropzoneOptions"></vue-dropzone>
     </div>
+
+    <!-- Archivos del curso -->
+    <div class="ct-barra">
+        <span class="ct-cantidad">{{ listaContenido.length }} {{ listaContenido.length === 1 ? 'archivo' : 'archivos' }}</span>
+    </div>
+
+    <p v-if="!listaContenido.length" class="ct-vacio">Aún no has subido archivos a este curso.</p>
+
+    <ul v-else class="ct-lista">
+        <li v-for="(item,$index) in listaContenido" :key="$index" class="ct-tarjeta">
+            <span class="ct-icono"><feather-icon icon="FileTextIcon" svgClasses="w-5 h-5" /></span>
+            <div class="ct-texto">
+                <a class="ct-nombre" :title="item.nombre" v-bind:href="$data_url+'tareas/'+item.url" :download="item.nombre" target="_blank">{{item.nombre}}</a>
+                <span class="ct-fecha">{{item.updated_at}}</span>
+            </div>
+            <button v-if="item.curso_idcurso != null" type="button" class="ct-eliminar" title="Eliminar archivo" aria-label="Eliminar archivo" @click="quitarContenido(item.idcontenido)">
+                <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" /> Eliminar
+            </button>
+        </li>
+    </ul>
 </div>
 </template>
 
@@ -84,6 +61,11 @@ export default {
                 }
             },
         }
+    },
+    watch: {
+        listaContenido(v) {
+            this.$emit('cantidad', Array.isArray(v) ? v.length : 0)
+        },
     },
     mounted() {
         this.getAsignaturas();
@@ -177,3 +159,31 @@ export default {
     },
 }
 </script>
+
+<style>
+/* Zona de arrastre (vue2-dropzone) */
+.ct-zona .vue-dropzone { min-height: 120px; padding: 18px; font-family: inherit; color: #64748b; background: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 14px; transition: border-color 0.15s ease, background 0.15s ease; }
+.ct-zona .vue-dropzone:hover { background: #f0f9ff; border-color: #7dd3fc; }
+.ct-zona .vue-dropzone .dz-message { margin: 1.4em 0; font-size: 0.95rem; font-weight: 500; color: #475569; }
+.ct-zona .vue-dropzone .dz-message i { margin-right: 6px; color: #0284c7; }
+</style>
+
+<style scoped>
+button, select, input, textarea { font-family: inherit; }
+.ct { padding-bottom: 8px; }
+.ct-zona { margin-bottom: 18px; }
+.ct-barra { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.ct-cantidad { font-size: 0.85rem; font-weight: 600; color: #64748b; }
+.ct-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
+.ct-lista { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ct-tarjeta { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.ct-icono { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; color: #0369a1; background: #f0f9ff; border-radius: 10px; }
+.ct-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ct-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; font-weight: 600; color: #0f172a; text-decoration: none; }
+.ct-nombre:hover { color: #0369a1; text-decoration: underline; }
+.ct-fecha { font-size: 0.75rem; color: #94a3b8; }
+.ct-eliminar { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 500; color: #dc2626; background: #fff; border: 1px solid #fecaca; border-radius: 8px; cursor: pointer; }
+.ct-eliminar:hover { background: #fef2f2; }
+@media (min-width: 640px) { .ct-lista { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .ct-lista { grid-template-columns: repeat(3, 1fr); } }
+</style>

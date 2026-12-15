@@ -1,266 +1,115 @@
 <template>
-<div>
-    <vx-card>
-        <center>
-            <h2 v-if="libros[0]"><b>{{libros[0].nombrelibro}}</b></h2>
-        </center>
-        <vs-collapse :type="type">
-            <vs-collapse-item icon-pack="feather" icon-arrow="icon-book">
-                <div slot="header">
-                    Libro
-                </div>
-                <div>
-                    <div v-if="libros.length > 0">
-                        <DesgloseLibroDetalleVue :libros="libros" :unidadesLibro="unidadesLibro" />
-                    </div>
-                </div>
-            </vs-collapse-item>
-            <vs-collapse-item icon-pack="feather" icon-arrow="icon-folder">
-                <div slot="header">
-                    Cursos
-                </div>
-                <cursosLibroDocente :libros="libros" />
-            </vs-collapse-item>
-            <vs-collapse-item icon-pack="feather" icon-arrow="icon-book" v-if="id_folleto > 0">
-                <div slot="header">
-                    Folletos
-                </div>
-                <div v-if="arrayFolleto.length > 0">
-                    <DesgloseLibroDetalleVue :libros="arrayFolleto" :unidadesLibro="arrayUnidadesFolleto" />
-                </div>
-            </vs-collapse-item>
-            <vs-collapse-item icon-pack="feather" icon-arrow="icon-file">
-                <div slot="header">
-                    Planificaciones
-                </div>
-                <div class="vx-col w-full mb-6 mt-6">
-                    <vx-card>
-                        <vs-list>
-                            <!-- <vs-list-header title="Planificaciones" color="primary"></vs-list-header> -->
-                            <vs-list-item v-for="(item,$index) in planificaciones" :key="$index" v-bind:title="item.nombreplanificacion" v-bind:subtitle="item.descripcionplanificacion">
-                                <template slot="avatar">
-                                    <vs-avatar color="primary" icon-pack="feather" icon="icon-download" />
-                                </template>
-                                <div v-if="usuario.id_group == 16">
-                                    <vs-button @click="verPlanificacion(item)" v-if="planificacion.visualizar == '1'" class="btn_ver mr-1" target="_blank" color="success">Visualizar</vs-button>
-                                    <vs-button v-if="grupo_usuario != 9 && planificacion.descargar == '1'" @click="descargarPlanificacion(item)" class="btn_ver" color="primary">Descargar</vs-button>
-                                </div>
-                                <div v-else>
-                                    <vs-button @click="verPlanificacion(item)" class="btn_ver mr-1" target="_blank" color="success">Visualizar</vs-button>
-                                    <vs-button v-if="grupo_usuario != 9" @click="descargarPlanificacion(item)" class="btn_ver" color="primary">Descargar</vs-button>
-                                </div>
+<div class="dlb">
+    <!-- Encabezado: portada, nombre y aviso de libro Plus -->
+    <button type="button" class="dlb-volver" title="Regresar a la pantalla anterior" aria-label="Regresar a la pantalla anterior" @click="volver">
+        <feather-icon icon="ArrowLeftIcon" svgClasses="w-5 h-5" /> Regresar
+    </button>
+    <div class="dlb-cab">
+        <div class="dlb-portada-caja">
+            <img v-if="libros[0]" class="dlb-portada" :src="portadaLibro(libros[0])" :alt="'Portada de ' + libros[0].nombrelibro" @error="$event.target.style.visibility = 'hidden'">
+            <div v-else class="dlb-esqueleto dlb-portada"></div>
+        </div>
+        <div class="dlb-cab-texto">
+            <h1 v-if="libros[0]" class="dlb-titulo">{{ libros[0].nombrelibro }}</h1>
+            <div v-else class="dlb-esqueleto" style="height:1.6rem;width:60%;"></div>
+            <p v-if="id_folleto > 0" class="dlb-plus">
+                <feather-icon icon="FileTextIcon" svgClasses="w-3 h-3" /> Este libro viene con su folleto
+            </p>
+            <p class="dlb-sub">Elige una unidad para ver sus actividades, videos y recursos.</p>
+        </div>
+        <!-- Abrir el libro: con o sin respuestas (y las otras versiones que tenga) -->
+        <div v-if="versiones.length" class="dlb-abrir" @click.stop>
+            <button type="button" class="dlb-btn-abrir" aria-haspopup="true" :aria-expanded="String(menuAbierto)" @click="menuAbierto = !menuAbierto">
+                <feather-icon icon="BookOpenIcon" svgClasses="w-4 h-4" /> Abrir libro
+                <feather-icon icon="ChevronDownIcon" svgClasses="w-4 h-4" />
+            </button>
+            <ul v-if="menuAbierto" class="dlb-menu" role="menu">
+                <li v-for="v in versiones" :key="v.id" role="none">
+                    <button type="button" role="menuitem" class="dlb-menu-item" @click="abrirVersion(v)">
+                        <feather-icon :icon="v.icono" svgClasses="w-4 h-4" /> {{ v.label }}
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </div>
 
-                            </vs-list-item>
-                        </vs-list>
-                    </vx-card>
-                </div>
-            </vs-collapse-item>
-            <vs-collapse-item icon-pack="feather" icon-arrow="icon-folder">
-                <div slot="header">
-                    Recursos adicionales
-                </div>
-                <div class="vx-row">
-                    <div class="vx-col w-1/2 md:w-1/3 xl:w-1/4 mt-4" style="min-height: 250px;">
-                        <vx-card v-if="grupo_usuario == 10" class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);$router.push('/director/institucion/docentes/contenidos/libro/zonadiversion')">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" v-bind:src="$data_url+'archivos/upload/desglose_libros/img_juego.png'">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Zona de diversión
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
-                        <vx-card v-if="grupo_usuario != 10" class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);$router.push('/docente/tipos_juegos_docente')">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" v-bind:src="$data_url+'archivos/upload/desglose_libros/img_juego.png'">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Zona de diversión
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
+    <!-- Pestañas -->
+    <div class="dlb-tabs" role="tablist">
+        <button v-for="t in pestanas" :key="t.id" type="button" role="tab" class="dlb-tab"
+            :class="{ 'dlb-tab-activa': tab === t.id }" :aria-selected="String(tab === t.id)" @click="cambiarTab(t.id)">
+            <feather-icon :icon="t.icono" svgClasses="w-4 h-4" /> {{ t.nombre }}
+        </button>
+    </div>
 
-                    </div>
+    <!-- UNIDADES -->
+    <div v-show="tab === 'unidades'" class="dlb-panel" role="tabpanel">
+        <!-- Libro Plus: elegir si ver las unidades del libro o las del folleto -->
+        <div v-if="id_folleto > 0" class="dlb-selector" role="group" aria-label="Ver unidades de">
+            <button type="button" class="dlb-sel" :class="{ 'dlb-sel-activo': vista === 'libro' }" @click="vista = 'libro'">
+                <feather-icon icon="BookOpenIcon" svgClasses="w-4 h-4" /> Libro <small>· {{ unidadesLibro.length }}</small>
+            </button>
+            <button type="button" class="dlb-sel" :class="{ 'dlb-sel-activo': vista === 'folleto' }" @click="vista = 'folleto'">
+                <feather-icon icon="FileTextIcon" svgClasses="w-4 h-4" /> Folleto <small v-if="arrayFolleto.length">· {{ arrayUnidadesFolleto.length }}</small>
+            </button>
+        </div>
+        <div v-if="libros.length > 0" v-show="vista === 'libro'">
+            <DesgloseLibroDetalleVue ref="detalleLibro" :libros="libros" :unidadesLibro="unidadesLibro" />
+        </div>
+        <div v-if="id_folleto > 0 && arrayFolleto.length > 0" v-show="vista === 'folleto'">
+            <DesgloseLibroDetalleVue ref="detalleFolleto" :libros="arrayFolleto" :unidadesLibro="arrayUnidadesFolleto" />
+        </div>
+        <p v-if="id_folleto > 0 && vista === 'folleto' && !arrayFolleto.length" class="dlb-vacio">Cargando el folleto…</p>
+    </div>
 
-                    <div class="vx-col w-1/2 md:w-1/3 xl:w-1/4 mt-4" style="min-height: 250px;">
-                        <vx-card v-if="grupo_usuario == 10 " class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);$router.push('/director/institucion/docentes/contenidos/libro/materialapoyo')">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" v-bind:src="$data_url+'archivos/upload/desglose_libros/img_material.png'">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Material de apoyo
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
-                        <vx-card v-if="grupo_usuario != 10" class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);irMaterial()">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" v-bind:src="$data_url+'archivos/upload/desglose_libros/img_material.png'">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Material de apoyo
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
-                    </div>
+    <!-- CURSOS -->
+    <div v-show="tab === 'cursos'" class="dlb-panel" role="tabpanel">
+        <cursosLibroDocente :libros="libros" />
+    </div>
 
-                    <div class="vx-col w-1/2 md:w-1/3 xl:w-1/4 mt-4" style="min-height: 250px;">
-                        <vx-card v-if="grupo_usuario == 10" class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);$router.push('/director/institucion/docentes/contenidos/libro/propuestas2')">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" v-bind:src="$data_url+'archivos/upload/iconos/docente-curso/propuesta.png'">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Propuestas metodológicas
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
-                        <vx-card v-if="grupo_usuario != 10" class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);$router.push('/propuestas2')">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" v-bind:src="$data_url+'archivos/upload/iconos/docente-curso/propuesta.png'">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Propuestas metodológicas
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
-                    </div>
+    <!-- PLANIFICACIONES -->
+    <div v-show="tab === 'planificaciones'" class="dlb-panel" role="tabpanel">
+        <p v-if="!planificaciones.length" class="dlb-vacio">Este libro todavía no tiene planificaciones. Cuando Prolipa las publique aparecerán aquí.</p>
+        <ul v-else class="dlb-lista">
+            <li v-for="(item, $index) in planificaciones" :key="$index" class="dlb-plan">
+                <span class="dlb-plan-icono"><feather-icon icon="FileTextIcon" svgClasses="w-5 h-5" /></span>
+                <span class="dlb-plan-texto">
+                    <span class="dlb-plan-nombre" :title="item.nombreplanificacion">{{ item.nombreplanificacion }}</span>
+                    <span v-if="item.descripcionplanificacion" class="dlb-plan-desc">{{ item.descripcionplanificacion }}</span>
+                </span>
+                <span class="dlb-plan-acciones">
+                    <button v-if="puedeVerPlanificacion" type="button" class="dlb-btn-mini" @click="verPlanificacion(item)">
+                        <feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Visualizar
+                    </button>
+                    <button v-if="puedeDescargarPlanificacion" type="button" class="dlb-btn-mini dlb-btn-mini-pri" @click="descargarPlanificacion(item)">
+                        <feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /> Descargar
+                    </button>
+                </span>
+            </li>
+        </ul>
+    </div>
 
-                    <div class="vx-col w-1/2 md:w-1/3 xl:w-1/4 mt-4" style="min-height: 250px;">
-                        <vx-card v-if="grupo_usuario == 10" class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);$router.push('/director/institucion/docentes/contenidos/libro/adaptaciones2')">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" v-bind:src="$data_url+'archivos/upload/iconos/docente-curso/adaptacion.png'">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Adaptaciones curriculares
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
-                        <vx-card v-if="grupo_usuario != 10" class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);$router.push('/adaptaciones2')">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" v-bind:src="$data_url+'archivos/upload/iconos/docente-curso/adaptacion.png'">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Adaptaciones curriculares
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
-                    </div>
-                    <div class="vx-col w-1/2 md:w-1/3 xl:w-1/4 mt-4" style="min-height: 250px;">
-                        <vx-card v-if="grupo_usuario == 10" class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);$router.push('/director/institucion/docentes/contenidos/libro/ver_aticulos')">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" v-bind:src="$data_url+'archivos/upload/desglose_libros/img_articulo.png'">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Artículos pedagógicos
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
-                        <vx-card v-if="grupo_usuario != 10" class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);$router.push('/docente/ver_articulos')">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" v-bind:src="$data_url+'archivos/upload/desglose_libros/img_articulo.png'">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Artículos pedagógicos
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
-                    </div>
-                    <div class="vx-col w-1/2 md:w-1/3 xl:w-1/4 mt-4" style="min-height: 250px;" v-if="simulador > 0 && grupo_usuario == 6">
-                        <vx-card class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);$router.push('/simulador/docente')">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" src="@/assets/images/glosario/simulacion.png">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Simuladores
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
-                    </div>
-                    <div class="vx-col w-1/2 md:w-1/3 xl:w-1/4 mt-4" style="min-height: 250px;" v-if="documentos.length > 0">
-                        <vx-card v-if="grupo_usuario == 6" class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);$router.push('/ministerio/docente')">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" src="@/assets/images/ministerio.png">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Documentos Ministeriales
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
-                    </div>
-                    <!--FICHAS-->
-                    <div class="vx-col w-1/2 md:w-1/3 xl:w-1/4 mt-4" style="min-height: 250px;">
-                        <vx-card v-if="grupo_usuario == 6" class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);$router.push('/lista/fichas')">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" src="@/assets/images/libro/ficha.png">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Fichas
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
-                    </div>
-                    <!--NECESIDADES EDUCATIVAS-->
-                    <div class="vx-col w-1/2 md:w-1/3 xl:w-1/4 mt-4" style="min-height: 250px;" v-if="ifHaveNecesidad">
-                        <vx-card v-if="grupo_usuario == 6" class="text-center" style="min-height: 250px; cursor: pointer;" @click="datosStorage(libros[0]);$router.push('/lista/necesidades-educativas')">
-                            <div>
-                                <img class="responsive card-img-top imagencard" style="max-height: 180px;" src="@/assets/images/home/docenteHome/neet.png">
-                            </div>
-                            <div class="mt-2">
-                                <div class="w-3/3 mt-2 ml-auto">
-                                    <p class="font-bold">
-                                        Necesidades Educativas
-                                    </p>
-                                </div>
-                            </div>
-                        </vx-card>
-                    </div>
-                </div>
-            </vs-collapse-item>
-        </vs-collapse>
-    </vx-card>
+    <!-- RECURSOS -->
+    <div v-show="tab === 'recursos'" class="dlb-panel" role="tabpanel">
+        <p class="dlb-sub dlb-sub-recursos">Juegos, material de apoyo, fichas y más para este libro.</p>
+        <ul class="dlb-recursos">
+            <li v-for="r in recursos" :key="r.titulo">
+                <a href="#" class="dlb-recurso" @click.prevent="irRecurso(r)">
+                    <img class="dlb-recurso-img" :src="r.img" :alt="r.titulo">
+                    <span class="dlb-recurso-nombre">{{ r.titulo }}</span>
+                </a>
+            </li>
+        </ul>
+    </div>
 </div>
 </template>
 
 
+
 <script>
+import imgAsset1 from '@/assets/images/glosario/simulacion.png'
+import imgAsset2 from '@/assets/images/ministerio.png'
+import imgAsset3 from '@/assets/images/libro/ficha.png'
+import imgAsset4 from '@/assets/images/home/docenteHome/neet.png'
 import historicoMixin from "@/mixins/historicomix";
 import Vue from 'vue'
 import axios from 'axios'
@@ -269,6 +118,9 @@ import 'vue-select/dist/vue-select.css'
 import cursosLibroDocente from '../docentes/cursos.vue'
 const DesgloseLibroDetalleVue = () => import('./components/DesgloseLibroDetalle.vue')
 Vue.use(axios)
+// Lo último que se cargó de cada libro: al volver desde una unidad o un curso se muestra al instante y se actualiza por detrás
+const cacheLibro = {}
+
 export default {
     components: {
         'v-select': vSelect,
@@ -292,6 +144,10 @@ export default {
             unidadesLibro: [],
             planificaciones: [],
             type: 'margin',
+            tab: 'unidades',
+            desdeCache: false,
+            menuAbierto: false,
+            vista: 'libro',
 
             val_cuaderno: '',
             idcuaderno: '',
@@ -380,11 +236,63 @@ export default {
     computed: {
         validName() {
             return (this.valMultipe.value1.length > 0 && this.valMultipe.value2.length > 0)
+        },
+        // Libro (o folleto, si se está viendo) con el que trabaja el botón «Abrir libro»
+        libroActivo() {
+            return this.vista === 'folleto' ? this.arrayFolleto[0] : this.libros[0]
+        },
+        // Versiones para abrir: las mismas que antes mostraban las tarjetas de «Libro»
+        versiones() {
+            const l = this.libroActivo
+            if (!l) return []
+            const vacio = (v) => v === null || v === undefined || v === '' || v === 'null'
+            const lista = []
+            lista.push({ id: 'web', label: 'Libro web · sin respuestas', icono: 'BookOpenIcon', metodo: 'datolibro' })
+            if (!vacio(l.weblibro_guia)) lista.push({ id: 'guia', label: 'Libro web · con respuestas', icono: 'CheckSquareIcon', metodo: 'datolibro_guia' })
+            // PDF con guía: solo si NO existe libro web con guía
+            if (vacio(l.weblibro_guia) && !vacio(l.pdfconguia)) lista.push({ id: 'pdf', label: 'Libro en PDF con guía', icono: 'FileTextIcon', metodo: 'datopdfconguia' })
+            if (l.id_serie !== 6 && !vacio(l.guiadidactica)) lista.push({ id: 'didactica', label: 'Guía didáctica (PDF)', icono: 'FileIcon', metodo: 'datopdfguiadidactica' })
+            return lista
+        },
+        pestanas() {
+            return [
+                { id: 'unidades', nombre: 'Unidades', icono: 'BookOpenIcon' },
+                { id: 'cursos', nombre: 'Cursos', icono: 'UsersIcon' },
+                { id: 'planificaciones', nombre: 'Planificaciones', icono: 'FileTextIcon' },
+                { id: 'recursos', nombre: 'Recursos', icono: 'FolderIcon' },
+            ]
+        },
+        // Mismos permisos de siempre para las planificaciones
+        puedeVerPlanificacion() {
+            return this.usuario.id_group == 16 ? this.planificacion.visualizar == '1' : true
+        },
+        puedeDescargarPlanificacion() {
+            if (this.grupo_usuario == 9) return false
+            return this.usuario.id_group == 16 ? this.planificacion.descargar == '1' : true
+        },
+        // Recursos adicionales del libro (las mismas tarjetas y rutas de antes; el director tiene sus propias rutas)
+        recursos() {
+            const d = this.$data_url
+            const dir = this.grupo_usuario == 10
+            const base = '/director/institucion/docentes/contenidos/libro/'
+            const lista = [
+                { titulo: 'Zona de diversión', img: d + 'archivos/upload/desglose_libros/img_juego.png', ruta: dir ? base + 'zonadiversion' : '/docente/tipos_juegos_docente' },
+                { titulo: 'Material de apoyo', img: d + 'archivos/upload/desglose_libros/img_material.png', ruta: dir ? base + 'materialapoyo' : null, accion: dir ? null : this.irMaterial },
+                { titulo: 'Propuestas metodológicas', img: d + 'archivos/upload/iconos/docente-curso/propuesta.png', ruta: dir ? base + 'propuestas2' : '/propuestas2' },
+                { titulo: 'Adaptaciones curriculares', img: d + 'archivos/upload/iconos/docente-curso/adaptacion.png', ruta: dir ? base + 'adaptaciones2' : '/adaptaciones2' },
+                { titulo: 'Artículos pedagógicos', img: d + 'archivos/upload/desglose_libros/img_articulo.png', ruta: dir ? base + 'ver_aticulos' : '/docente/ver_articulos' },
+            ]
+            if (this.grupo_usuario == 6) {
+                if (this.simulador > 0) lista.push({ titulo: 'Simuladores', img: imgAsset1, ruta: '/simulador/docente' })
+                if (this.documentos.length > 0) lista.push({ titulo: 'Documentos Ministeriales', img: imgAsset2, ruta: '/ministerio/docente' })
+                lista.push({ titulo: 'Fichas', img: imgAsset3, ruta: '/lista/fichas' })
+                if (this.ifHaveNecesidad) lista.push({ titulo: 'Necesidades Educativas', img: imgAsset4, ruta: '/lista/necesidades-educativas' })
+            }
+            return lista
         }
     },
     created() {
         let me = this
-        this.$vs.loading()
         this.usuario = JSON.parse(localStorage.getItem('usuario'));
         this.miusuario = this.usuario;
         this.grupo_usuario = this.miusuario.id_group;
@@ -395,6 +303,24 @@ export default {
             this.idusuario = this.datoU.idusuario;
         }
         this.idlibro = localStorage.getItem('idlibro')
+        const c = cacheLibro[this.claveCache()]
+        if (c) {
+            this.desdeCache = true
+            this.libros = c.libros
+            this.unidadesLibro = c.unidadesLibro
+            this.planificaciones = c.planificaciones
+            this.id_folleto = c.id_folleto
+            this.arrayFolleto = c.arrayFolleto
+            this.arrayUnidadesFolleto = c.arrayUnidadesFolleto
+            // lo que la pantalla deja guardado para el libro y sus unidades
+            if (c.libros[0]) { localStorage.nombrelibroSelec = c.libros[0].nombrelibro; localStorage.carpetaLibroSelec = c.libros[0].weblibro }
+            localStorage.pag_inicio_guia = c.pagInicioGuia
+            localStorage.pag_fin_guia = c.pagFinGuia
+        } else {
+            this.$vs.loading()
+        }
+        const tabUrl = this.$route && this.$route.query && this.$route.query.tab
+        if (['unidades', 'cursos', 'planificaciones', 'recursos'].includes(tabUrl)) this.tab = tabUrl
         localStorage.vistalibro = 'todo'
     },
     mounted() {
@@ -408,17 +334,68 @@ export default {
         localStorage.removeItem('pag_fin');
         localStorage.removeItem('pag_inicio_guia');
         localStorage.removeItem('pag_fin_guia');
+        document.addEventListener('click', this.cerrarMenu)
         this.getLibros()
         this.getCuadernos()
         this.getSimuladores();
         this.getDocumentos();
         this.getIfNecesidadEducativa()
     },
+    beforeDestroy() {
+        document.removeEventListener('click', this.cerrarMenu)
+    },
     methods: {
+        claveCache() {
+            return [localStorage.getItem('idlibro'), localStorage.getItem('periodo_id'), localStorage.region].join('|')
+        },
+        guardarCache() {
+            cacheLibro[this.claveCache()] = {
+                libros: this.libros,
+                unidadesLibro: this.unidadesLibro,
+                planificaciones: this.planificaciones,
+                id_folleto: this.id_folleto,
+                arrayFolleto: this.arrayFolleto,
+                arrayUnidadesFolleto: this.arrayUnidadesFolleto,
+                pagInicioGuia: localStorage.pag_inicio_guia,
+                pagFinGuia: localStorage.pag_fin_guia,
+            }
+        },
         datosStorage(url) {
             let me = this
             localStorage.nombrelibroSelec = url.nombrelibro
             localStorage.carpetaLibroSelec = url.weblibro
+        },
+        // Flecha: vuelve a la pantalla en la que estaba
+        volver() {
+            if (window.history.length > 1) this.$router.back()
+            else this.$router.push('/docente/libros2')
+        },
+        abrirVersion(v) {
+            this.menuAbierto = false
+            const hijo = this.vista === 'folleto' ? this.$refs.detalleFolleto : this.$refs.detalleLibro
+            const l = this.libroActivo
+            if (!hijo || !l) return
+            hijo.datosStorage(l)
+            hijo[v.metodo](l)
+        },
+        cerrarMenu() {
+            this.menuAbierto = false
+        },
+        portadaLibro(l) {
+            return l.weblibro != null
+                ? this.$data_url + 'archivos/upload/libro/' + l.weblibro + '/' + l.portada
+                : this.$data_url + 'tareas/img/' + l.portada
+        },
+        // La pestaña queda en la URL (?tab=) para que "atrás" vuelva a la misma
+        cambiarTab(id) {
+            this.tab = id
+            const query = Object.assign({}, this.$route.query, { tab: id })
+            this.$router.replace({ query }).catch(() => {})
+        },
+        irRecurso(r) {
+            this.datosStorage(this.libros[0])
+            if (r.accion) r.accion()
+            else this.$router.push(r.ruta)
         },
         irMaterial() {
             let me = this
@@ -452,7 +429,7 @@ export default {
         },
         async getLibros() {
             let me = this;
-            me.id_folleto = 0
+            if (!me.desdeCache) me.id_folleto = 0
             let idlibro = localStorage.getItem('idlibro')
             let periodo_id = localStorage.getItem('periodo_id')
             let region = localStorage.region;
@@ -470,6 +447,7 @@ export default {
                             me.getFolleto()
                         }
                     }
+                    me.guardarCache()
                 })
                 .catch(function (error) {}),
                 this.$http.get(this.$server_url + 'menu_unidades_libros_new/' + idlibro + '/' + region + '/' + idusuario + '/' + periodo_id)
@@ -515,30 +493,35 @@ export default {
                     // Guardar en localStorage para uso posterior
                     localStorage.pag_inicio_guia = minPagInicioGuia
                     localStorage.pag_fin_guia = maxPagFinGuia
+                    me.guardarCache()
                 })
                 .catch(function (error) {}),
 
                 this.$http.get(this.$server_url + 'planificacion_asignatura/' + idlibro)
                 .then(function (response) {
                     me.planificaciones = response.data
+                    me.guardarCache()
                     me.$vs.loading.close()
                 })
                 .catch(function (error) {})
         },
         async getFolleto() {
             let me = this;
-            me.arrayFolleto = []
-            me.arrayUnidadesFolleto = []
+            if (!me.desdeCache) {
+                me.arrayFolleto = []
+                me.arrayUnidadesFolleto = []
+            }
             let region = localStorage.region
             this.$http.get(this.$server_url + 'desgloselibrousuario/' + me.id_folleto + '/' + region)
                 .then(function (response) {
                     me.arrayFolleto = response.data
-
+                    me.guardarCache()
                 })
                 .catch(function (error) {}),
                 this.$http.get(this.$server_url + 'menu_unidades_libros/' + me.id_folleto + '/' + region)
                 .then(function (response) {
                     me.arrayUnidadesFolleto = response.data
+                    me.guardarCache()
                 })
                 .catch(function (error) {})
         },
@@ -817,5 +800,76 @@ export default {
     -webkit-box-shadow: inset 0px 0px 29px 200px rgba(0, 0, 0, 0.60);
     -moz-box-shadow: inset 0px 0px 29px 200px rgba(0, 0, 0, 0.60);
     box-shadow: inset 0px 0px 29px 200px rgba(0, 0, 0, 0.60);
+}
+</style>
+
+<style scoped>
+.dlb-volver { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: 12px; padding: 7px 14px 7px 10px; font-size: 0.875rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+.dlb-volver:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.dlb-abrir { position: relative; flex-shrink: 0; align-self: center; }
+.dlb-btn-abrir { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; font-size: 0.875rem; font-weight: 600; color: #fff; background: #0284c7; border: 0; border-radius: 10px; cursor: pointer; transition: background 0.15s ease; }
+.dlb-btn-abrir:hover { background: #0369a1; }
+.dlb-menu { position: absolute; right: 0; z-index: 50; min-width: 240px; margin: 6px 0 0; padding: 6px; list-style: none; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15); }
+.dlb-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; font-size: 0.875rem; text-align: left; color: #1e293b; background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.dlb-menu-item:hover { background: #f0f9ff; color: #0369a1; }
+@media (max-width: 640px) { .dlb-cab { flex-wrap: wrap; } .dlb-abrir { width: 100%; } .dlb-btn-abrir { width: 100%; justify-content: center; } .dlb-menu { left: 0; right: 0; } }
+.dlb-cab { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+.dlb-portada-caja { width: 88px; flex-shrink: 0; }
+.dlb-portada { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1); }
+.dlb-cab-texto { flex: 1; min-width: 0; }
+.dlb-titulo { margin: 0; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.01em; color: #0f172a; }
+.dlb-plus { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 0; padding: 2px 10px; font-size: 0.75rem; font-weight: 600; color: #92400e; background: #fffbeb; border-radius: 999px; }
+.dlb-sub { margin: 6px 0 0; font-size: 0.875rem; color: #64748b; }
+.dlb-sub-recursos { margin: 0 0 14px; }
+.dlb-esqueleto { background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 37%, #f1f5f9 63%); background-size: 400% 100%; animation: dlb-brillo 1.4s ease infinite; border-radius: 8px; }
+@keyframes dlb-brillo { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
+/* Pestañas */
+.dlb-tabs { display: flex; gap: 4px; margin-bottom: 20px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; }
+/* sin barra de desplazamiento visible (se sigue pudiendo deslizar) */
+.dlb-tabs { scrollbar-width: none; -ms-overflow-style: none; }
+.dlb-tabs::-webkit-scrollbar { display: none; }
+.dlb-tab { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 16px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
+.dlb-tab:hover { color: #0f172a; }
+.dlb-tab-activa { color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
+
+/* Selector libro | folleto */
+.dlb-selector { display: inline-flex; margin-bottom: 16px; padding: 4px; background: #f1f5f9; border-radius: 12px; }
+.dlb-sel { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; font-size: 0.875rem; font-weight: 500; color: #475569; background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.dlb-sel small { opacity: 0.7; }
+.dlb-sel-activo { color: #0f172a; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+.dlb-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
+
+/* Planificaciones */
+.dlb-lista { margin: 0; padding: 0; list-style: none; overflow: hidden; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+.dlb-plan { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.dlb-plan + .dlb-plan { border-top: 1px solid #f1f5f9; }
+.dlb-plan:hover { background: #f8fafc; }
+.dlb-plan-icono { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; color: #64748b; background: #f1f5f9; border-radius: 8px; }
+.dlb-plan-texto { flex: 1; min-width: 0; }
+.dlb-plan-nombre { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; font-weight: 500; color: #0f172a; }
+.dlb-plan-desc { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; color: #64748b; }
+.dlb-plan-acciones { display: flex; flex-shrink: 0; gap: 8px; }
+.dlb-btn-mini { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 500; color: #334155; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; }
+.dlb-btn-mini:hover { background: #f8fafc; }
+.dlb-btn-mini-pri { color: #fff; background: #0284c7; border-color: #0284c7; }
+.dlb-btn-mini-pri:hover { background: #0369a1; }
+
+/* Recursos */
+.dlb-recursos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dlb-recurso { display: flex; flex-direction: column; align-items: center; gap: 10px; height: 100%; padding: 18px 12px; color: inherit; text-align: center; text-decoration: none; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+.dlb-recurso:hover { transform: translateY(-2px); border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1); }
+.dlb-recurso-img { width: 100%; max-width: 120px; height: 90px; object-fit: contain; border-radius: 6px; }
+.dlb-recurso-nombre { font-size: 0.875rem; font-weight: 600; color: #0f172a; }
+
+@media (min-width: 640px) {
+  .dlb-recursos { grid-template-columns: repeat(3, 1fr); }
+  .dlb-portada-caja { width: 112px; }
+}
+@media (min-width: 1024px) { .dlb-recursos { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 1280px) { .dlb-recursos { grid-template-columns: repeat(5, 1fr); } }
+@media (max-width: 640px) {
+  .dlb-plan { flex-wrap: wrap; }
+  .dlb-plan-acciones { width: 100%; }
 }
 </style>

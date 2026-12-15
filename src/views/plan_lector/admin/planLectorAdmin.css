@@ -1,0 +1,42 @@
+/* Pruebas Plan Lector · panel del administrador (sin gradientes) */
+.pla { color: #1e293b; }
+.pla-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.pla-titulo { font-size: 20px; font-weight: 700; color: #0f172a; margin: 0; }
+.pla-subtitulo { color: #64748b; margin: 4px 0 0; font-size: 13px; max-width: 680px; line-height: 1.5; }
+.pla-acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pla-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.pla-kpi { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; background: #fff; }
+.pla-kpi-etiqueta { font-size: 12px; color: #64748b; display: block; }
+.pla-kpi-valor { font-size: 22px; font-weight: 700; color: #0f172a; display: block; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.pla-kpi-nota { font-size: 12px; color: #64748b; }
+.pla-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 4px; background: #f1f5f9; color: #475569; white-space: nowrap; }
+.pla-badge-verde { background: #e7f6ee; color: #1f7a4a; }
+.pla-badge-rojo { background: #fdecec; color: #b42318; }
+.pla-badge-ambar { background: #fff4e5; color: #9a5b00; }
+.pla-badge-azul { background: #e8f1fd; color: #0b4fa8; }
+.pla-gris { color: #64748b; }
+.pla-pequeno { font-size: 12px; }
+.pla-vacio { text-align: center; padding: 36px 16px; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 8px; }
+.pla-vacio h4 { color: #0f172a; font-size: 16px; margin-bottom: 6px; }
+.pla-campo { margin-bottom: 14px; }
+.pla-label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+.pla-ayuda { font-size: 12px; color: #64748b; margin-top: 4px; line-height: 1.45; }
+.pla-fila { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.pla-pie { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid #edf1f5; padding-top: 14px; margin-top: 8px; flex-wrap: wrap; }
+.pla-link { color: #046ae7; cursor: pointer; font-weight: 600; }
+.pla-link:hover { text-decoration: underline; }
+.pla-mono { font-family: Menlo, Consolas, monospace; letter-spacing: .04em; }
+.pla-seccion { font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 10px; }
+.pla-tarjeta { border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; background: #fff; }
+.pla-icono-boton { width: 30px; height: 30px; border-radius: 6px; border: 1px solid #dde3ea; background: #fff; color: #475569; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+.pla-icono-boton:hover:not(:disabled) { border-color: #046ae7; color: #046ae7; background: #f2f7fe; }
+.pla-icono-boton:disabled { opacity: .35; cursor: default; }
+.pla-icono-boton.peligro:hover:not(:disabled) { border-color: #ea5455; color: #c62828; background: #fdecec; }
+.pla-input-nativo { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; font-size: 14px; font-family: inherit; color: #0f172a; background: #fff; }
+.pla-input-nativo:focus { outline: none; border-color: #046ae7; box-shadow: 0 0 0 3px rgba(4, 106, 231, .12); }
+textarea.pla-input-nativo { resize: vertical; line-height: 1.5; }
+
+.pla-popup-ancho .vs-popup { width: 980px !important; max-width: 96vw; }
+.pla-popup-medio .vs-popup { width: 720px !important; max-width: 96vw; }
+
+body > .vs__dropdown-menu { z-index: 150000; }

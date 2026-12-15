@@ -5,7 +5,7 @@
       <p class="mt-5">Filtrar por temas:</p>
       <v-select class="mb-4 w-full" @input="setearListado()" v-model="temaSelect" :options="arregloTemas" label="nombre" :reduce="arregloTemas => arregloTemas.id" />
     </div>
-    <section>
+    <section v-if="!modoTarjetas">
       <vs-table max-items="20" stripe search pagination :data="tmpArregloDocumentos">
           <template slot="header">
               <span>Cantidad: {{ tmpArregloDocumentos.length}} </span>
@@ -113,6 +113,75 @@
           </template>
       </vs-table>
     </section>
+    <!-- MODO TARJETAS (docente) -->
+    <section v-else class="ld">
+      <div class="ld-barra">
+        <span class="ld-cantidad">{{ filtradas.length }} {{ filtradas.length === 1 ? 'documento' : 'documentos' }}</span>
+        <div class="ld-buscar">
+          <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="ld-buscar-icono" />
+          <input v-model="busqueda" type="search" class="ld-buscar-input" placeholder="Buscar por tema o documento…" aria-label="Buscar documento">
+        </div>
+      </div>
+
+      <p v-if="!filtradas.length" class="ld-vacio">No hay documentos que coincidan.</p>
+
+      <ul v-else class="ld-lista">
+        <li v-for="tr in visibles" :key="tr.id" class="ld-tarjeta">
+          <div class="ld-cab">
+            <div class="ld-cab-texto">
+              <p class="ld-tema">{{ tr.tema }}</p>
+              <h3 class="ld-nombre">{{ tr.nombre_documento }}</h3>
+            </div>
+            <div class="ld-chips">
+              <span class="ld-chip">{{ tr.subnivel }}</span>
+              <span v-if="tr.solucionario == '1'" class="ld-chip ld-chip-verde">Solucionario</span>
+              <span class="ld-chip" :class="tr.estado == 1 ? 'ld-chip-verde' : 'ld-chip-gris'">{{ tr.estado == 1 ? 'Activo' : 'Inactivo' }}</span>
+            </div>
+          </div>
+
+          <p v-if="tr.desc_documento" class="ld-desc">{{ tr.desc_documento }}</p>
+          <p class="ld-fecha">Publicado: {{ tr.created_at | fecha }}</p>
+
+          <div v-if="tr.files && tr.files.length" class="ld-bloque">
+            <span class="ld-etiqueta">Archivos</span>
+            <div class="ld-enlaces">
+              <button v-for="(item, key2) in tr.files" :key="key2" type="button" class="ld-enlace" @click="documento = item.url; openDocument(item)">
+                <feather-icon :icon="esImagen(item) ? 'ImageIcon' : 'FileTextIcon'" svgClasses="w-4 h-4" /> {{ item.archivo }}
+              </button>
+            </div>
+          </div>
+
+          <div class="ld-bloque">
+            <span class="ld-etiqueta">Actividades</span>
+            <div v-if="actividadesDe(tr).length" class="ld-enlaces">
+              <button v-for="(a, k) in actividadesDe(tr)" :key="k" type="button" class="ld-enlace ld-enlace-act" @click="verActividad(a.url)">
+                <feather-icon icon="PlayCircleIcon" svgClasses="w-4 h-4" /> <span class="ld-enlace-num">Actividad {{ a.n }}</span> {{ a.url }}
+              </button>
+            </div>
+            <span v-else class="ld-sin">No hay actividades registradas</span>
+          </div>
+
+          <div class="ld-acciones">
+            <span v-for="(item, key) in tr.cursosAsignados" :key="key">
+              <span v-if="item.codigo_curso == codigoCurso" class="ld-asignada"><feather-icon icon="CheckCircleIcon" svgClasses="w-4 h-4" /> Tarea asignada a este curso</span>
+            </span>
+            <span class="ld-espacio"></span>
+            <button v-if="btnAsignar == '1' && tr.nee_subnivel != '5'" type="button" class="ld-btn ld-btn-sec" @click="$emit('changeAsignar',tr)">Asignar</button>
+            <button v-if="btnEditar == '1' && !userDocente" type="button" class="ld-icono" title="Editar" aria-label="Editar" @click="feditar(tr)"><feather-icon icon="EditIcon" svgClasses="w-4 h-4" /></button>
+            <button v-if="btnEliminar == '1' && !userDocente" type="button" class="ld-icono ld-icono-peligro" title="Eliminar" aria-label="Eliminar" @click="ficha = tr;f_confirmarDelete(tr)"><feather-icon icon="TrashIcon" svgClasses="w-4 h-4" /></button>
+            <button v-if="userDocente" type="button" class="ld-btn ld-btn-pri" title="Asignar necesidad educativa a un curso" @click="neetSelect = tr;getSeleccionadas()">
+              <feather-icon icon="CheckIcon" svgClasses="w-4 h-4" /> Asignar al curso
+            </button>
+          </div>
+        </li>
+      </ul>
+
+      <div v-if="totalPaginas > 1" class="ld-paginas">
+        <button type="button" class="ld-pag" :disabled="pagina === 1" @click="pagina--" aria-label="Página anterior"><feather-icon icon="ChevronLeftIcon" svgClasses="w-4 h-4" /></button>
+        <button v-for="p in totalPaginas" :key="p" type="button" class="ld-pag" :class="{ 'ld-pag-activa': p === pagina }" @click="pagina = p">{{ p }}</button>
+        <button type="button" class="ld-pag" :disabled="pagina === totalPaginas" @click="pagina++" aria-label="Página siguiente"><feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" /></button>
+      </div>
+    </section>
     <!-- HTML !-->
     <!--MODAL PARA MOSTRAR DOCUMENTO-->
     <vs-popup class="holamundo" :title="'Ver archivo'" fullscreen :active.sync="popupDocumento">
@@ -168,6 +237,10 @@ export default{
       //fin variables para asignar ficha a curso
       tmpArregloDocumentos:[],
       temaSelect:'',
+      // modo tarjetas
+      busqueda:'',
+      pagina:1,
+      porPagina:8,
       //variables para asignar a un curso
       popupAsignarCurso:false,
       neetSelect:{},
@@ -182,7 +255,23 @@ export default{
     if(me.usuario.id_group == 6) me.userDocente    = true
     if(me.usuario.id_group == 4) me.userEstudiante = true
   },
+  computed:{
+    filtradas(){
+      const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      const q = norm(this.busqueda).trim()
+      if (!q) return this.tmpArregloDocumentos
+      return this.tmpArregloDocumentos.filter(d => norm([d.tema, d.nombre_documento, d.desc_documento, d.subnivel].join(' ')).includes(q))
+    },
+    totalPaginas(){
+      return Math.max(1, Math.ceil(this.filtradas.length / this.porPagina))
+    },
+    visibles(){
+      return this.filtradas.slice((this.pagina - 1) * this.porPagina, this.pagina * this.porPagina)
+    },
+  },
   watch:{
+    busqueda(){ this.pagina = 1 },
+    tmpArregloDocumentos(){ this.pagina = 1 },
     listaDatos(results){
       let me = this
       me.setearListado();
@@ -192,6 +281,11 @@ export default{
     let me = this;
   },
   props:{
+    // true: lista en tarjetas (docente); false: tabla de siempre (administración)
+    modoTarjetas:{
+      type:Boolean,
+      default:false
+    },
     listaDatos:{
       type:Array,
       default:[],
@@ -244,6 +338,15 @@ export default{
     me.setearListado()
   },
   methods:{
+    esImagen(item){
+      const e = String(item.url || '').slice(-3).toLowerCase()
+      return e == 'png' || e == 'jpg'
+    },
+    actividadesDe(tr){
+      return [tr.actividad1, tr.actividad2, tr.actividad3, tr.actividad4, tr.actividad5]
+        .map((url, i) => ({ n: i + 1, url }))
+        .filter(a => a.url)
+    },
     feditar(tr){
       let me = this
       me.$emit('changeEdit',tr)
@@ -356,6 +459,50 @@ export default{
 }
 </script>
 <style scoped>
+.ld-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.ld-cantidad { font-size: 0.85rem; font-weight: 600; color: #64748b; }
+.ld-buscar { position: relative; }
+.ld-buscar .ld-buscar-icono { position: absolute !important; left: 12px; top: 50%; display: flex; color: #94a3b8; pointer-events: none; transform: translateY(-50%); }
+.ld-buscar-input { width: 280px; max-width: 100%; height: 36px; padding: 6px 12px 6px 34px; font-family: inherit; font-size: 0.875rem; color: #0f172a; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; outline: none; }
+.ld-buscar-input:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.2); }
+.ld-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
+.ld-lista { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.ld-tarjeta { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.ld-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
+.ld-cab-texto { flex: 1; min-width: 200px; }
+.ld-tema { margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #7c3aed; }
+.ld-nombre { margin: 2px 0 0; font-size: 1rem; font-weight: 600; color: #0f172a; }
+.ld-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ld-chip { padding: 2px 10px; font-size: 0.72rem; font-weight: 600; color: #475569; background: #f1f5f9; border-radius: 999px; }
+.ld-chip-verde { color: #047857; background: #ecfdf5; }
+.ld-chip-gris { color: #64748b; background: #f1f5f9; }
+.ld-desc { margin: 0; font-size: 0.875rem; line-height: 1.45; color: #475569; }
+.ld-fecha { margin: 0; font-size: 0.75rem; color: #94a3b8; }
+.ld-bloque { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid #f1f5f9; }
+.ld-etiqueta { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #94a3b8; }
+.ld-enlaces { display: flex; flex-wrap: wrap; gap: 8px; }
+.ld-enlace { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px; font-family: inherit; font-size: 0.8rem; font-weight: 500; text-align: left; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease; word-break: break-all; }
+.ld-enlace:hover { color: #6d28d9; border-color: #c4b5fd; background: #faf5ff; }
+.ld-enlace-act { color: #0369a1; }
+.ld-enlace-num { font-weight: 700; }
+.ld-sin { font-size: 0.82rem; color: #94a3b8; }
+.ld-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid #f1f5f9; }
+.ld-espacio { flex: 1; }
+.ld-asignada { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; color: #b45309; }
+.ld-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 0.82rem; font-weight: 500; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
+.ld-btn-pri { color: #fff; background: #7c3aed; }
+.ld-btn-pri:hover { background: #6d28d9; }
+.ld-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
+.ld-btn-sec:hover { background: #f8fafc; }
+.ld-icono { display: grid; place-items: center; width: 34px; height: 34px; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; }
+.ld-icono:hover { color: #6d28d9; border-color: #c4b5fd; background: #faf5ff; }
+.ld-icono-peligro:hover { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+.ld-paginas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 18px; }
+.ld-pag { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; font-size: 0.85rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; cursor: pointer; }
+.ld-pag:hover:not(:disabled) { border-color: #c4b5fd; color: #6d28d9; }
+.ld-pag:disabled { opacity: 0.4; cursor: not-allowed; }
+.ld-pag-activa, .ld-pag-activa:hover { color: #fff !important; background: #7c3aed; border-color: #7c3aed !important; }
+@media (min-width: 1100px) { .ld-lista { grid-template-columns: repeat(2, 1fr); } }
 .imagen{
   cursor:pointer;
   opacity:0.8;

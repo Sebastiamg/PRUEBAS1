@@ -156,7 +156,7 @@
         </div>
 
         <!-- CARGO A VACACIONES: chips de fechas -->
-        <div v-else-if="nuevoarray.tpe_tipo_solicitud == '0' && nuevoarray.tpe_subtipo_permiso == '2'">
+        <div v-else-if="nuevoarray.tpe_tipo_solicitud == '0' && (nuevoarray.tpe_subtipo_permiso == '2' || nuevoarray.tpe_subtipo_permiso == '6')">
             <div class="form-row" style="align-items:flex-end;">
                 <div class="form-col" style="flex:0 0 auto;">
                     <label class="field-label">Agregar fecha</label>
@@ -181,7 +181,7 @@
             </div>
             <!-- TOTAL AUTOMÁTICO -->
             <div class="cargo-total-bar">
-                <span class="cargo-total-label">TOTAL DÍAS CARGO:</span>
+                <span class="cargo-total-label">{{ nuevoarray.tpe_subtipo_permiso == '6' ? 'TOTAL DÍAS:' : 'TOTAL DÍAS CARGO:' }}</span>
                 <span class="cargo-total-value">{{ nuevoarray.detalles.length }}</span>
                 <span class="cargo-total-unit">{{ nuevoarray.detalles.length === 1 ? 'día' : 'días' }}</span>
             </div>
@@ -202,8 +202,8 @@
                         <tr>
                             <th>Fecha</th>
                             <th>Día</th>
-                            <th>Hora Salida</th>
                             <th>Hora Entrada</th>
+                            <th>Hora Salida</th>
                             <th v-if="nuevoarray.tpe_subtipo_permiso == '3'">Actividad</th>
                             <th style="width:60px;">Acción</th>
                         </tr>
@@ -217,10 +217,10 @@
                                 <span :class="['dia-badge', getDiaBadgeClass(row.diaTexto)]">{{ row.diaTexto || '—' }}</span>
                             </td>
                             <td>
-                                <input type="time" class="table-input" v-model="row.tpd_p_hora_salida" />
+                                <input type="time" class="table-input" v-model="row.tpd_p_hora_entrada" />
                             </td>
                             <td>
-                                <input type="time" class="table-input" v-model="row.tpd_p_hora_entrada" />
+                                <input type="time" class="table-input" v-model="row.tpd_p_hora_salida" />
                             </td>
                             <td v-if="nuevoarray.tpe_subtipo_permiso == '3'">
                                 <textarea v-model="row.tpd_p_actividad" placeholder="Actividad..." class="auto-textarea table-textarea" rows="1" @input="autoResize($event)"></textarea>
@@ -410,6 +410,10 @@ export default {
                     value: '3',
                     label: 'Permiso Institucional'
                 },
+                {
+                    value: '6',
+                    label: 'Maternidad / Paternidad'
+                },
             ],
             nuevoarray: {
                 tpe_id: 0,
@@ -483,7 +487,7 @@ export default {
             if (simples.includes(val) && simples.includes(oldVal)) return;
 
             this.nuevoarray.detalles = [];
-            if (val != '2') this.addDetalleRow();
+            if (val != '2' && val != '6') this.addDetalleRow();
         },
     },
     mounted() {

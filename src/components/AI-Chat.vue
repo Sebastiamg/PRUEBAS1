@@ -1,38 +1,58 @@
 <template>
 <div>
-    <button id="chat-toggle" :style="{ display: isBubbleVisible ? 'flex' : 'none' }"
-            @click="toggleChat"
-            style="border-radius: 50%;
-            width: 80px; height: 80px;
-            background-color: #0084ff;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
-            border: none; display: flex;
-            align-items: center;
-            justify-content: center;
-            position: fixed;
-            bottom: 20px;
-            right: 20px;">
-        🤖
-    </button>
+    <div id="erik-launcher" v-show="isBubbleVisible">
+        <transition name="erik-tip">
+            <div v-if="showTip" class="erik-tip" @click="toggleChat">
+                {{ tipTexto }}
+                <span class="erik-tip-x" @click.stop="showTip = false">×</span>
+            </div>
+        </transition>
+        <button id="chat-toggle" :class="{ llamando: showTip }" @click="toggleChat" aria-label="Abrir el asistente Eri">
+            <img :src="erikUrl('pulgar')" alt="Eri">
+        </button>
+    </div>
 
     <div id="chat-box" :style="{ display: isChatVisible ? 'flex' : 'none' }">
         <div id="chat-header">
-            <span>
-                <button @click="clearHistoryFromSessionStorage" id="chat-clear-history" :disabled="isLoading">
+            <div class="erik-head">
+                <span class="erik-avatar erik-avatar-header" :style="erikFondo('pulgar')" role="img" aria-label="Eri"></span>
+                <div class="erik-title">
+                    <strong>Eri</strong>
+                    <small><i class="erik-online"></i>Tu asistente Prolipa</small>
+                </div>
+            </div>
+            <div class="chat-header-actions">
+                <button @click="clearHistoryFromSessionStorage" id="chat-clear-history" :disabled="isLoading" title="Reiniciar conversación">
                     <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" />
                 </button>
-            </span>
-            <span>Asistente Virtual</span>
-            <span id="chat-close" @click="closeChat">✕</span>
+                <span id="chat-close" @click="closeChat" title="Cerrar">✕</span>
+            </div>
         </div>
         <div id="chat-messages" ref="chatMessages">
-            <div v-for="message in messages" :key="message.id" :class="message.type + '-message'">
-                <div v-html="parseMarkdown(message.content)"></div>
+            <div v-for="message in messages" :key="message.id" class="msg-wrap">
+                <div v-if="message.hero" class="erik-hero">
+                    <img :class="{ rebote: message.rebote }" :src="erikUrl(message.pose)" alt="Eri" title="Tócame" @click="animarHero(message)">
+                </div>
+                <div :class="['msg-row', message.type]">
+                    <span v-if="message.type === 'model' && !message.hero" class="erik-avatar" :style="erikFondo(message.pose)" role="img" aria-label="Eri"></span>
+                    <div :class="message.type + '-message'">
+                        <div v-html="parseMarkdown(message.content)"></div>
+                        <div v-if="message.acciones && message.acciones.length" class="bot-acciones">
+                            <button v-for="(accion, i) in message.acciones" :key="i" class="bot-accion" @click="ejecutarAccion(accion)">
+                                {{ accion.etiqueta }}
+                            </button>
+                        </div>
+                        <small v-if="message.time" class="message-time">{{ message.time }}</small>
+                    </div>
+                </div>
             </div>
-            <div v-if="isLoading" class="typing-indicator">
-                <span></span>
-                <span></span>
-                <span></span>
+            <div v-if="isLoading" class="msg-row model">
+                <span class="erik-avatar erik-pensando" :style="erikFondo('lupa')" role="img" aria-label="Eri"></span>
+                <div class="typing-indicator">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
             </div>
         </div>
         <div id="chat-input">
@@ -41,8 +61,7 @@
                    v-model="currentMessage"
                    @keypress.enter="sendMessage"
                    :disabled="isLoading"
-                   placeholder="Pregúntame algo..."
-                   style="width: 80%;"/>
+                   placeholder="Escríbele a Eri..."/>
             <button @click="sendMessage" :disabled="isLoading || !currentMessage.trim()">
                 {{ isLoading ? 'Enviando...' : 'Enviar' }}
             </button>
@@ -56,8 +75,22 @@
 import Echo from '../services/echo.js';
 import axios from 'axios';
 import { marked } from 'marked';
+import { CATEGORIAS, preguntasDeCategoria, faqPorId, buscarFaq } from '../services/botFaq.js';
+import { erikUrl, inferirPose, POSES_SALUDO } from '../services/erik.js';
+import { irContenidoLibro, esTemaAjeno, filtrarMenuDocente, interpretar, buscarLibros, buscarModulos, palabrasProtegidas, menuPrimerNivel, abrirLibroDigital } from '../services/botAcciones.js';
+const TIPS = [
+  '¿En qué te puedo ayudar?',
+  '¿Buscas algún libro? Yo te lo abro.',
+  '¿Necesitas una planificación?',
+  'Pregúntame por tus cursos y evaluaciones.',
+  'Hola, soy Eri. ¿Te ayudo?',
+];
 export default {
   name: 'AIChat',
+  props: {
+    // Menú del rol del usuario (el mismo del sidebar): define a qué módulos puede ir el asistente
+    menuItems: { type: Array, default: () => [] }
+  },
   data() {
     return {
       isChatVisible: false,
@@ -66,7 +99,15 @@ export default {
       currentMessage: '',
       messages: [],
       messageIdCounter: 0,
-      chatId: null
+      chatId: null,
+      lastReply: null,
+      replyTimeout: null,
+      librosUsuario: null,
+      showTip: false,
+      tipTexto: '',
+      tipIndice: 0,
+      tipTimer: null,
+      tipHideTimer: null
     }
   },
   // mounted() {
@@ -85,18 +126,54 @@ export default {
     this.generateChatId();
     Echo.channel(`chat.${this.chatId}`)
     .listen('MessageSent', (e) => {
-      console.log('Evento recibido por WebSocket:', e); // <-- Aquí verás el evento completo
-      this.addMessage(e.message, 'model');
-      this.saveMessagesToSessionStorage();
+      this.receiveReply(e.message);
     });
     this.loadMessagesFromSessionStorage();
     this.initializeChatEventListeners();
-    console.log("uwu")
+    this.programarTip(2500);
   },
-  beforeUnmount() {
+  beforeDestroy() {
+    clearTimeout(this.tipTimer);
+    clearTimeout(this.tipHideTimer);
     this.cleanup();
   },
+  computed: {
+    // Eri solo ofrece secciones de docentes (libros, cursos, planificaciones...)
+    menuDocente() {
+      return filtrarMenuDocente(this.menuItems);
+    }
+  },
   methods: {
+    erikUrl(pose) {
+      return erikUrl(pose);
+    },
+
+    // Eri lanza señales desde la burbuja mientras el chat está cerrado
+    programarTip(espera) {
+      clearTimeout(this.tipTimer);
+      this.tipTimer = setTimeout(() => {
+        if (this.isChatVisible) return;
+        this.tipTexto = TIPS[this.tipIndice % TIPS.length];
+        this.tipIndice++;
+        this.showTip = true;
+        this.tipHideTimer = setTimeout(() => {
+          this.showTip = false;
+          this.programarTip(20000);
+        }, 7000);
+      }, espera);
+    },
+    erikFondo(pose) {
+      return { backgroundImage: 'url("' + erikUrl(pose) + '")' };
+    },
+
+    // Al tocar a Eri en el saludo cambia de pose
+    animarHero(message) {
+      const i = POSES_SALUDO.indexOf(message.pose);
+      this.$set(message, 'pose', POSES_SALUDO[(i + 1) % POSES_SALUDO.length]);
+      this.$set(message, 'rebote', true);
+      setTimeout(() => { this.$set(message, 'rebote', false); }, 700);
+    },
+
     parseMarkdown(content) {
       // Configurar marked para un renderizado más seguro
       marked.setOptions({
@@ -113,9 +190,12 @@ export default {
       this.chatId = Date.now() + '_' + Math.random().toString(36).substr(2, 9);
      },
     toggleChat() {
+      this.showTip = false;
+      clearTimeout(this.tipHideTimer);
       this.isChatVisible = !this.isChatVisible;
       this.isBubbleVisible = !this.isChatVisible;
       if (this.isChatVisible) {
+        this.ensureWelcome();
         this.$nextTick(() => {
           this.scrollToBottom();
         });
@@ -125,6 +205,7 @@ export default {
     closeChat() {
       this.isChatVisible = false;
       this.isBubbleVisible = true;
+      this.programarTip(15000);
     },
 
     async sendMessage() {
@@ -135,6 +216,40 @@ export default {
 
       // Agrega mensaje del usuario
       this.addMessage(userMessage, 'user');
+      this.saveMessagesToSessionStorage();
+
+      // Acciones que no necesitan IA (abrir libro, etc.): funcionan aunque Gemini falle o no tenga cuota
+      const intencion = interpretar(userMessage, palabrasProtegidas(this.menuDocente, this.librosUsuario));
+      if (intencion && intencion.tipo === 'abrir_libro') {
+        await this.manejarAbrirLibro(intencion);
+        return;
+      }
+      if (intencion && intencion.tipo === 'saludo') {
+        this.addMessage('¡Hola! Soy Eri. ¿Qué quieres hacer? Elige una opción o escríbeme.', 'model', this.opcionesPrincipales(), 'bandera');
+        this.saveMessagesToSessionStorage();
+        return;
+      }
+      if (/\bgracias\b/i.test(userMessage) && userMessage.length < 40) {
+        this.addMessage('¡Con mucho gusto! Aquí estaré cuando me necesites.', 'model', this.opcionesPrincipales(), 'corazon');
+        this.saveMessagesToSessionStorage();
+        return;
+      }
+      if (intencion && intencion.tipo === 'ir_modulo' && this.manejarIrModulo(intencion)) {
+        return;
+      }
+
+      // Preguntas frecuentes (respuestas cerradas): no necesitan IA
+      if (this.responderFaq(userMessage)) {
+        return;
+      }
+
+      // Temas administrativos: Eri solo atiende recursos del docente (no gasta IA)
+      if (esTemaAjeno(userMessage)) {
+        this.addMessage('Ese tema no es de mi área. Yo te ayudo con tus **libros, cursos, planificaciones y evaluaciones**. ¿Qué necesitas?', 'model', this.opcionesPrincipales(), 'pensando-mates');
+        this.saveMessagesToSessionStorage();
+        return;
+      }
+
       this.isLoading = true;
 
       try {
@@ -143,17 +258,265 @@ export default {
         await this.callAI(userMessage);
       } catch (error) {
         console.error('Error enviando mensaje:', error);
-        this.addMessage('Lo siento, hubo un error al procesar tu mensaje.', 'model');
-      } finally {
+        this.clearReplyTimeout();
         this.isLoading = false;
+        this.addMessage('Lo siento, hubo un error al procesar tu mensaje.', 'model');
+        this.saveMessagesToSessionStorage();
       }
     },
 
-    addMessage(content, type) {
+    // Recibe la respuesta (por HTTP o por WebSocket) sin duplicarla
+    receiveReply(text) {
+      if (!text || text === this.lastReply) return;
+      this.lastReply = text;
+      this.clearReplyTimeout();
+      this.isLoading = false;
+      this.addMessage(text, 'model', null, 'idea-tablet');
+      this.saveMessagesToSessionStorage();
+    },
+
+    clearReplyTimeout() {
+      if (this.replyTimeout) {
+        clearTimeout(this.replyTimeout);
+        this.replyTimeout = null;
+      }
+    },
+
+    // ===== Acciones locales (sin IA) =====
+    async cargarLibrosUsuario() {
+      if (this.librosUsuario) return this.librosUsuario;
+      const usuario = JSON.parse(localStorage.getItem('usuario') || 'null');
+      if (!usuario) return [];
+      const res = await this.$http.get(this.$server_url + 'libros?idusuario=' + usuario.idusuario + '&periodo_id=' + localStorage.periodo_id);
+      this.librosUsuario = Array.isArray(res.data) ? res.data : [];
+      return this.librosUsuario;
+    },
+
+    async manejarAbrirLibro(intencion) {
+      this.isLoading = true;
+      try {
+        const libros = await this.cargarLibrosUsuario();
+        const encontrados = buscarLibros(libros, intencion).slice(0, 6);
+        const accion = l => ({
+          tipo: 'elegir_libro',
+          etiqueta: l.nombrelibro,
+          libro: { idlibro: l.idlibro, idasignatura: l.idasignatura, nombrelibro: l.nombrelibro, nombreasignatura: l.nombreasignatura, weblibro: l.weblibro },
+        });
+        if (encontrados.length === 1) {
+          this.addMessage('Encontré **' + encontrados[0].nombrelibro + '**. ¿Qué quieres hacer?', 'model', this.opcionesLibro(encontrados[0]));
+        } else if (encontrados.length > 1) {
+          this.addMessage('Encontré varios libros. ¿Cuál quieres abrir?', 'model', encontrados.map(accion));
+        } else {
+          this.addMessage('No encontré un libro con esos datos entre los tuyos. Prueba con el nombre y el curso, por ejemplo: **abre el libro de ciencias de 7mo año**.', 'model', [{ tipo: 'listar_libros', etiqueta: 'Ver mis libros', pagina: 0 }, this.accionMenu()]);
+        }
+      } catch (error) {
+        this.addMessage('No pude consultar tus libros en este momento. Intenta de nuevo en unos minutos.', 'model');
+      } finally {
+        this.isLoading = false;
+        this.saveMessagesToSessionStorage();
+      }
+    },
+
+    // Dos caminos para un libro: el libro digital o su página de contenido (cursos, planificaciones, recursos)
+    opcionesLibro(l) {
+      const libro = { idlibro: l.idlibro, idasignatura: l.idasignatura, nombrelibro: l.nombrelibro, nombreasignatura: l.nombreasignatura, weblibro: l.weblibro };
+      return [
+        { tipo: 'abrir_libro', etiqueta: 'Abrir libro digital', libro },
+        { tipo: 'contenido_libro', etiqueta: 'Ver contenido del libro', libro },
+        this.accionMenu(),
+      ];
+    },
+
+    // Devuelve true si la frase correspondía a un módulo del menú del usuario; si no, sigue al asistente (IA)
+    manejarIrModulo(intencion) {
+      const destinos = buscarModulos(this.menuDocente, intencion).slice(0, 6);
+      if (!destinos.length) return false;
+      const accion = d => ({ tipo: 'ir_modulo', etiqueta: d.etiqueta, url: d.url, externo: d.externo });
+      if (destinos.length === 1) {
+        this.addMessage('Te llevo a **' + destinos[0].etiqueta + '**.', 'model');
+        this.saveMessagesToSessionStorage();
+        this.irAModulo(accion(destinos[0]));
+      } else {
+        this.addMessage('Encontré varios módulos. ¿A cuál quieres ir?', 'model', destinos.map(accion));
+        this.saveMessagesToSessionStorage();
+      }
+      return true;
+    },
+
+    irAModulo(accion) {
+      if (accion.externo) {
+        window.open(accion.url, '_blank');
+        return;
+      }
+      if (this.$route.path === accion.url) return;
+      this.$router.push(accion.url).catch(() => {});
+    },
+
+    // Busca la pregunta en las frecuentes. true = respondió (directo o con opciones); false = seguir con la IA
+    responderFaq(texto) {
+      const r = buscarFaq(texto);
+      if (!r.length) return false;
+      if (r.length === 1 || (r[0].puntaje >= 0.9 && r[0].puntaje - r[1].puntaje >= 0.05)) {
+        this.mostrarFaq(r[0]);
+      } else {
+        const acciones = r.slice(0, 4).map(f => ({ tipo: 'faq_respuesta', etiqueta: f.pregunta, faqId: f.id }));
+        acciones.push({ tipo: 'preguntar', etiqueta: 'Ver todos los temas' }, this.accionMenu());
+        this.addMessage('Encontré estas preguntas relacionadas. ¿Cuál se parece a lo que necesitas?', 'model', acciones);
+        this.saveMessagesToSessionStorage();
+      }
+      return true;
+    },
+
+    mostrarFaq(faq) {
+      const cat = CATEGORIAS.find(c => c.id === faq.categoria);
+      const acciones = [];
+      if (cat) acciones.push({ tipo: 'faq_categoria', etiqueta: 'Más de ' + cat.nombre, categoria: cat.id, sinEco: true });
+      acciones.push({ tipo: 'preguntar', etiqueta: 'Otros temas', sinEco: true }, this.accionMenu());
+      this.addMessage('**' + faq.pregunta + '**\n\n' + faq.respuesta, 'model', acciones, 'bombilla');
+      this.saveMessagesToSessionStorage();
+    },
+
+    // Cuando la IA no responde, el bot sigue siendo útil con las acciones que no la necesitan
+    mostrarSinIA() {
+      this.clearReplyTimeout();
+      this.isLoading = false;
+      this.addMessage(
+        'No tengo una respuesta para eso en este momento. Puedes elegir una pregunta frecuente o una de estas opciones:',
+        'model',
+        this.opcionesPrincipales(),
+        'lupa'
+      );
+      this.saveMessagesToSessionStorage();
+    },
+
+    // ===== Opciones guiadas (el usuario no tiene que escribir) =====
+    opcionesPrincipales() {
+      return [
+        { tipo: 'listar_libros', etiqueta: 'Abrir un libro', pagina: 0 },
+        { tipo: 'listar_modulos', etiqueta: 'Ir a una sección' },
+        { tipo: 'preguntar', etiqueta: 'Preguntas frecuentes' },
+      ];
+    },
+
+    accionMenu() {
+      return { tipo: 'menu_principal', etiqueta: 'Menú principal' };
+    },
+
+    async mostrarLibros(pagina) {
+      const POR_PAGINA = 8;
+      this.isLoading = true;
+      try {
+        const libros = (await this.cargarLibrosUsuario()).filter(l => l && l.weblibro);
+        if (!libros.length) {
+          this.addMessage('No tienes libros digitales asignados en este período.', 'model', [this.accionMenu()]);
+          return;
+        }
+        const desde = pagina * POR_PAGINA;
+        const acciones = libros.slice(desde, desde + POR_PAGINA).map(l => ({
+          tipo: 'elegir_libro',
+          etiqueta: l.nombrelibro,
+          libro: { idlibro: l.idlibro, idasignatura: l.idasignatura, nombrelibro: l.nombrelibro, nombreasignatura: l.nombreasignatura, weblibro: l.weblibro },
+        }));
+        if (desde + POR_PAGINA < libros.length) acciones.push({ tipo: 'listar_libros', etiqueta: 'Ver más libros', pagina: pagina + 1, sinEco: true });
+        acciones.push(this.accionMenu());
+        this.addMessage('Elige el libro que quieres abrir (o escríbeme, por ejemplo: **abre el libro de ciencias de 7mo año**):', 'model', acciones);
+      } catch (error) {
+        this.addMessage('No pude consultar tus libros en este momento. Intenta de nuevo en unos minutos.', 'model', [this.accionMenu()]);
+      } finally {
+        this.isLoading = false;
+        this.saveMessagesToSessionStorage();
+      }
+    },
+
+    mostrarModulos() {
+      const items = menuPrimerNivel(this.menuDocente);
+      if (!items.length) {
+        this.addMessage('Aún no puedo ver tu menú. Escríbeme el módulo al que quieres ir, por ejemplo: **ir a cursos**.', 'model', [this.accionMenu()]);
+      } else {
+        const acciones = items.map(it => it.hijos
+          ? { tipo: 'abrir_submenu', etiqueta: it.etiqueta + ' ▸', titulo: it.etiqueta, hijos: it.hijos }
+          : { tipo: 'ir_modulo', etiqueta: it.etiqueta, url: it.url, externo: it.externo });
+        acciones.push(this.accionMenu());
+        this.addMessage('¿A qué módulo quieres ir?', 'model', acciones);
+      }
+      this.saveMessagesToSessionStorage();
+    },
+
+    async ejecutarAccion(accion) {
+      // El usuario "dice" la opción que eligió, para que la conversación se lea natural
+      if (['listar_libros', 'listar_modulos', 'preguntar', 'menu_principal', 'abrir_submenu'].includes(accion.tipo) && !accion.sinEco) {
+        this.addMessage(accion.etiqueta.replace(' ▸', ''), 'user');
+      }
+      switch (accion.tipo) {
+        case 'menu_principal':
+          this.addMessage('¿Qué quieres hacer?', 'model', this.opcionesPrincipales());
+          this.saveMessagesToSessionStorage();
+          return;
+        case 'listar_libros':
+          return this.mostrarLibros(accion.pagina || 0);
+        case 'listar_modulos':
+          return this.mostrarModulos();
+        case 'abrir_submenu': {
+          const acciones = accion.hijos.map(h => ({ tipo: 'ir_modulo', etiqueta: h.nombre, url: h.url, externo: h.externo }));
+          acciones.push(this.accionMenu());
+          this.addMessage('Opciones de **' + accion.titulo + '**:', 'model', acciones);
+          this.saveMessagesToSessionStorage();
+          return;
+        }
+        case 'preguntar': {
+          const acciones = CATEGORIAS.map(c => ({ tipo: 'faq_categoria', etiqueta: c.nombre, categoria: c.id, sinEco: true }));
+          acciones.push(this.accionMenu());
+          this.addMessage('Elige un tema (o escríbeme tu pregunta):', 'model', acciones);
+          this.saveMessagesToSessionStorage();
+          return;
+        }
+        case 'faq_categoria': {
+          const cat = CATEGORIAS.find(c => c.id === accion.categoria);
+          this.addMessage(cat ? cat.nombre : accion.etiqueta, 'user');
+          const acciones = preguntasDeCategoria(accion.categoria).map(f => ({ tipo: 'faq_respuesta', etiqueta: f.pregunta, faqId: f.id, sinEco: true }));
+          acciones.push({ tipo: 'preguntar', etiqueta: 'Otros temas', sinEco: true }, this.accionMenu());
+          this.addMessage('Estas son las preguntas de **' + (cat ? cat.nombre : 'este tema') + '**:', 'model', acciones);
+          this.saveMessagesToSessionStorage();
+          return;
+        }
+        case 'faq_respuesta': {
+          const faq = faqPorId(accion.faqId);
+          if (!faq) return;
+          this.addMessage(faq.pregunta, 'user');
+          this.mostrarFaq(faq);
+          return;
+        }
+        case 'ir_modulo':
+          this.irAModulo(accion);
+          return;
+        case 'elegir_libro':
+          this.addMessage(accion.libro.nombrelibro, 'user');
+          this.addMessage('**' + accion.libro.nombrelibro + '**: ¿qué quieres hacer?', 'model', this.opcionesLibro(accion.libro));
+          this.saveMessagesToSessionStorage();
+          return;
+        case 'contenido_libro':
+          irContenidoLibro(this, accion.libro);
+          return;
+        case 'abrir_libro': {
+          const ok = await abrirLibroDigital(this, accion.libro);
+          if (!ok) {
+            this.addMessage('No pude abrir el libro. Intenta de nuevo o ábrelo desde el menú Libros.', 'model', [this.accionMenu()]);
+            this.saveMessagesToSessionStorage();
+          }
+          return;
+        }
+      }
+    },
+
+    addMessage(content, type, acciones, pose, hero) {
       const message = {
         id: ++this.messageIdCounter,
         content,
-        type
+        type,
+        pose: type === 'model' ? (pose || inferirPose(content)) : null,
+        hero: !!hero,
+        acciones: acciones || null,
+        time: new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })
       };
 
       this.messages.push(message);
@@ -184,29 +547,67 @@ export default {
           messages: chatHistory
         };
 
-        console.log('Enviando payload:', payload);
-
-        // Usar axios en lugar de fetch
         const response = await axios.post(process.env.apiProlipa +'api/send-message', payload, {
+          timeout: 90000,
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
           }
         });
 
-        const data = response.data;
-        console.log('Respuesta del servidor:', data);
+        const data = response.data || {};
+        // La IA no pudo responder (clave, cuota, red): no dejamos al usuario sin salida
+        if (data.error) {
+          this.mostrarSinIA();
+          return;
+        }
+        // Si el backend devuelve la respuesta en el propio POST, se usa directo
+        const reply = data.reply || data.message_text;
+        if (reply) {
+          this.receiveReply(reply);
+          return;
+        }
+
+        // Si no, esperamos la respuesta por WebSocket con un límite de tiempo
+        this.clearReplyTimeout();
+        this.replyTimeout = setTimeout(() => {
+          if (!this.isLoading) return;
+          this.isLoading = false;
+          this.addMessage('No recibí respuesta del asistente. Por favor intenta de nuevo.', 'model');
+          this.saveMessagesToSessionStorage();
+        }, 60000);
       } catch (error) {
+        this.clearReplyTimeout();
+        this.isLoading = false;
         console.error('Error al enviar mensaje al backend:', error);
+        this.mostrarSinIA();
       }
     },
 
     clearHistoryFromSessionStorage() {
       if (this.isLoading) return;
 
+      this.clearReplyTimeout();
       this.messages = [];
       this.messageIdCounter = 0;
+      this.lastReply = null;
       sessionStorage.removeItem('chatMessages');
+      this.ensureWelcome();
+    },
+
+    // Saludo inicial del asistente: él guía la conversación
+    ensureWelcome() {
+      if (this.messages.length > 0) return;
+      this.addMessage(
+        '¡Hola! Soy **Eri**, tu asistente de la Plataforma Prolipa. ' +
+        'Te ayudo con tus libros, cursos, planificaciones y evaluaciones. ' +
+        '¿Qué necesitas hoy? Elige una opción o escríbeme.',
+        'model',
+        this.opcionesPrincipales(),
+        'bandera',
+        true
+      );
+      this.saveMessagesToSessionStorage();
     },
 
     saveMessagesToSessionStorage() {
@@ -252,50 +653,106 @@ export default {
 </script>
 
 <style>
-#chat-toggle {
+/* ===== Eri, asistente de Prolipa ===== */
+#erik-launcher {
     position: fixed;
     bottom: 24px;
     right: 24px;
-    background: linear-gradient(135deg, #007bff 60%, #0056b3 100%);
-    color: #fff;
-    border: none;
-    border-radius: 50%;
-    width: 64px;
-    height: 64px;
-    font-size: 28px;
-    cursor: pointer;
     z-index: 1000;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-    transition: box-shadow 0.3s, transform 0.3s;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+}
+#chat-toggle {
+    width: 84px;
+    height: 84px;
+    padding: 0;
+    border: 3px solid #1f4e9e;
+    border-radius: 50%;
+    background: #eef3fb;
+    cursor: pointer;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgba(20, 48, 107, 0.35);
+    transition: transform 0.25s, box-shadow 0.25s;
+    animation: erikFlotar 3.2s ease-in-out infinite;
+}
+#chat-toggle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 4%;
+    transform: scale(1.3);
+    transform-origin: 50% 22%;
+    display: block;
 }
 #chat-toggle:hover {
-    background: linear-gradient(135deg, #0056b3 60%, #003d80 100%);
-    transform: scale(1.08);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.30);
+    transform: scale(1.08) rotate(-4deg);
+    box-shadow: 0 10px 26px rgba(20, 48, 107, 0.45);
+    animation: none;
 }
+.erik-tip {
+    position: relative;
+    max-width: 220px;
+    background: #fff;
+    color: #14306b;
+    font-size: 13px;
+    line-height: 1.35;
+    padding: 10px 28px 10px 14px;
+    border-radius: 14px 14px 2px 14px;
+    box-shadow: 0 6px 18px rgba(20, 48, 107, 0.25);
+    border: 1px solid #d6e2f5;
+    cursor: pointer;
+}
+.erik-tip-x {
+    position: absolute;
+    top: 4px;
+    right: 9px;
+    font-size: 16px;
+    line-height: 1;
+    color: #8a9bb8;
+}
+.erik-tip-enter-active, .erik-tip-leave-active { transition: opacity .3s, transform .3s; }
+.erik-tip-enter, .erik-tip-leave-to { opacity: 0; transform: translateY(8px); }
+
+#chat-toggle.llamando { animation: erikRebote 1.1s ease-in-out infinite; }
+
+@keyframes erikFlotar {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+@keyframes erikRebote {
+    0%   { transform: scale(1) rotate(0); }
+    25%  { transform: scale(1.12) rotate(-6deg); }
+    50%  { transform: scale(0.96) rotate(5deg); }
+    75%  { transform: scale(1.05) rotate(-3deg); }
+    100% { transform: scale(1) rotate(0); }
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 #chat-box {
     position: fixed;
     bottom: 20px;
     right: 20px;
-    width: 770px;
-    height: 850px; /* Adding default height */
+    width: 430px;
+    height: 600px;
     background: #fff;
-    border: 1px solid #e0e0e0;
-    border-radius: 16px;
+    border: 1px solid #d6e2f5;
+    border-radius: 18px;
     display: none;
     flex-direction: column;
     z-index: 999;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 12px 40px rgba(20, 48, 107, 0.28);
     overflow: hidden;
-    min-width: 250px;
-    min-height: 300px;
-    max-width: 100vw; max-height: 80vh;
-    resize: both; /* Habilita el redimensionamiento nativo */
+    min-width: 300px;
+    min-height: 360px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 120px);
+    resize: both;
 }
-
 #resize-handle {
     position: absolute;
     bottom: 0;
@@ -310,157 +767,128 @@ export default {
 }
 
 #chat-header {
-    background: linear-gradient(135deg, #007bff 60%, #0056b3 100%);
+    background: #1f4e9e;
     color: #fff;
-    padding: 16px 20px;
-    border-radius: 16px 16px 0 0;
+    padding: 10px 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-weight: 600;
-    font-size: 17px;
-    letter-spacing: 0.5px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-    flex: 0 0 auto; /* Prevent shrinking */
+    flex: 0 0 auto;
 }
-
+.erik-head { display: flex; align-items: center; gap: 10px; }
+.erik-title { display: flex; flex-direction: column; line-height: 1.2; }
+.erik-title strong { font-size: 17px; font-weight: 700; letter-spacing: .3px; }
+.erik-title small { font-size: 11.5px; opacity: .9; display: flex; align-items: center; gap: 5px; }
+.erik-online {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.3);
+}
+.chat-header-actions { display: flex; align-items: center; gap: 10px; }
 #chat-close {
     cursor: pointer;
     font-size: 16px;
+    padding: 4px;
     transition: transform 0.2s;
 }
+#chat-close:hover { transform: scale(1.2); }
 
-#chat-close:hover {
-    transform: scale(1.2);
+.erik-avatar {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #e3ecfa;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgba(20, 48, 107, 0.25);
+    background-repeat: no-repeat;
+    background-size: 190%;
+    background-position: 50% 3%;
+    align-self: flex-end;
 }
+.erik-avatar-header {
+    width: 46px;
+    height: 46px;
+    background-color: #eef3fb;
+    border-color: rgba(255, 255, 255, 0.9);
+}
+.erik-pensando { animation: erikFlotar 1.2s ease-in-out infinite; }
 
 #chat-messages {
-    flex: 1 1 auto; /* Allow growing and shrinking */
-    padding: 18px;
+    flex: 1 1 auto;
+    padding: 16px 14px;
     overflow-y: auto;
-    background: #f4f7fb;
+    background: #eef3fb;
     scroll-behavior: smooth;
-    min-height: 100px; /* Ensure some minimum space */
+    min-height: 100px;
 }
+#chat-messages::-webkit-scrollbar { width: 7px; }
+#chat-messages::-webkit-scrollbar-track { background: transparent; }
+#chat-messages::-webkit-scrollbar-thumb { background: #b9c7de; border-radius: 4px; }
 
-#chat-messages::-webkit-scrollbar {
-    width: 7px;
-}
-#chat-messages::-webkit-scrollbar-track {
-    background: #e9ecef;
-}
-#chat-messages::-webkit-scrollbar-thumb {
-    background: #b0b8c1;
-    border-radius: 4px;
-}
-
-#chat-input {
+.msg-row {
     display: flex;
-    border-top: 1px solid #e9ecef;
-    background: #fff;
-    border-radius: 0 0 16px 16px;
-    box-shadow: 0 -2px 8px rgba(0,0,0,0.03);
-    flex: 0 0 auto; /* Prevent shrinking */
-    position: sticky;
-    bottom: 0;
+    align-items: flex-end;
+    gap: 8px;
+    margin: 8px 0;
+    animation: fadeIn 0.3s ease-in;
 }
+.msg-row.user { justify-content: flex-end; }
 
-#chat-input input {
-    flex: 1;
-    border: none;
-    padding: 14px 18px;
-    outline: none;
-    font-size: 15px;
-    border-radius: 0 0 0 16px;
-    background: #f8fafc;
-    color: #222;
-    transition: background 0.2s;
-}
-#chat-input input:focus {
-    background: #e9f2ff;
-}
-
-#chat-input button {
-    padding: 14px 24px;
-    border: none;
-    background: linear-gradient(135deg, #949499 60%, #6c757d 100%);
-    color: #fff;
+.erik-hero { text-align: center; margin: 2px 0 -4px; }
+.erik-hero img {
+    height: 150px;
+    max-width: 100%;
+    object-fit: contain;
     cursor: pointer;
-    font-size: 15px;
-    border-radius: 0 0 16px 0;
-    transition: background 0.2s, transform 0.2s;
-    font-weight: 500;
+    filter: drop-shadow(0 8px 10px rgba(20, 48, 107, 0.25));
+    animation: erikFlotar 3.6s ease-in-out infinite;
 }
-#chat-input button:hover:not(:disabled) {
-    background: linear-gradient(135deg, #0056b3 60%, #007bff 100%);
-    transform: scale(1.04);
-}
-#chat-input button:disabled {
-    background: #b0b8c1;
-    cursor: not-allowed;
-}
+.erik-hero img.rebote { animation: erikRebote 0.7s ease; }
 
+.user-message, .model-message {
+    font-size: 13.5px;
+    padding: 10px 14px;
+    max-width: 82%;
+    word-break: break-word;
+    box-shadow: 0 2px 8px rgba(20, 48, 107, 0.10);
+}
 .user-message {
-    background: #a9d4ff;
-    color: #222;
-    font-size: 13px;
-    padding: 8px 12px;
-    margin: 6px 0 6px auto;
-    border-radius: 12px 12px 2px 12px;
-    max-width: 80%;
-    text-align: right;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
-    word-break: break-word;
-    animation: fadeIn 0.3s ease-in;
-}
-
-.model-message {
-    background: #ffd7a9;
-    color: #222;
-    font-size: 13px;
-    padding: 8px 12px;
-    margin: 6px auto 6px 0;
-    border-radius: 12px 12px 12px 2px;
-    max-width: 80%;
+    background: #1f4e9e;
+    color: #fff;
+    border-radius: 16px 16px 4px 16px;
     text-align: left;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
-    word-break: break-word;
-    animation: fadeIn 0.3s ease-in;
 }
-
-/* Estilos para elementos Markdown dentro de los mensajes */
-.user-message div, .model-message div {
-    line-height: 1.4;
+.model-message {
+    background: #fff;
+    color: #1e293b;
+    border: 1px solid #dbe5f5;
+    border-radius: 16px 16px 16px 4px;
+    text-align: left;
 }
+.msg-wrap > .msg-row.model .model-message { flex: 0 1 auto; }
 
-.user-message p, .model-message p {
-    margin: 0 0 8px 0;
-}
-
-.user-message p:last-child, .model-message p:last-child {
-    margin-bottom: 0;
-}
-
+/* Markdown dentro de los mensajes */
+.user-message div, .model-message div { line-height: 1.45; }
+.user-message p, .model-message p { margin: 0 0 8px 0; }
+.user-message p:last-child, .model-message p:last-child { margin-bottom: 0; }
 .user-message h1, .user-message h2, .user-message h3,
-.model-message h1, .model-message h2, .model-message h3 {
-    margin: 8px 0 4px 0;
-    font-weight: 600;
-}
-
+.model-message h1, .model-message h2, .model-message h3 { margin: 8px 0 4px 0; font-weight: 600; }
 .user-message h1, .model-message h1 { font-size: 16px; }
 .user-message h2, .model-message h2 { font-size: 15px; }
 .user-message h3, .model-message h3 { font-size: 14px; }
-
 .user-message code, .model-message code {
-    background: rgba(0,0,0,0.1);
+    background: rgba(0,0,0,0.08);
     padding: 2px 4px;
     border-radius: 3px;
     font-family: 'Courier New', monospace;
     font-size: 12px;
 }
-
 .user-message pre, .model-message pre {
-    background: rgba(0,0,0,0.1);
+    background: rgba(0,0,0,0.08);
     padding: 8px;
     border-radius: 6px;
     overflow-x: auto;
@@ -468,96 +896,119 @@ export default {
     font-family: 'Courier New', monospace;
     font-size: 12px;
 }
-
-.user-message ul, .user-message ol,
-.model-message ul, .model-message ol {
-    margin: 4px 0;
-    padding-left: 16px;
-}
-
-.user-message li, .model-message li {
-    margin: 2px 0;
-}
-
+.user-message ul, .user-message ol, .model-message ul, .model-message ol { margin: 4px 0; padding-left: 18px; }
+.user-message li, .model-message li { margin: 2px 0; }
 .user-message blockquote, .model-message blockquote {
     border-left: 3px solid rgba(0,0,0,0.2);
     margin: 4px 0;
     padding-left: 8px;
     font-style: italic;
 }
+.user-message strong, .model-message strong { font-weight: 700; }
+.user-message em, .model-message em { font-style: italic; }
 
-.user-message strong, .model-message strong {
-    font-weight: 600;
+.bot-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+.bot-accion {
+    background: #fff;
+    color: #1f4e9e;
+    border: 1.5px solid #1f4e9e;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .2s, color .2s, transform .15s, box-shadow .2s;
+}
+.bot-accion:hover {
+    background: #1f4e9e;
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(31, 78, 158, 0.3);
+}
+.message-time {
+    display: block;
+    margin-top: 4px;
+    font-size: 10px;
+    opacity: 0.55;
 }
 
-.user-message em, .model-message em {
-    font-style: italic;
-}
-.message {
-    animation: fadeIn 0.3s ease-in;
-}
-
-/* Animación de puntos suspensivos */
+/* Animación de puntos mientras Eri busca */
 .typing-indicator {
-    background-color: #e6e7ed;
-    padding: 10px;
-    border-radius: 12px 12px 12px 2px;
-    width: 60px;
-    margin: 6px auto 6px 0;
-    position: relative;
+    background: #fff;
+    border: 1px solid #dbe5f5;
+    padding: 12px 14px;
+    border-radius: 16px 16px 16px 4px;
     text-align: center;
 }
-
 .typing-indicator span {
     height: 8px;
     width: 8px;
-    background-color: #666;
+    background-color: #1f4e9e;
     border-radius: 50%;
     display: inline-block;
     margin: 0 2px;
     opacity: 0.4;
     animation: typing 1.2s infinite;
 }
-
-.typing-indicator span:nth-child(1) {
-    animation-delay: 0s;
-}
-
-.typing-indicator span:nth-child(2) {
-    animation-delay: 0.2s;
-}
-
-.typing-indicator span:nth-child(3) {
-    animation-delay: 0.4s;
-}
-
+.typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+.typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
 @keyframes typing {
-    0% {
-        transform: translateY(0);
-        opacity: 0.4;
-    }
-    50% {
-        transform: translateY(-5px);
-        opacity: 1;
-    }
-    100% {
-        transform: translateY(0);
-        opacity: 0.4;
-    }
+    0%   { transform: translateY(0); opacity: 0.4; }
+    50%  { transform: translateY(-5px); opacity: 1; }
+    100% { transform: translateY(0); opacity: 0.4; }
 }
 
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(12px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+#chat-input {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 12px;
+    border-top: 1px solid #e3ebf7;
+    background: #fff;
+    flex: 0 0 auto;
+}
+#chat-input input {
+    flex: 1;
+    min-width: 0;
+    border: 1.5px solid #dbe5f5;
+    padding: 11px 16px;
+    outline: none;
+    font-size: 14px;
+    border-radius: 999px;
+    background: #f6f9fe;
+    color: #1e293b;
+    transition: border-color .2s, background .2s;
+}
+#chat-input input:focus {
+    border-color: #1f4e9e;
+    background: #fff;
+}
+#chat-input button {
+    padding: 11px 20px;
+    border: none;
+    background: #1f4e9e;
+    color: #fff;
+    cursor: pointer;
+    font-size: 14px;
+    border-radius: 999px;
+    transition: background .2s, transform .15s;
+    font-weight: 600;
+}
+#chat-input button:hover:not(:disabled) {
+    background: #14306b;
+    transform: scale(1.04);
+}
+#chat-input button:disabled {
+    background: #b9c7de;
+    cursor: not-allowed;
 }
 
-/* Clear History Button */
+/* Botón para reiniciar la conversación */
 #chat-clear-history {
     display: flex;
     align-items: center;
@@ -568,26 +1019,22 @@ export default {
     background: rgba(255, 255, 255, 0.15);
     color: #fff;
     cursor: pointer;
-    font-size: 16px;
     border-radius: 50%;
     transition: all 0.2s ease;
-    margin-right: 10px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
-
 #chat-clear-history:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.28);
     transform: scale(1.1);
-    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
 }
+#chat-clear-history:active:not(:disabled) { transform: scale(0.95); }
+#chat-clear-history:disabled { opacity: 0.5; cursor: not-allowed; }
 
-#chat-clear-history:active:not(:disabled) {
-    transform: scale(0.95);
+@media (max-width: 520px) {
+    #chat-box { right: 8px; bottom: 8px; width: calc(100vw - 16px); height: calc(100vh - 110px); }
+    #erik-launcher { right: 14px; bottom: 14px; }
+    .erik-hero img { height: 150px; }
 }
-
-#chat-clear-history:disabled {
-    background: rgba(255, 255, 255, 0.05);
-    cursor: not-allowed;
-    opacity: 0.5;
+@media (prefers-reduced-motion: reduce) {
+    #chat-toggle, .erik-hero img, .erik-pensando, .msg-row { animation: none !important; }
 }
 </style>

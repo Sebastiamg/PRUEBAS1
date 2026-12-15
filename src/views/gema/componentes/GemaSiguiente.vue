@@ -1,12 +1,11 @@
 <template>
-  <nav v-if="paso" class="gema-sig" aria-label="Navegacion del proceso">
+  <nav v-if="paso && total > 1" class="gema-sig" aria-label="Navegacion del proceso">
     <router-link v-if="anterior" class="gema-btn is-quiet is-sm gema-sig-atras" :to="{ name: anterior.ruta }">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6" /></svg>
       {{ anterior.nombre }}
     </router-link>
 
     <div class="gema-sig-centro">
-      <span class="gema-faint gema-sig-pos">Paso {{ paso.numero }} de {{ total }}</span>
       <span class="gema-sig-fase">{{ fase }}</span>
     </div>
 

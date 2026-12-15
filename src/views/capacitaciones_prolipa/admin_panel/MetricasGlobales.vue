@@ -308,15 +308,10 @@
     </div>
 
     <!-- Modal de Departamento -->
-    <div v-if="modalDepartamento.visible" class="modal-overlay" @click="cerrarModalDepartamento">
-      <div class="modal-content" @click.stop>
-        <div class="modal-header">
-          <h3>
-            <Icon name="building" /> 
-            {{ modalDepartamento.editando ? 'Editar Departamento' : 'Nuevo Departamento' }}
-          </h3>
-          <button @click="cerrarModalDepartamento" class="btn-close">×</button>
-        </div>
+    <!-- Popup de la plataforma (vs-popup se muda al body; va en su propio div) -->
+    <div>
+      <vs-popup :active.sync="modalDepartamento.visible" :title="modalDepartamento.editando ? 'Editar departamento' : 'Nuevo departamento'">
+      <div class="modal-content-popup">
 
         <form @submit.prevent="guardarDepartamento" class="modal-form">
           <div class="form-group">
@@ -357,6 +352,7 @@
           </div>
         </form>
       </div>
+      </vs-popup>
     </div>
   </div>
 </template>

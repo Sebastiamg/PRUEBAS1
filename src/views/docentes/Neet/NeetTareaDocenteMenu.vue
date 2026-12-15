@@ -1,42 +1,58 @@
 <template>
-  <div id="knowledge-base-category-page">
-    <vx-card
-    title="Listado de Necesidades Educativas"
-    :subtitle="'Asignatura: '+setnombreasignatura+' | Codigo |: '+codigoCurso"
-    >
-      <!--NECESIDADES EDUCATIVAS-->
-      <!--SUBMENU-->
-      <nav class="breadcrumbs mt-3">
-          <a href="#recursos" class="breadcrumbs__item btnMenu menu0 activeBtn"   @click="filtro = 0;estadoMenu();getNecesidadesEducativas();submenu = 0;">Listado Necesidades Educativas </a>
-          <a href="#TareasEnviadas" class="breadcrumbs__item btnMenu menu1"       @click="filtro = 1;estadoMenu();getRecurso();submenu = 1;">Tareas o recursos enviados</a>
-      </nav>
-      <!--SUBMENU COMPONENTS-->
-      <div>
-          <!--CARDS DE RECURSOS-->
-          <div v-if="submenu == 0">
-            <NeetDocenteVue
-             v-if="arregloAsignados.length > 0"
-              :arregloAsignados="arregloAsignados"
-              :arregloTemas="arregloTemas"
-              :desdeLibro="1"
-              :setidasignatura="setidasignatura"
-              :setnombreasignatura="setnombreasignatura"
-              :desdeCurso="1"
-              :codigoCurso="codigoCurso"
-            />
-          </div>
-          <!--TAREAS ENVIADAS-->
-          <div v-if="submenu == 1">
-            <ListadoNeetEstudianteVue
-              :codigoCurso="codigoCurso"
-              :arregloTareas="arregloTareas"
-              @changeRecharge="changeRecharge"
-             />
-          </div>
+  <div class="nt" id="knowledge-base-category-page">
+    <!-- Regresar -->
+    <button type="button" class="nt-volver" title="Regresar a la pantalla anterior" aria-label="Regresar a la pantalla anterior" @click="volver">
+      <feather-icon icon="ArrowLeftIcon" svgClasses="w-5 h-5" /> Regresar
+    </button>
+
+    <!-- Encabezado -->
+    <div class="nt-cab">
+      <span class="nt-cab-icono"><feather-icon icon="HeartIcon" svgClasses="w-6 h-6" /></span>
+      <div class="nt-cab-texto">
+        <h1 class="nt-titulo">Necesidades educativas</h1>
+        <p class="nt-sub">
+          <span v-if="setnombreasignatura">Asignatura: <b>{{ setnombreasignatura }}</b></span>
+          <span v-if="codigoCurso" class="nt-codigo">Código <b>{{ codigoCurso }}</b></span>
+        </p>
       </div>
-    </vx-card>
+    </div>
+
+    <!-- Secciones -->
+    <div class="nt-tabs" role="tablist">
+      <button type="button" role="tab" class="nt-tab" :class="{ 'nt-tab-activa': submenu == 0 }" :aria-selected="String(submenu == 0)" @click="irSubmenu(0)">
+        <feather-icon icon="ListIcon" svgClasses="w-4 h-4" /> Listado de necesidades educativas
+        <span class="nt-cuenta">{{ arregloAsignados.length }}</span>
+      </button>
+      <button type="button" role="tab" class="nt-tab" :class="{ 'nt-tab-activa': submenu == 1 }" :aria-selected="String(submenu == 1)" @click="irSubmenu(1)">
+        <feather-icon icon="SendIcon" svgClasses="w-4 h-4" /> Tareas o recursos enviados
+      </button>
+    </div>
+
+    <!-- Listado de necesidades educativas -->
+    <div v-if="submenu == 0">
+      <NeetDocenteVue
+        v-if="arregloAsignados.length > 0"
+        :arregloAsignados="arregloAsignados"
+        :arregloTemas="arregloTemas"
+        :desdeLibro="1"
+        :setidasignatura="setidasignatura"
+        :setnombreasignatura="setnombreasignatura"
+        :desdeCurso="1"
+        :codigoCurso="codigoCurso"
+      />
+      <p v-else class="nt-vacio">No tienes material de necesidades educativas asignado.</p>
+    </div>
+
+    <!-- Tareas enviadas -->
+    <div v-if="submenu == 1">
+      <ListadoNeetEstudianteVue
+        :codigoCurso="codigoCurso"
+        :arregloTareas="arregloTareas"
+        @changeRecharge="changeRecharge"
+      />
+    </div>
   </div>
-  </template>
+</template>
 
   <script>
   import Vue from 'vue'
@@ -78,15 +94,18 @@
       me.setnombreasignatura  = localStorage.nombreasignatura
     },
     methods: {
-      estadoMenu(){
+      // Flecha: vuelve a la pantalla en la que estaba
+      volver(){
+        if(window.history.length > 1) this.$router.back()
+        else this.$router.push('/docente/desglose_curso')
+      },
+      irSubmenu(n){
         let me = this;
+        me.filtro = n
         localStorage.setItem('menuSelect',me.filtro)
-        var divs = document.querySelectorAll(".btnMenu");
-        for (var i = 0; i < divs.length; i++) {
-            divs[i].classList.remove("activeBtn");
-        }
-        const container = document.querySelector(".menu"+me.filtro);
-        container.classList.add("activeBtn");
+        me.submenu = n
+        if(n == 0) me.getNecesidadesEducativas()
+        else me.getRecurso()
       },
       changeRecharge(){
         let me = this;
@@ -117,206 +136,25 @@
   }
   </script>
 
-  <style scoped>
-  /*MENU*/
-  .activeBtn{
-    background-color: #1cbeb3;
-    color: white;
-  }
-  /**ESTILOS CURSOS CARD */
-  * {
-      margin: 0;
-      padding: 0;
-      font-family: 'Inter', 'sans-serif';
-      box-sizing: border-box;
-      text-decoration: none;
-      color:black;
-  }
+<style scoped>
+.nt-volver { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; padding: 7px 14px 7px 10px; font-size: 0.875rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+.nt-volver:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.nt-cab { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.nt-cab-icono { flex-shrink: 0; display: grid; place-items: center; width: 46px; height: 46px; color: #6d28d9; background: #f5f3ff; border-radius: 12px; }
+.nt-cab-texto { min-width: 0; }
+.nt-titulo { margin: 0; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.01em; color: #0f172a; }
+.nt-sub { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 2px 0 0; font-size: 0.875rem; color: #64748b; }
+.nt-sub b { color: #334155; }
+.nt-codigo b { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.04em; }
 
-  .containerCurso {
-      display: flex !important;
-      flex-direction: row !important;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      width: 100% !important;
-  }
-
-  .profile-card {
-      width: 400px;
-      text-align: center;
-      border-radius: 8px;
-      overflow: hidden;
-      margin: 10px;
-      border-radius: 10px;
-  }
-
-  .card-header {
-      background: #2c3a47;
-      padding: 60px 40px;
-  }
-
-  .pic {
-      display: inline-block;
-      padding: 8px;
-      background: linear-gradient(130deg, #74b9ff, #e66767);
-      margin: auto;
-      border-radius: 50%;
-      background-size: 150% 150%;
-      animation: animated-gradient 2s linear infinite;
-  }
-
-  @keyframes animated-gradient {
-      25% {
-          background-position: left bottom;
-      }
-
-      50% {
-          background-position: right bottom;
-      }
-
-      75% {
-          background-position: right top;
-      }
-
-      100% {
-          background-position: left top;
-      }
-  }
-
-  .pic img {
-      display: block;
-      width: 100px;
-      height: 100px;
-      border-radius: 50%;
-  }
-
-  .name {
-      color: #f2f2f2;
-      font-size: 28px;
-      font-weight: 600;
-      margin: 10px 0;
-  }
-
-  .desc {
-      font-size: 18px;
-      color: #e66767;
-  }
-
-  .sm {
-      display: flex;
-      justify-content: center;
-      margin: 20px 0;
-  }
-
-  .sm a {
-      color: #f2f2f2;
-      width: 56px;
-      font-size: 22px;
-      transition: .3s linear;
-  }
-
-  .sm a:hover {
-      color: #e66767;
-  }
-
-  .contact-btn {
-      display: inline-block;
-      padding: 12px 50px;
-      color: #E5834B !important;
-      border: 2px solid #e66767;
-      border-radius: 6px;
-      margin-top: 16px;
-      transition: .3s linear;
-  }
-
-  .contact-btn:hover {
-      background: #e66767;
-      color: #f2f2f2 !important;
-  }
-
-  .card-footer {
-      background: #f4f4f4;
-      padding: 20px 10px;
-  }
-
-  .numbers {
-      display: flex;
-      align-items: center;
-  }
-
-  .item {
-      flex: 1;
-      text-transform: uppercase;
-      font-size: 11px;
-      color: #e66767;
-  }
-
-  .item span {
-      display: block;
-      color: #2c3a47;
-      font-size: 13px;
-      font-weight: 600;
-  }
-
-  .border {
-      width: 1px;
-      height: 30px;
-      background: #bbb;
-  }
-  /**ESTILOS SUB MENU */
-  .breadcrumbs {
-          border: 1px solid #cbd2d9;
-          border-radius: 0.3rem;
-          display: inline-flex;
-          overflow: hidden;
-      }
-
-      .breadcrumbs__item {
-      outline: none;
-      padding: 0.75em 0.75em 0.75em 1.25em;
-      position: relative;
-      text-decoration: none;
-      transition: background 0.2s linear;
-      }
-
-      .breadcrumbs__item:hover:after,
-      .breadcrumbs__item:hover {
-      background: #edf1f5;
-      }
-
-      .breadcrumbs__item:focus:after,
-      .breadcrumbs__item:focus,
-      .breadcrumbs__item.is-active:focus {
-      background: #1cbeb3;
-      color: #fff;
-      }
-
-      .breadcrumbs__item:after,
-      .breadcrumbs__item:before {
-      background: white;
-      bottom: 0;
-      clip-path: polygon(50% 50%, -50% -50%, 0 100%);
-      content: "";
-      left: 100%;
-      position: absolute;
-      top: 0;
-      transition: background 0.2s linear;
-      width: 1em;
-      z-index: 1;
-      }
-
-      .breadcrumbs__item:before {
-      background: #cbd2d9;
-      margin-left: 1px;
-      }
-
-      .breadcrumbs__item:last-child {
-      border-right: none;
-      }
-
-      .breadcrumbs__item.is-active {
-      background: #edf1f5;
-      }
-
-  </style>
+.nt-tabs { display: flex; gap: 4px; margin-bottom: 20px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; }
+/* sin barra de desplazamiento visible (se sigue pudiendo deslizar) */
+.nt-tabs { scrollbar-width: none; -ms-overflow-style: none; }
+.nt-tabs::-webkit-scrollbar { display: none; }
+.nt-tab { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 16px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
+.nt-tab:hover { color: #0f172a; }
+.nt-tab-activa { color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
+.nt-cuenta { padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.4rem; color: #475569; background: #f1f5f9; border-radius: 999px; }
+.nt-tab-activa .nt-cuenta { color: #0369a1; background: #e0f2fe; }
+.nt-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
+</style>

@@ -57,6 +57,10 @@
     <div v-if="menu == 8 && userRoot">
         <AsesorVerificacionesNotificacionesVue />
     </div>
+
+    <div v-if="menu == 9 && (userRoot || AdminFacturador || userContabilidad)">
+        <InformacionContratosVue :arregloPeriodos="arregloPeriodos" />
+    </div>
 </vx-card>
 </template>
 
@@ -76,6 +80,7 @@ const AsesorVerificacionesNotificacionesVue = () => import('@/views/temporadas/v
 const ScreenSolicitudVerificacionesVue = () => import('./verificaciones/ScreenSolicitudVerificaciones.vue');
 const devolucionBodegaHistorialVue = () => import('../bodega/devolucionBodegaHistorial.vue');
 const FicheroMercadoCompletoVue = () => import('./fichero_mercado/FicheroMercado_General.vue');
+const InformacionContratosVue = () => import('./pedidos/informacionContratos/InformacionContratos.vue');
 
 export default {
     components: {
@@ -89,7 +94,8 @@ export default {
         AsesorVerificacionesNotificacionesVue,
         ScreenSolicitudVerificacionesVue,
         devolucionBodegaHistorialVue,
-        FicheroMercadoCompletoVue
+        FicheroMercadoCompletoVue,
+        InformacionContratosVue,
     },
     data() {
         return {
@@ -99,7 +105,7 @@ export default {
         };
     },
     computed: {
-        ...mapState(["auth", 'userRoot', 'susuario','userContabilidad', 'ObjectPedido', 'userAsesor', 'groupFacturador','permisoFichero']),
+        ...mapState(["auth", 'userRoot', 'susuario','userContabilidad', 'ObjectPedido', 'userAsesor', 'groupFacturador','permisoFichero', 'AdminFacturador']),
         // getMenus() {
         //     if (this.groupFacturador) {
         //         // Fichero de Mercado va primero
@@ -136,6 +142,7 @@ export default {
             { label: 'Devoluciones combos sueltos', visible: true },
             { label: 'Solicitud Verificaciones', visible: true },
             { label: 'Evidencias Contratos', visible: true },
+            { label: 'Información contratos', visible: Boolean(this.userRoot || this.AdminFacturador) },
           ];
         } else if (this.userAsesor) {
           return [
@@ -148,6 +155,14 @@ export default {
           return [
             { label: 'Fichero de Mercado', visible: this.permisoFichero != 0 },
             { label: 'Pedidos', visible: true },
+            { label: '', visible: false }, // índice 2 (sin permiso)
+            { label: '', visible: false }, // índice 3 (sin permiso)
+            { label: '', visible: false }, // índice 4 (sin permiso)
+            { label: '', visible: false }, // índice 5 (sin permiso)
+            { label: '', visible: false }, // índice 6 (sin permiso)
+            { label: '', visible: false }, // índice 7 (sin permiso)
+            { label: '', visible: false }, // índice 8 (sin permiso)
+            { label: 'Información contratos', visible: true },
           ];
         }
         return [];

@@ -157,7 +157,7 @@ export default {
     flex-wrap: wrap;
     gap: 12px;
     padding: 12px 16px;
-    background: linear-gradient(135deg, #f3f1ff 0%, #ffffff 80%);
+    background: #f3f1ff;
     border: 1px solid #d9d3fb;
     border-left: 4px solid var(--vp-primario);
     border-radius: 12px;
@@ -204,11 +204,11 @@ export default {
     justify-content: center;
     font-size: 22px;
     color: #fff;
-    background: linear-gradient(135deg, #ffb35c, #ff9f43);
+    background: #ff9f43;
     box-shadow: 0 6px 14px rgba(255, 159, 67, .35);
 }
 .vp-alerta-error .vp-alerta-icono {
-    background: linear-gradient(135deg, #ff7b7c, #ea5455);
+    background: #ea5455;
     box-shadow: 0 6px 14px rgba(234, 84, 85, .35);
 }
 .vp-alerta-titulo { font-size: 16px; font-weight: 800; }

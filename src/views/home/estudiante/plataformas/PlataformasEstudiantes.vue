@@ -1,19 +1,14 @@
 <template>
   <div>
     <vx-card title="Otras Plataformas" v-if="arrayPlataformas.length > 0">
-      <div  class="flex" style="flex-wrap: wrap;margin-top: -10px;">
-        <!--TOTAL VENTA BRUTA-->
-        <div class="p-6 pb-0 mr-3" v-for="(item,key) in arrayPlataformas" :key="key">
-          <div class="flex justify-center imageIcon2" @click="openLink(item)" style="height: 150px;">
-              <span class="cursor-pointer imageIcon p-4 inline-flex feather-icon select-none relative text-primary mb-4" style="background: rgba(var(--vs-warning),0.01);">
-                <!-- <feather-icon icon="ShoppingCartIcon"  svgClasses="h-8 w-7" class="ml-1" /> -->
-                <img width="100" height="auto" :src="$data_url+'archivos/configuracion/plataforma/'+item.url" :alt="item.archivo">
-              </span>
+      <div class="platforms-grid">
+        <div class="platform-card" v-for="(item,key) in arrayPlataformas" :key="key"
+             :style="{animationDelay: (key * 0.08) + 's'}" @click="openLink(item)">
+          <div class="logo-box">
+            <img :src="$data_url+'archivos/configuracion/plataforma/'+item.url" :alt="item.nombre">
           </div>
-          <div class="flex justify-center">
-              <h3 class="mb-1 font-semibold text-primary" style="opacity:0.6;">{{item.nombre}}</h3>
-          </div>
-          <!-- <div class="ml-4"><span class="">{{item.nombre}}</span></div> -->
+          <h3 class="platform-name">{{item.nombre}}</h3>
+          <span class="platform-btn">Ingresar</span>
         </div>
       </div>
     </vx-card>
@@ -50,28 +45,89 @@ export default {
 }
 </script>
 <style scoped>
-.imageIcon{
-  transition: 1s ease all;
-  padding: 10px;
-  animation: inicioRevote 0.5s ease forwards;
+.platforms-grid{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 24px;
+  padding: 8px 0 8px;
 }
-.imageIcon2{
-  transition: 1s ease all;
+.platform-card{
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 26px 20px 22px;
+  background: #fff;
+  border: 1px solid rgba(0,0,0,0.06);
+  border-radius: 18px;
+  box-shadow: 0 4px 14px rgba(15,23,42,0.08);
+  cursor: pointer;
+  overflow: hidden;
+  opacity: 0;
+  animation: cardIn 0.5s ease forwards;
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
 }
-.imageIcon2:hover{
-  transform: translateY(-20px);
+.platform-card::before{
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: rgba(var(--vs-primary),1);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .3s ease;
 }
-@keyframes inicioRevote {
-	0% {
-		/* Estilos iniciales */
-		opacity: 0;
-		transform: translateX(-100px); /* Posiblemente causando el problema */
-	}
-	100% {
-		/* Estilos finales */
-		opacity: 1;
-		transform: translateX(0);
-	}
+.platform-card:hover{
+  transform: translateY(-6px);
+  box-shadow: 0 16px 32px rgba(var(--vs-primary),0.22);
+  border-color: rgba(var(--vs-primary),0.35);
+}
+.platform-card:hover::before{
+  transform: scaleX(1);
+}
+.logo-box{
+  width: 130px;
+  height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: #f7f9fc;
+  transition: transform .25s ease;
+}
+.platform-card:hover .logo-box{
+  transform: scale(1.06);
+}
+.logo-box img{
+  max-width: 100px;
+  max-height: 100px;
+  object-fit: contain;
+}
+.platform-name{
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  color: rgba(var(--vs-primary),1);
+}
+.platform-btn{
+  margin-top: auto;
+  padding: 7px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(var(--vs-primary),1);
+  background: rgba(var(--vs-primary),0.1);
+  transition: background .25s, color .25s;
+}
+.platform-card:hover .platform-btn{
+  background: rgba(var(--vs-primary),1);
+  color: #fff;
+}
+@keyframes cardIn{
+  from{ opacity: 0; transform: translateY(16px); }
+  to{ opacity: 1; transform: translateY(0); }
 }
 </style>
 

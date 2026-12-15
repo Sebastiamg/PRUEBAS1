@@ -7,6 +7,20 @@
     <!-- FIN modal responables -->
     <vs-popup title="Registrar Beneficiarios" fullscreen :active.sync="popupBeneficiario" class="padre-popup">
       <div v-if="popupBeneficiario">
+        <div class="vx-row w-full mb-4" v-if="!editar && sugeridos.length > 0">
+          <div class="vx-col w-full mt-2">
+            <p class="font-semibold mb-2">Beneficiarios que ya se han trabajado con esta institución</p>
+            <div style="max-height: 220px; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 6px;">
+              <div v-for="s in sugeridos" :key="s.id_usuario" class="flex items-center justify-between p-2" style="border-bottom: 1px solid #f0f0f0;">
+                <div>
+                  <b>{{ s.apellidos }} {{ s.nombres }}</b>
+                  <span class="ml-2" style="font-size: 12px;">{{ s.cedula }} · último periodo: {{ s.ultimo_periodo }}<span v-if="s.banco"> · {{ s.banco }}</span></span>
+                </div>
+                <vs-button size="small" color="success" type="border" @click="usarSugerido(s)">Usar</vs-button>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="vx-row w-full mb-6" v-if="!editar">
           <div class="vx-col w-full mt-2">
             <ul class="flex" style="flex-wrap: wrap;">
@@ -385,6 +399,7 @@ export default {
         filtroCedula:'',
         arregloResponsables:[],
         ifCrearBeneficiario:false,
+        sugeridos: [],
         editar:false,
         //variables para calculo de porcentajes
         arregloPorcentajes:[],
@@ -402,6 +417,7 @@ export default {
     },
     watch: {
         popupBeneficiario(val) {
+            if (val && !this.editar) { this.getSugeridos() }
             if (val) {
                 // Evitar duplicar
                 if (history.state && history.state.popupBeneficiario) {
@@ -456,6 +472,34 @@ export default {
               this.isHistoryBack = true;
               this.popupBeneficiario = false;
           }
+      },
+      getSugeridos(){
+        let me = this
+        me.sugeridos = []
+        if(!me.pro_idperiodoescolar || !me.pro_institucion){ return }
+        this.$http.get(this.$server_url+'getBeneficiariosSugeridos/'+me.pro_idperiodoescolar+'/'+me.pro_institucion)
+        .then(res => {
+          me.sugeridos = Array.isArray(res.data) ? res.data : []
+        })
+        .catch(() => { me.sugeridos = [] })
+      },
+      usarSugerido(s){
+        let me = this
+        me.ifCrearBeneficiario              = false
+        me.beneficiario.tipo_identificacion = s.tipo_identificacion || 'CI'
+        me.beneficiario.num_identificacion  = s.cedula
+        me.beneficiario.idusuario           = s.id_usuario
+        me.beneficiario.nombres             = s.nombres
+        me.beneficiario.apellidos           = s.apellidos
+        me.beneficiario.telefono            = s.telefono
+        me.beneficiario.correo              = s.correo || s.email
+        me.beneficiario.direccion           = s.direccion
+        me.beneficiario.comision            = s.comision
+        me.beneficiario.banco               = s.banco
+        me.beneficiario.tipo_cuenta         = s.tipo_cuenta
+        me.beneficiario.num_cuenta          = s.num_cuenta
+        me.beneficiario.observacion         = s.observacion
+        me.responsables = []
       },
       confirmarMarcarVerificado(){
         let me = this;

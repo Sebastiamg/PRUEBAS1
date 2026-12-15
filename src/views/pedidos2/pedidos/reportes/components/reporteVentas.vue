@@ -19,6 +19,9 @@
         <vs-tab label="Liquidaciones completa" >
             <ReporteVentaPeriodosVue :periodo="periodoSelect" />
         </vs-tab>
+        <vs-tab label="Reporte Provisión" >
+            <ReporteProvisionComisionesVue :periodo="periodoSelect" />
+        </vs-tab>
     </vs-tabs>
 </vx-card>
 </template>
@@ -30,6 +33,7 @@ const ReporteVentaDirectaListaVue = () => import('@/views/pedidos/gerencia/repor
 const ReporteLiquidacionesVue = () => import('@/views/pedidos/gerencia/reportes/ReporteLiquidaciones.vue')
 const ReporteLiquidacionesDirectasVue = () => import('@/views/pedidos/gerencia/reportes/ReporteLiquidacionesDirectas.vue')
 const ReporteVentaPeriodosVue = () => import('@/views/pedidos/gerencia/reportes/ReporteVentaPeriodos.vue')
+const ReporteProvisionComisionesVue = () => import('@/views/pedidos/gerencia/reportes/ReporteProvisionComisiones.vue')
 import vSelect from 'vue-select'
 import {
     mapState
@@ -41,6 +45,7 @@ export default {
         ReporteLiquidacionesVue,
         ReporteLiquidacionesDirectasVue,
         ReporteVentaPeriodosVue,
+        ReporteProvisionComisionesVue,
         vSelect,
     },
     data() {

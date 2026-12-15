@@ -73,6 +73,17 @@ const router = new Router({
           name: "page-encuesta",
           component: () => import("@/views/pages/encuestaEscuela.vue"),
         },
+        // Pruebas Plan Lector: enlace público del estudiante (QR) y vista previa del administrador
+        {
+          path: "/pl/:codigo",
+          name: "plan-lector-publico",
+          component: () => import("@/views/plan_lector/publico/ResolverPruebaPlanLector.vue"),
+        },
+        {
+          path: "/plan-lector/vista-previa/:id",
+          name: "plan-lector-vista-previa",
+          component: () => import("@/views/plan_lector/publico/ResolverPruebaPlanLector.vue"),
+        },
         {
           path: "/pages/error-404",
           name: "page-error-404",
@@ -317,6 +328,12 @@ const router = new Router({
           meta: { gemaSeccion: "dashboard", titulo: "Dashboard" },
         },
         {
+          path: "mis-kpis",
+          name: "gema-mis-kpis",
+          component: () => import("./views/gema/MisKpis.vue"),
+          meta: { gemaSeccion: "dashboard", titulo: "Cómo van mis KPIs" },
+        },
+        {
           path: "tablero/gerencia",
           name: "gema-tablero-gerencia",
           component: () => import("./views/gema/TableroN3.vue"),
@@ -331,7 +348,7 @@ const router = new Router({
         {
           path: "plan/mi-avance",
           name: "gema-plan-avance",
-          component: () => import("./views/gema/MiAvance.vue"),
+          component: () => import("./views/gema/MiTrabajo.vue"),
           meta: { gemaSeccion: "plan_avance", titulo: "Mi avance" },
         },
         {
@@ -355,7 +372,7 @@ const router = new Router({
         {
           path: "actividades",
           name: "gema-actividades",
-          component: () => import("./views/gema/MisActividades.vue"),
+          component: () => import("./views/gema/MiTrabajo.vue"),
           meta: { gemaSeccion: "actividades_registro", titulo: "Mis actividades" },
         },
         {
@@ -586,6 +603,31 @@ const router = new Router({
           },
         },
         //==============FIN CAPACITACIONES PROLIPA ADMIN==================================
+        //==============PRUEBAS PLAN LECTOR (ADMIN)=======================================
+        {
+          path: "/plan-lector/pruebas",
+          name: "plan-lector-pruebas",
+          component: () => import("./views/plan_lector/admin/PruebasPlanLector.vue"),
+          meta: {
+            breadcrumb: [
+              { title: "Home", url: "/home" },
+              { title: "Pruebas Plan Lector", active: true },
+            ],
+          },
+        },
+        {
+          path: "/plan-lector/pruebas/:id",
+          name: "plan-lector-prueba",
+          component: () => import("./views/plan_lector/admin/PruebaPlanLectorDetalle.vue"),
+          meta: {
+            breadcrumb: [
+              { title: "Home", url: "/home" },
+              { title: "Pruebas Plan Lector", url: "/plan-lector/pruebas" },
+              { title: "Prueba", active: true },
+            ],
+          },
+        },
+        //==============FIN PRUEBAS PLAN LECTOR===========================================
 
 
         //==============RUTAS PARA USUARIOS===============================================
@@ -1181,13 +1223,8 @@ const router = new Router({
           path: "colegios/docente/libro/desgloselibro",
           name: "colegio-desgloselibro",
           component: () => import("./views/libros/desgloselibro.vue"),
+          // Sin título ni migas: la pantalla trae su propia flecha para volver
           meta: {
-            breadcrumb: [
-              { title: "Home", url: "/colegios/libros" },
-              { title: "Mis libros", url: "/colegios/libros" },
-              { title: "Contenido libro", active: true },
-            ],
-            pageTitle: "Libro",
             rule: "libros",
           },
         },
@@ -1195,17 +1232,8 @@ const router = new Router({
           path: "/colegios/docente/libro/desgloseunidad",
           name: "colegios-desgloseunidad",
           component: () => import("./views/libros/desgloseunidad.vue"),
+          // Sin título ni migas: la pantalla trae su propia flecha para volver
           meta: {
-            breadcrumb: [
-              { title: "Home", url: "/colegios/libros" },
-              { title: "Mis libros", url: "/colegios/libros" },
-              {
-                title: "Contenido libro",
-                url: "/colegios/docente/libro/desgloselibro",
-              },
-              { title: "Contenido unidad", active: true },
-            ],
-            pageTitle: "Libro",
             rule: "libro",
           },
         },
@@ -1236,17 +1264,8 @@ const router = new Router({
           path: "/colegios/docente/desglose_curso",
           name: "colegio-desglose_curso",
           component: () => import("./views/docentes/desglose_curso.vue"),
+          // Sin título ni migas: la pantalla trae su propia flecha para volver
           meta: {
-            breadcrumb: [
-              { title: "Home", url: "/colegios/libros" },
-              { title: "Mis libros", url: "/colegios/libros" },
-              {
-                title: "Contenido libro",
-                url: "/colegios/docente/libro/desgloselibro",
-              },
-              { title: "Contenido curso", active: true },
-            ],
-            pageTitle: "Curso",
             rule: "cursos",
           },
         },
@@ -3655,14 +3674,8 @@ const router = new Router({
           path: "/docente/desglose_curso",
           name: "desglose_curso",
           component: () => import("./views/docentes/desglose_curso.vue"),
+          // Sin título ni migas: la pantalla trae su propia flecha para volver
           meta: {
-            breadcrumb: [
-              { title: "Home", url: "/home" },
-              { title: "Mis libros", url: "/docente/libros2" },
-              { title: "Contenido libro", url: "/docente/libro/desgloselibro" },
-              { title: "Contenido curso", active: true },
-            ],
-            pageTitle: "Curso",
             rule: "cursos",
           },
         },
@@ -3670,13 +3683,8 @@ const router = new Router({
           path: "/docente/cursos_asig_docente",
           name: "cursos_asig_docente",
           component: () => import("./views/docentes/cursos_asig_docente.vue"),
+          // Sin título ni migas: la pantalla trae su propia flecha para volver
           meta: {
-            breadcrumb: [
-              { title: "Home", url: "/home" },
-              { title: "Mis libros", url: "/docente/libros2" },
-              { title: "Contenido asignatura", active: true },
-            ],
-            pageTitle: "Asignatura",
             rule: "libro",
           },
         },
@@ -3830,15 +3838,8 @@ const router = new Router({
           name: "cursos-educativas",
           component: () =>
             import("./views/docentes/Neet/NeetTareaDocenteMenu.vue"),
+          // Sin título ni migas: la pantalla trae su propio botón para regresar
           meta: {
-            breadcrumb: [
-              { title: "Home", url: "/home" },
-              { title: "Mis libros", url: "/docente/libros2" },
-              { title: "Contenido libro", url: "/docente/libro/desgloselibro" },
-              { title: "Contenido curso", url: "/docente/desglose_curso" },
-              { title: "Tareas Necesidades Educativas", active: true },
-            ],
-            pageTitle: "Tareas",
             rule: "tareas",
           },
         },
@@ -3888,13 +3889,8 @@ const router = new Router({
           path: "/docente/libro/desgloselibro",
           name: "desgloselibro",
           component: () => import("./views/libros/desgloselibro.vue"),
+          // Sin título ni migas: la pantalla trae su propia flecha para volver
           meta: {
-            breadcrumb: [
-              { title: "Home", url: "/home" },
-              { title: "Mis libros", url: "/docente/libros2" },
-              { title: "Contenido libro", active: true },
-            ],
-            pageTitle: "Libro",
             rule: "libros",
           },
         },
@@ -3904,17 +3900,8 @@ const router = new Router({
           path: "/docente/libro/desglose_asig_docente",
           name: "desglose_asig_docente",
           component: () => import("./views/libros/desglose_asig_docente.vue"),
+          // Sin título ni migas: la pantalla trae su propia flecha para volver
           meta: {
-            breadcrumb: [
-              { title: "Home", url: "/home" },
-              { title: "Mis libros", url: "/docente/libros2" },
-              {
-                title: "Contenido asignatura",
-                url: "/docente/cursos_asig_docente",
-              },
-              { title: "Contenido curso", active: true },
-            ],
-            pageTitle: "Curso",
             rule: "curso",
           },
         },
@@ -3922,14 +3909,8 @@ const router = new Router({
           path: "/docente/libro/desgloseunidad",
           name: "desgloseunidad",
           component: () => import("./views/libros/desgloseunidad.vue"),
+          // Sin título ni migas: la pantalla trae su propia flecha para volver
           meta: {
-            breadcrumb: [
-              { title: "Home", url: "/home" },
-              { title: "Mis libros", url: "/docente/libros2" },
-              { title: "Contenido libro", url: "/docente/libro/desgloselibro" },
-              { title: "Contenido unidad", active: true },
-            ],
-            pageTitle: "Libro",
             rule: "libro",
           },
         },
@@ -4106,6 +4087,15 @@ const router = new Router({
               { title: "Mis artículos", active: true },
             ],
             pageTitle: "Artículos pedagógicos",
+            rule: "articulos",
+          },
+        },
+        {
+          path: "/docente/glosario",
+          name: "docente-glosario",
+          component: () => import("./views/docentes/glosario.vue"),
+          meta: {
+            pageTitle: "Glosario",
             rule: "articulos",
           },
         },
@@ -5500,7 +5490,7 @@ const router = new Router({
         {
           path: "/docente/a_proyectos",
           name: "proyectos-a_proyectos",
-          component: () => import("./views/proyectos/listaProyectos.vue"),
+          component: () => import("./views/proyectos2/listaProyectos.vue"),
           meta: {
             breadcrumb: [
               { title: "Home", url: "/home" },
@@ -6453,6 +6443,19 @@ const router = new Router({
       name: "capacitaciones_prolipa_usuario",
       component: () => import("./views/capacitaciones_prolipa/users_panel/UserScreen.vue"),
       meta: { requiresAuth: true, role: 'user' }
+    },
+    // =============================================================================
+    // MENTORÍA EDUCATIVA (/mentor): login propio con cédula + contraseña de Prolipa
+    // =============================================================================
+    {
+      path: "/mentor/login",
+      name: "mentor-login",
+      component: () => import("./views/mentor/MentorLogin.vue"),
+    },
+    {
+      path: "/mentor",
+      name: "mentor",
+      component: () => import("./views/mentor/MentorScreen.vue"),
     },
     // =============================================================================
     // ENCUESTA PÚBLICA (docente responde por link/QR)

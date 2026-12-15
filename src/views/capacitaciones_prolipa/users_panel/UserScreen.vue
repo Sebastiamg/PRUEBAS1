@@ -1,22 +1,5 @@
 <template>
-  <!-- Toast Container - Fuera del dashboard para máxima prioridad -->
-  <div>
-    <div class="toast-container">
-      <div
-        v-for="toast in toasts"
-        :key="toast.id"
-        class="toast"
-        :class="toast.tipo"
-      >
-        <span class="toast-icon">
-          {{ toast.tipo === 'success' ? '✓' : toast.tipo === 'warning' ? '⚠' : '✕' }}
-        </span>
-        <div class="toast-content">
-          <p class="toast-message">{{ toast.mensaje }}</p>
-        </div>
-      </div>
-    </div>
-
+  <div class="panel-colab" :class="'tema-' + tema">
     <div class="dashboard-user animate-fade-in">
     <div
       v-if="sidebarOpen"
@@ -26,7 +9,8 @@
 
     <aside v-if="!['evaluacion', 'responder-encuesta', 'resultados'].includes(vistaActual)" class="sidebar" :class="{ 'sidebar-open': sidebarOpen }">
       <div class="sidebar-header">
-        <img src="@/assets/images/capacitaciones/logo prolipa B.png" alt="Prolipa" class="brand-logo" />
+        <img v-if="tema === 'oscuro'" src="@/assets/images/capacitaciones/logo prolipa B.png" alt="Prolipa" class="brand-logo" />
+        <img v-else src="@/assets/images/capacitaciones/logo prolipa.png" alt="Prolipa" class="brand-logo brand-logo-color" />
         <button @click="closeSidebar" class="btn-close-sidebar">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -35,9 +19,20 @@
       </div>
 
       <nav class="sidebar-menu">
-        <a 
-          href="#" 
-          class="menu-item" 
+        <a
+          href="#"
+          class="menu-item"
+          :class="{ 'active': vistaActual === 'inicio' }"
+          @click.prevent="irAInicio"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="icon">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          Inicio
+        </a>
+        <a
+          href="#"
+          class="menu-item"
           :class="{ 'active': vistaActual === 'lista' }"
           @click.prevent="irACapacitaciones"
         >
@@ -45,6 +40,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
           </svg>
           Mis Capacitaciones
+          <span v-if="pendientesCapacitaciones" class="menu-contador">{{ pendientesCapacitaciones }}</span>
         </a>
         <a 
           href="#" 
@@ -67,6 +63,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
           Encuestas
+          <span v-if="pendientes.encuestas.length" class="menu-contador">{{ pendientes.encuestas.length }}</span>
         </a>
       </nav>
 
@@ -94,6 +91,17 @@
           </svg>
         </button>
 
+        <button @click="cambiarTema" class="btn-tema" :title="tema === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'">
+          <!-- Sol: se muestra en oscuro para pasar a claro -->
+          <svg v-if="tema === 'oscuro'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Luna: se muestra en claro para pasar a oscuro -->
+          <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+
         <div class="user-info" v-if="colaborador">
           <div class="avatar">{{ colaborador.nombres.charAt(0) }}{{ colaborador.apellidos.charAt(0) }}</div>
           <div class="user-text">
@@ -104,6 +112,21 @@
       </header>
 
       <section class="workspace">
+        <!-- Inicio: pendientes y resumen -->
+        <UserInicio
+          v-if="vistaActual === 'inicio' && colaborador"
+          :colaborador="colaborador"
+          :capacitaciones="resumen.capacitaciones"
+          :encuestas="resumen.encuestas"
+          :certificados="resumen.certificados"
+          :pendientes="pendientes"
+          :cargando="cargandoResumen"
+          @responder-encuesta="abrirEncuesta"
+          @continuar-evaluacion="continuarEvaluacion"
+          @ver-detalles="verDetalles"
+          @ir-a="irDesdeInicio"
+        />
+
         <!-- Lista de capacitaciones -->
         <UserListaCapacitaciones 
           v-if="vistaActual === 'lista' && colaborador"
@@ -184,10 +207,21 @@ import ResultadosEvaluacion from './ResultadosEvaluacion.vue';
 import MisCertificados from './MisCertificados.vue';
 import UserListaEncuestas from './UserListaEncuestas.vue';
 import ResponderEncuesta from './ResponderEncuesta.vue';
+import UserInicio from './UserInicio.vue';
+
+// Tema del panel: el que eligió la persona; si nunca eligió, el del sistema operativo
+function temaInicial() {
+  try {
+    const guardado = localStorage.getItem('cp_tema');
+    if (guardado === 'claro' || guardado === 'oscuro') return guardado;
+  } catch (e) { /* sin localStorage: usar el del sistema */ }
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro';
+}
 
 export default {
   name: 'UserDashboard',
   components: {
+    UserInicio,
     UserListaCapacitaciones,
     VerCapacitacion,
     RealizarEvaluacion,
@@ -200,17 +234,49 @@ export default {
     return {
       colaborador: null,
       sidebarOpen: false,
-      vistaActual: 'lista', // 'lista', 'detalles', 'evaluacion', 'resultados', 'encuestas', 'responder-encuesta'
+      vistaActual: 'inicio', // 'inicio', 'lista', 'detalles', 'evaluacion', 'resultados', 'encuestas', 'responder-encuesta'
       capacitacionSeleccionada: null,
       intentoActualId: null,
       encuestaSeleccionada: null,
-      toasts: [],
-      componentKey: 0
+      componentKey: 0,
+      resumen: { capacitaciones: [], encuestas: [], certificados: 0 },
+      cargandoResumen: true,
+      tema: temaInicial()
     };
+  },
+  computed: {
+    pendientes() {
+      const ahora = new Date();
+      const abierta = c => (!c.fecha_inicio || new Date(c.fecha_inicio) <= ahora) && (!c.fecha_fin || new Date(c.fecha_fin) >= ahora);
+      const caps = this.resumen.capacitaciones.filter(c => !c.ya_aprobo);
+      const vence = x => (x.fecha_fin ? new Date(x.fecha_fin).getTime() : Infinity);
+      const porVencimiento = (a, b) => vence(a) - vence(b);
+      return {
+        encuestas: this.resumen.encuestas.filter(e => !e.ya_respondida).sort(porVencimiento),
+        enProgreso: caps.filter(c => c.tiene_intento_en_progreso && abierta(c)).sort(porVencimiento),
+        porIniciar: caps.filter(c => !c.tiene_intento_en_progreso && c.puede_realizar_intento && abierta(c)).sort(porVencimiento),
+        proximas: caps.filter(c => c.fecha_inicio && new Date(c.fecha_inicio) > ahora)
+      };
+    },
+    pendientesCapacitaciones() {
+      return this.pendientes.enProgreso.length + this.pendientes.porIniciar.length;
+    },
+    totalPendientes() {
+      return this.pendientes.encuestas.length + this.pendientesCapacitaciones;
+    }
   },
   mounted() {
     this.validarSesionColaborador();
-    
+    if (!this.colaborador) return;
+    this.cargarResumen();
+
+    // Al entrar (pestaña nueva o después del login) siempre arranca en Inicio;
+    // en un refresh de la misma pestaña se restaura la vista donde estaba.
+    if (!sessionStorage.getItem('user_panel_abierto')) {
+      sessionStorage.setItem('user_panel_abierto', '1');
+      localStorage.setItem('user_vista_actual', 'inicio');
+    }
+
     // Restaurar vista actual después del refresh (como en AdminScreen)
     const vistaGuardada = localStorage.getItem('user_vista_actual');
     const intentoGuardado = localStorage.getItem('user_intento_actual');
@@ -259,6 +325,7 @@ export default {
     },
     forzarRedireccionLogin() {
       localStorage.removeItem('userCapacitaciones');
+      sessionStorage.removeItem('user_panel_abierto');
       this.$router.push({ name: 'capacitaciones_prolipa_login' }).catch(() => {});
     },
     toggleSidebar() {
@@ -270,9 +337,49 @@ export default {
         document.body.style.overflow = '';
       }
     },
+    async cargarResumen() {
+      if (!this.colaborador) return;
+      const params = { params: { idusuario: this.colaborador.idusuario } };
+      const base = `${this.$server_url}capacitaciones_prolipa/usuario/`;
+      // Cada lista por separado: si una falla, las otras igual se muestran
+      const lista = url => this.$http.get(base + url, params)
+        .then(r => (r.data && r.data.success && Array.isArray(r.data.data) ? r.data.data : null))
+        .catch(() => null);
+      const [capacitaciones, encuestas, certificados] = await Promise.all([
+        lista('capacitaciones'), lista('encuestas'), lista('mis-certificados')
+      ]);
+      this.resumen = {
+        capacitaciones: capacitaciones || this.resumen.capacitaciones,
+        encuestas: encuestas || this.resumen.encuestas,
+        certificados: certificados ? certificados.length : this.resumen.certificados
+      };
+      this.cargandoResumen = false;
+    },
+    irAInicio() {
+      this.vistaActual = 'inicio';
+      this.capacitacionSeleccionada = null;
+      this.intentoActualId = null;
+      this.encuestaSeleccionada = null;
+      this.closeSidebar();
+      localStorage.setItem('user_vista_actual', 'inicio');
+      localStorage.removeItem('user_intento_actual');
+      localStorage.removeItem('user_capacitacion_seleccionada');
+      localStorage.removeItem('user_encuesta_seleccionada');
+      this.cargarResumen();
+    },
+    cambiarTema() {
+      this.tema = this.tema === 'oscuro' ? 'claro' : 'oscuro';
+      try { localStorage.setItem('cp_tema', this.tema); } catch (e) { /* no se recuerda, igual cambia */ }
+    },
+    irDesdeInicio(destino) {
+      if (destino === 'encuestas') this.irAEncuestas();
+      else if (destino === 'certificados') this.irACertificados();
+      else this.irACapacitaciones();
+    },
     refrescarVista() {
       // Forzar recarga incrementando la key del componente
       this.componentKey += 1;
+      this.cargarResumen();
       this.mostrarToast({ mensaje: 'Vista actualizada', tipo: 'success' });
     },
     closeSidebar() {
@@ -298,7 +405,7 @@ export default {
         localStorage.setItem('user_intento_actual', capacitacion.intento_en_progreso.id);
         localStorage.setItem('user_capacitacion_seleccionada', capacitacion.id);
       } else {
-        alert('No tienes una evaluación en progreso');
+        this.$vs.notify({ text: 'No tienes una evaluación en progreso', color: 'warning', iconPack: 'feather', icon: 'icon-alert-triangle' });
       }
     },
     verResultados(intentoId) {
@@ -331,13 +438,13 @@ export default {
             localStorage.setItem('user_vista_actual', 'resultados');
             localStorage.setItem('user_intento_actual', intentoCompletado.id);
           } else {
-            alert('No tienes intentos completados para esta capacitación');
+            this.$vs.notify({ text: 'No tienes intentos completados para esta capacitación', color: 'warning', iconPack: 'feather', icon: 'icon-alert-triangle' });
           }
         } else {
-          alert('No se encontraron intentos para esta capacitación');
+          this.$vs.notify({ text: 'No se encontraron intentos para esta capacitación', color: 'warning', iconPack: 'feather', icon: 'icon-alert-triangle' });
         }
       } catch (error) {
-        alert('Error al obtener resultados');
+        this.$vs.notify({ text: 'Error al obtener resultados', color: 'danger', iconPack: 'feather', icon: 'icon-alert-triangle' });
       }
     },
     async verCertificado(capacitacionId) {
@@ -374,13 +481,13 @@ export default {
             document.body.removeChild(link);
             window.URL.revokeObjectURL(url);
           } else {
-            alert('No se encontró el certificado para esta capacitación');
+            this.$vs.notify({ text: 'No se encontró el certificado para esta capacitación', color: 'warning', iconPack: 'feather', icon: 'icon-alert-triangle' });
           }
         } else {
-          alert('No tienes certificados disponibles');
+          this.$vs.notify({ text: 'No tienes certificados disponibles', color: 'warning', iconPack: 'feather', icon: 'icon-alert-triangle' });
         }
       } catch (error) {
-        alert('Error al descargar el certificado');
+        this.$vs.notify({ text: 'Error al descargar el certificado', color: 'danger', iconPack: 'feather', icon: 'icon-alert-triangle' });
       }
     },
     irACapacitaciones() {
@@ -419,16 +526,22 @@ export default {
     encuestaRespondida() {
       this.mostrarToast({ mensaje: '¡Gracias por completar la encuesta!', tipo: 'success' });
       this.irAEncuestas();
+      this.cargarResumen();
     },
     mostrarToast({ mensaje, tipo }) {
-      const id = Date.now();
-      this.toasts.push({ id, mensaje, tipo });
-
-      setTimeout(() => {
-        this.toasts = this.toasts.filter(toast => toast.id !== id);
-      }, 4000);
+      // Notificación global de la plataforma
+      const colores = { success: 'success', error: 'danger', warning: 'warning', info: 'primary' };
+      const iconos = { success: 'icon-check', error: 'icon-alert-triangle', warning: 'icon-alert-triangle', info: 'icon-info' };
+      this.$vs.notify({
+        text: mensaje,
+        color: colores[tipo] || 'primary',
+        iconPack: 'feather',
+        icon: iconos[tipo] || 'icon-info',
+        time: 4000
+      });
     },
     volverALista() {
+      this.cargarResumen();
       this.vistaActual = 'lista';
       this.capacitacionSeleccionada = null;
       this.intentoActualId = null;
@@ -463,6 +576,76 @@ export default {
 </script>
 
 <style scoped>
+/* -----------------------------------------
+   TEMAS (oscuro / claro): los componentes del panel usan estas variables
+-------------------------------------------- */
+.panel-colab {
+  --cp-fondo: #0b0f19;
+  --cp-superficie: #0f172a;
+  --cp-superficie-2: #1e293b;
+  --cp-panel: rgba(30, 41, 59, 0.5);
+  --cp-panel-fuerte: rgba(30, 41, 59, 0.8);
+  --cp-linea: rgba(255, 255, 255, 0.05);
+  --cp-linea-fuerte: rgba(255, 255, 255, 0.1);
+  --cp-texto: #f8fafc;
+  --cp-texto-medio: #cbd5e1;
+  --cp-texto-suave: #94a3b8;
+  --cp-acento: #60a5fa;
+  --cp-verde: #4ade80;
+  --cp-rojo: #fca5a5;
+  --cp-morado: #a78bfa;
+  --cp-ambar: #fbbf24;
+  --cp-naranja: #fb923c;
+}
+
+.panel-colab.tema-claro {
+  --cp-fondo: #f1f5f9;
+  --cp-superficie: #ffffff;
+  --cp-superficie-2: #ffffff;
+  --cp-panel: #ffffff;
+  --cp-panel-fuerte: #ffffff;
+  --cp-linea: #e2e8f0;
+  --cp-linea-fuerte: #cbd5e1;
+  --cp-texto: #0f172a;
+  --cp-texto-medio: #475569;
+  --cp-texto-suave: #64748b;
+  --cp-acento: #2563eb;
+  --cp-verde: #16a34a;
+  --cp-rojo: #dc2626;
+  --cp-morado: #7c3aed;
+  --cp-ambar: #b45309;
+  --cp-naranja: #ea580c;
+}
+
+.btn-tema {
+  background: transparent;
+  border: 1px solid var(--cp-linea-fuerte);
+  color: var(--cp-texto-suave);
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.btn-tema:hover {
+  color: var(--cp-texto);
+  border-color: var(--cp-acento);
+}
+
+/* El logo a color trae margen propio en la imagen */
+.brand-logo-color {
+  max-height: 70px;
+  margin: -10px 0;
+}
+
+.btn-tema svg {
+  width: 20px;
+  height: 20px;
+}
+
 /* -----------------------------------------
    SISTEMA DE TOASTS FLOTANTES
 -------------------------------------------- */
@@ -550,8 +733,8 @@ export default {
 .dashboard-user {
   display: flex;
   min-height: 100vh;
-  background-color: #0b0f19;
-  color: #f8fafc;
+  background-color: var(--cp-fondo);
+  color: var(--cp-texto);
   font-family: system-ui, -apple-system, sans-serif;
 }
 
@@ -560,8 +743,8 @@ export default {
   width: 260px;
   min-width: 260px;
   max-width: 260px;
-  background-color: #0f172a;
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-superficie);
+  border-right: 1px solid var(--cp-linea);
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -575,7 +758,7 @@ export default {
 
 .sidebar-header {
   padding: 24px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--cp-linea);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -585,7 +768,7 @@ export default {
   display: none;
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
@@ -593,8 +776,8 @@ export default {
 }
 
 .btn-close-sidebar:hover {
-  background-color: rgba(255, 255, 255, 0.05);
-  color: #ffffff;
+  background-color: var(--cp-linea);
+  color: var(--cp-texto);
 }
 
 .btn-close-sidebar svg {
@@ -610,7 +793,7 @@ export default {
   display: none;
   background: transparent;
   border: none;
-  color: #ffffff;
+  color: var(--cp-texto);
   cursor: pointer;
   padding: 8px;
   border-radius: 8px;
@@ -618,7 +801,7 @@ export default {
 }
 
 .btn-hamburger:hover {
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-linea);
 }
 
 .btn-hamburger svg {
@@ -629,7 +812,7 @@ export default {
 .btn-refresh {
   background: rgba(96, 165, 250, 0.1);
   border: 1px solid rgba(96, 165, 250, 0.3);
-  color: #60a5fa;
+  color: var(--cp-acento);
   cursor: pointer;
   padding: 8px;
   border-radius: 8px;
@@ -670,7 +853,7 @@ export default {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.9rem;
@@ -680,20 +863,36 @@ export default {
 
 /* Hover y estado activo con colores de la plataforma */
 .menu-item:hover {
-  color: #ffffff;
+  color: var(--cp-texto);
   background-color: rgba(59, 130, 246, 0.1);
   border-left: 3px solid #3b82f6;
 }
 
 .menu-item.active {
-  color: #ffffff;
+  color: var(--cp-texto);
   background-color: rgba(59, 130, 246, 0.15);
   border-left: 3px solid #3b82f6;
 }
 
+/* Contador de pendientes en el menú */
+.menu-contador {
+  margin-left: auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background-color: #ef4444;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .sidebar-footer {
   padding: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid var(--cp-linea);
 }
 
 .btn-logout {
@@ -705,7 +904,7 @@ export default {
   padding: 10px;
   background-color: rgba(244, 63, 94, 0.08);
   border: 1px solid rgba(244, 63, 94, 0.2);
-  color: #fda4af;
+  color: var(--cp-rojo);
   border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
@@ -735,8 +934,8 @@ export default {
 
 .top-bar {
   min-height: 70px;
-  background-color: #0f172a;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-superficie);
+  border-bottom: 1px solid var(--cp-linea);
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -779,7 +978,7 @@ export default {
 
 .user-role {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   white-space: nowrap;
 }
 
@@ -792,8 +991,8 @@ export default {
 }
 
 .welcome-banner {
-  background-color: rgba(30, 41, 59, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-panel);
+  border: 1px solid var(--cp-linea);
   padding: 20px;
   border-radius: 16px;
   text-align: left;
@@ -807,7 +1006,7 @@ export default {
 
 .welcome-banner p {
   margin: 0;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 0.95rem;
   line-height: 1.5;
 }
@@ -820,8 +1019,8 @@ export default {
 }
 
 .card {
-  background-color: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-superficie);
+  border: 1px solid var(--cp-linea);
   padding: 20px;
   border-radius: 16px;
   text-align: left;
@@ -830,7 +1029,7 @@ export default {
 .card h3 {
   margin: 0 0 12px 0;
   font-size: 0.85rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }

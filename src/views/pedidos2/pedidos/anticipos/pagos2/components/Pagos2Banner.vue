@@ -160,7 +160,8 @@ export default {
             me.totalValorComision += parseFloat(element.valor_comision)
             me.totalHijosDocentes += parseFloat(element.deuda_hijos_docentes || 0)
           });
-          me.totalPendienteLiquidar = (me.totalValorComision - me.totalPagadoClientes) + ( me.totalDevolucionEscuela + me.totalPagadoOtrosValores )
+          // los hijos docentes se restan igual que en el reporte de verificación (HIJOS DOCENTES(-))
+          me.totalPendienteLiquidar = (me.totalValorComision - me.totalPagadoClientes - me.totalHijosDocentes) + ( me.totalDevolucionEscuela + me.totalPagadoOtrosValores )
           //actualizar values
           me.updatePedido(3,'totalValorComision',me.totalValorComision,'totalPagado',me.totalPagadoClientes,'totalPendienteLiquidar',me.totalPendienteLiquidar)
           //actualizar deuda anterior

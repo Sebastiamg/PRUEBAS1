@@ -22,13 +22,13 @@
           <Icon :name="intento.aprobado ? 'check-circle' : 'close'" :size="'4rem'" :color="intento.aprobado ? '#10b981' : '#ef4444'" />
         </div>
         <h3 class="resultado-titulo">
-          {{ intento.aprobado ? '¡Felicitaciones! Has Aprobado' : 'No Aprobaste Esta Vez' }}
+          {{ sinCalificacion ? '¡Gracias! Tus respuestas se registraron' : (intento.aprobado ? '¡Felicitaciones! Has Aprobado' : 'No Aprobaste Esta Vez') }}
         </h3>
-        <div class="resultado-puntaje">
+        <div v-if="!sinCalificacion" class="resultado-puntaje">
           <span class="puntaje-valor">{{ intento.puntaje_obtenido }}%</span>
           <span class="puntaje-label">Puntaje Obtenido</span>
         </div>
-        <div class="resultado-minimo">
+        <div v-if="!sinCalificacion" class="resultado-minimo">
           Puntaje mínimo requerido: <strong>{{ capacitacion.puntaje_minimo_aprobacion }}%</strong>
         </div>
       </div>
@@ -41,13 +41,13 @@
           <div class="stat-label">Total Preguntas</div>
         </div>
 
-        <div class="stat-card correctas">
+        <div v-if="!sinCalificacion" class="stat-card correctas">
           <div class="stat-icon"><Icon name="check" size="2rem" color="#10b981" /></div>
           <div class="stat-valor">{{ respuestasCorrectas }}</div>
           <div class="stat-label">Respuestas Correctas</div>
         </div>
 
-        <div class="stat-card incorrectas">
+        <div v-if="!sinCalificacion" class="stat-card incorrectas">
           <div class="stat-icon"><Icon name="close" size="2rem" color="#ef4444" /></div>
           <div class="stat-valor">{{ respuestasIncorrectas }}</div>
           <div class="stat-label">Respuestas Incorrectas</div>
@@ -91,7 +91,7 @@
           v-for="(respuesta, index) in detalleRespuestas" 
           :key="respuesta.pregunta_id"
           class="respuesta-item"
-          :class="{ 'correcta': respuesta.es_correcta, 'incorrecta': !respuesta.es_correcta }"
+          :class="respuesta.tipo === 'abierta' || sinCalificacion ? 'abierta' : { 'correcta': respuesta.es_correcta, 'incorrecta': !respuesta.es_correcta }"
         >
           <div class="respuesta-numero">
             Pregunta {{ index + 1 }}
@@ -114,22 +114,28 @@
               <span v-else>{{ respuesta.respuesta_usuario }}</span>
             </div>
 
-            <div v-if="!respuesta.es_correcta && mostrarRespuestasCorrectas && respuesta.opciones_correctas" class="respuesta-correcta">
+            <div v-if="respuesta.tipo === 'abierta'" class="respuesta-oculta">
+              <em>Respuesta abierta: no se califica.</em>
+            </div>
+
+            <div v-if="!sinCalificacion && respuesta.tipo !== 'abierta' && !respuesta.es_correcta && mostrarRespuestasCorrectas && respuesta.opciones_correctas" class="respuesta-correcta">
               <strong>Respuesta(s) correcta(s):</strong>
               {{ respuesta.opciones_correctas.join(', ') }}
             </div>
 
-            <div v-if="!respuesta.es_correcta && !mostrarRespuestasCorrectas" class="respuesta-oculta">
+            <div v-if="!sinCalificacion && respuesta.tipo !== 'abierta' && !respuesta.es_correcta && !mostrarRespuestasCorrectas" class="respuesta-oculta">
               <em>Las respuestas correctas están ocultas por configuración del administrador</em>
             </div>
 
-            <div class="respuesta-puntaje">
+            <div v-if="!sinCalificacion && respuesta.tipo !== 'abierta'" class="respuesta-puntaje">
               Puntaje: {{ respuesta.puntaje_obtenido }} / {{ respuesta.puntaje_pregunta }}
             </div>
           </div>
 
           <div class="respuesta-icono">
-            <Icon :name="respuesta.es_correcta ? 'check' : 'close'" :size="'2rem'" :color="respuesta.es_correcta ? '#10b981' : '#ef4444'" />
+            <Icon v-if="respuesta.tipo === 'abierta'" name="pencil" :size="'2rem'" color="#94a3b8" />
+            <Icon v-else-if="sinCalificacion" name="check" :size="'2rem'" color="#94a3b8" />
+            <Icon v-else :name="respuesta.es_correcta ? 'check' : 'close'" :size="'2rem'" :color="respuesta.es_correcta ? '#10b981' : '#ef4444'" />
           </div>
         </div>
       </div>
@@ -179,15 +185,19 @@ export default {
       detalleRespuestas: [],
       puedeReintentar: false,
       intentosRestantes: 0,
-      mostrarRespuestasCorrectas: true
+      mostrarRespuestasCorrectas: true,
+      sinCalificacion: false
     };
   },
   computed: {
+    // Las abiertas no se califican: no cuentan como correctas ni incorrectas
     totalPreguntas() {
-      return this.detalleRespuestas.length;
+      // Sin calificación no hay nota: se cuentan todas las preguntas respondidas
+      if (this.sinCalificacion) return this.detalleRespuestas.length;
+      return this.detalleRespuestas.filter(r => r.tipo !== 'abierta').length;
     },
     respuestasCorrectas() {
-      return this.detalleRespuestas.filter(r => r.es_correcta).length;
+      return this.detalleRespuestas.filter(r => r.tipo !== 'abierta' && r.es_correcta).length;
     },
     respuestasIncorrectas() {
       return this.totalPreguntas - this.respuestasCorrectas;
@@ -221,9 +231,10 @@ export default {
           this.puedeReintentar = data.puede_reintentar || false;
           this.intentosRestantes = data.intentos_restantes || 0;
           this.mostrarRespuestasCorrectas = data.mostrar_respuestas_correctas !== undefined ? data.mostrar_respuestas_correctas : true;
+          this.sinCalificacion = !!data.sin_calificacion;
         }
       } catch (error) {
-        alert('Error al cargar los resultados');
+        this.$vs.notify({ text: 'Error al cargar los resultados', color: 'danger', iconPack: 'feather', icon: 'icon-alert-triangle' });
         this.volver();
       } finally {
         this.cargando = false;
@@ -265,7 +276,7 @@ export default {
         document.body.removeChild(link);
         window.URL.revokeObjectURL(url);
       } catch (error) {
-        alert('Error al descargar el certificado. Por favor intenta nuevamente.');
+        this.$vs.notify({ text: 'Error al descargar el certificado. Por favor intenta nuevamente.', color: 'danger', iconPack: 'feather', icon: 'icon-alert-triangle' });
       }
     },
 
@@ -273,7 +284,8 @@ export default {
       const labels = {
         simple: 'Selección Simple',
         multiple: 'Selección Múltiple',
-        vf: 'Verdadero o Falso'
+        vf: 'Verdadero o Falso',
+        abierta: 'Respuesta abierta'
       };
       return labels[tipo] || tipo;
     }
@@ -283,14 +295,14 @@ export default {
 
 <style scoped>
 .resultados-evaluacion {
-  background-color: #0b0f19;
+  background-color: var(--cp-fondo);
   min-height: 100vh;
-  color: #f8fafc;
+  color: var(--cp-texto);
 }
 
 .resultados-header {
-  background-color: #0f172a;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-superficie);
+  border-bottom: 1px solid var(--cp-linea);
   padding: 20px 24px;
   display: flex;
   align-items: center;
@@ -299,7 +311,7 @@ export default {
 
 .btn-volver {
   background: rgba(59, 130, 246, 0.1);
-  color: #60a5fa;
+  color: var(--cp-acento);
   border: 1px solid rgba(59, 130, 246, 0.3);
   padding: 10px 20px;
   border-radius: 8px;
@@ -315,7 +327,7 @@ export default {
 .resultados-header h2 {
   margin: 0;
   font-size: 1.5rem;
-  color: #60a5fa;
+  color: var(--cp-acento);
 }
 
 .loading-container {
@@ -324,7 +336,7 @@ export default {
   align-items: center;
   justify-content: center;
   padding: 80px 20px;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .spinner {
@@ -348,12 +360,12 @@ export default {
 }
 
 .resultado-general {
-  background-color: #0f172a;
+  background-color: var(--cp-superficie);
   border-radius: 16px;
   padding: 40px;
   text-align: center;
   margin-bottom: 32px;
-  border: 2px solid rgba(255, 255, 255, 0.05);
+  border: 2px solid var(--cp-linea);
 }
 
 .resultado-general.aprobado {
@@ -374,7 +386,7 @@ export default {
 .resultado-titulo {
   margin: 0 0 24px 0;
   font-size: 1.8rem;
-  color: #ffffff;
+  color: var(--cp-texto);
 }
 
 .resultado-puntaje {
@@ -399,11 +411,11 @@ export default {
 .puntaje-label {
   display: block;
   font-size: 1rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .resultado-minimo {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 0.95rem;
 }
 
@@ -415,8 +427,8 @@ export default {
 }
 
 .stat-card {
-  background-color: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-superficie);
+  border: 1px solid var(--cp-linea);
   border-radius: 12px;
   padding: 20px;
   text-align: center;
@@ -440,7 +452,7 @@ export default {
 .stat-valor {
   font-size: 2rem;
   font-weight: bold;
-  color: #60a5fa;
+  color: var(--cp-acento);
   margin-bottom: 8px;
 }
 
@@ -454,7 +466,7 @@ export default {
 
 .stat-label {
   font-size: 0.9rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .certificado-section,
@@ -464,7 +476,7 @@ export default {
 
 .certificado-card,
 .reintentar-card {
-  background-color: #0f172a;
+  background-color: var(--cp-superficie);
   border: 2px solid rgba(59, 130, 246, 0.3);
   border-radius: 16px;
   padding: 32px;
@@ -484,7 +496,7 @@ export default {
 
 .certificado-card p {
   margin: 0 0 24px 0;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .btn-certificado,
@@ -512,7 +524,7 @@ export default {
 
 .reintentar-card p {
   margin: 0 0 12px 0;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   line-height: 1.6;
 }
 
@@ -533,12 +545,12 @@ export default {
 .detalle-respuestas h3 {
   margin: 0 0 24px 0;
   font-size: 1.3rem;
-  color: #ffffff;
+  color: var(--cp-texto);
 }
 
 .respuesta-item {
-  background-color: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-superficie);
+  border: 1px solid var(--cp-linea);
   border-radius: 12px;
   padding: 24px;
   margin-bottom: 16px;
@@ -555,10 +567,14 @@ export default {
   background-color: rgba(239, 68, 68, 0.02);
 }
 
+.respuesta-item.abierta {
+  border-left: 4px solid #94a3b8;
+}
+
 .respuesta-numero {
   display: inline-block;
   background-color: rgba(59, 130, 246, 0.1);
-  color: #60a5fa;
+  color: var(--cp-acento);
   padding: 4px 12px;
   border-radius: 12px;
   font-size: 0.8rem;
@@ -568,14 +584,14 @@ export default {
 
 .respuesta-enunciado {
   font-size: 1.1rem;
-  color: #ffffff;
+  color: var(--cp-texto);
   margin-bottom: 12px;
   line-height: 1.6;
 }
 
 .respuesta-tipo {
   font-size: 0.85rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   margin-bottom: 16px;
 }
 
@@ -593,7 +609,7 @@ export default {
 }
 
 .respuesta-usuario {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .respuesta-correcta {
@@ -601,13 +617,13 @@ export default {
 }
 
 .respuesta-oculta {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-style: italic;
   font-size: 0.9rem;
 }
 
 .respuesta-puntaje {
-  color: #60a5fa;
+  color: var(--cp-acento);
   font-weight: 600;
 }
 
@@ -623,7 +639,7 @@ export default {
   gap: 16px;
   justify-content: center;
   padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid var(--cp-linea);
 }
 
 .btn-volver-lista,
@@ -639,7 +655,7 @@ export default {
 
 .btn-volver-lista {
   background-color: rgba(148, 163, 184, 0.1);
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   border: 1px solid rgba(148, 163, 184, 0.3);
 }
 

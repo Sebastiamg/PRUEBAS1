@@ -180,18 +180,18 @@
                                         />
                                         <span v-if="!empresaCobranza || !empresaCobranzaSelected" class="text-danger" style="font-size: 11px;">Campo requerido</span>
                                     </vs-col>
-                                    
+
                                     <!-- CI/RUC -->
                                     <vs-col vs-lg="7" vs-sm="12" class="mb-3">
                                         <label style="font-size: 13px; font-weight: 600; color: #2c3e50; display: block; margin-bottom: 8px;">
                                             CI o RUC del Cliente <span class="text-danger">*</span>
                                         </label>
                                         <div class="flex">
-                                            <vs-input 
-                                                @keyup.enter="buscarClienteNuevoManual()" 
+                                            <vs-input
+                                                @keyup.enter="buscarClienteNuevoManual()"
                                                 @input="busquedaClienteInput = busquedaClienteInput.replace(/[^0-9]/g, '')"
-                                                placeholder="Ingrese al menos 10 dígitos" 
-                                                v-model="busquedaClienteInput" 
+                                                placeholder="Ingrese al menos 10 dígitos"
+                                                v-model="busquedaClienteInput"
                                                 class="w-full"
                                             />
                                             <vs-button
@@ -216,8 +216,8 @@
 
                             <!-- Ayuda: Búsqueda por Institución -->
                             <vx-card v-if="!exiteDatos" class="mb-4" style="background-color: #f7fafc; border: 1px dashed #cbd5e0;">
-                                <div 
-                                    class="flex justify-between items-center cursor-pointer" 
+                                <div
+                                    class="flex justify-between items-center cursor-pointer"
                                     @click="mostrarBusquedaInstitucion = !mostrarBusquedaInstitucion"
                                     style="user-select: none;"
                                 >
@@ -232,7 +232,7 @@
                                     </div>
                                     <i class="feather" :class="mostrarBusquedaInstitucion ? 'icon-chevron-up' : 'icon-chevron-down'" style="font-size: 18px; color: #4a5568;"></i>
                                 </div>
-                                
+
                                 <transition name="slide-fade">
                                     <div v-show="mostrarBusquedaInstitucion" class="mt-3 pt-3" style="border-top: 1px dashed #cbd5e0;">
                                         <cobranzasFiltroLocalVentas
@@ -253,9 +253,9 @@
                                             {{ mensajeValidacionClienteNuevo }}
                                         </vs-chip>
                                     </div>
-                                    
+
                                     <vs-divider class="my-2"></vs-divider>
-                                    
+
                                     <vs-row>
                                         <vs-col vs-lg="8" vs-sm="12">
                                             <div v-if="exiteDatos">
@@ -265,14 +265,14 @@
                                                 </p>
                                                 <div class="mb-2 flex items-center" style="font-size: 13px;">
                                                     <strong style="margin-right: 8px;">Empresa:</strong>
-                                                    <v-select 
-                                                        :options="listaEmpresas" 
-                                                        :reduce="emp => emp" 
-                                                        label="descripcion_corta" 
-                                                        style="flex: 1; max-width: 300px; font-size: 12px;" 
-                                                        placeholder="--Seleccione--" 
-                                                        v-model="empresaCobranza" 
-                                                        @input="cargarClienteEnNuevaEmpresa()" 
+                                                    <v-select
+                                                        :options="listaEmpresas"
+                                                        :reduce="emp => emp"
+                                                        label="descripcion_corta"
+                                                        style="flex: 1; max-width: 300px; font-size: 12px;"
+                                                        placeholder="--Seleccione--"
+                                                        v-model="empresaCobranza"
+                                                        @input="cargarClienteEnNuevaEmpresa()"
                                                     />
                                                 </div>
                                             </div>
@@ -280,7 +280,7 @@
                                                 <p style="font-size: 13px;"><strong>Buscando:</strong> {{ documentoConsultadoNuevo }}</p>
                                             </div>
                                         </vs-col>
-                                        
+
                                         <vs-col vs-lg="4" vs-sm="12">
                                             <div style="border-left: 1px solid #e2e8f0; padding-left: 16px;">
                                                 <div class="mb-2 flex justify-between items-center">
@@ -294,9 +294,9 @@
                                             </div>
                                         </vs-col>
                                     </vs-row>
-                                    
+
                                     <vs-divider class="my-2"></vs-divider>
-                                    
+
                                     <div class="flex justify-end">
                                         <vs-button color="primary" type="border" size="small" @click="resetearBusquedaNuevo()">
                                             <i class="feather icon-search mr-1"></i>
@@ -450,8 +450,8 @@
     </div>
 
     <!-- 🚀 Popup Reporte Progresivo -->
-    <reporteProgresivoPopup 
-        :active.sync="mostrarPopupProgresivo" 
+    <reporteProgresivoPopup
+        :active.sync="mostrarPopupProgresivo"
         :periodoSelect="periodoSelect"
     />
 </div>
@@ -811,7 +811,7 @@ export default {
             me.Instituciones = [];
             me.InsticionCobranza = '';
             me.mostrarInstituciones = false;
-            
+
             // Llamar getClienteParametro para buscar el cliente en la nueva empresa
             me.getClienteParametro();
         },
@@ -938,7 +938,7 @@ export default {
         },
         reporteAbonoVentas(tipo) {
             let me = this;
-            
+
             // Solo usar el nuevo sistema progresivo para 'All'
             if (tipo == 'All') {
                 me.mostrarReporteProgresivo();
@@ -1246,12 +1246,12 @@ export default {
                     const cruces = item.abono_cruce ? parseFloat(item.abono_cruce) : 0;
                     const notasCredito = item.tdo_nombre == 'NOTA DE CREDITO' ? (item.valor_total ? parseFloat(item.valor_total) : 0) : 0;
                     const factura_operativa = item.factura_operativa ? parseFloat(item.factura_operativa) : 0;
-                    
+
                     // Fórmula corregida: FacturaOperativa - (Ventas - (Abonos + Devoluciones + Retenciones + Cruces + NotasCredito))
-                    const saldo = item.tdo_nombre == 'DEVOLUCION SIN EMPRESA' ? item.devolucion*-1 : 
+                    const saldo = item.tdo_nombre == 'DEVOLUCION SIN EMPRESA' ? item.devolucion*-1 :
                                   item.tdo_nombre == 'ABONO SIN VENTAS' || item.tdo_nombre == 'ABONO SIN PRE-FACTURAS' || item.tdo_nombre == 'ABONO SIN NOTAS' ? item.abono_total*-1 :
                                   (factura_operativa - (ven_valor - (abono_total + devolucion + retencion_total + cruces + notasCredito))).toFixed(2) * 1;
-                    
+
                     wsData.push([
                         item.empresa,
                         item.tdo_nombre,

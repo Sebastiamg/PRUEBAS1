@@ -17,16 +17,21 @@
 
     <div class="gema-login-caja">
       <div class="gema-login-marca">
-        <span class="gema-login-sigla">Gestion Estrategica</span>
-        <span class="gema-login-org">Prolipa</span>
+        <span class="gema-login-logo" aria-hidden="true">G</span>
+        <span class="gema-login-nombre">
+          <strong>Gestión Estratégica</strong>
+          <small>Prolipa</small>
+        </span>
       </div>
 
-      <h1 class="gema-login-titulo">Gestion Estrategica Prolipa</h1>
-      <p class="gema-login-sub">Ingrese con su cedula y su contrasena institucional.</p>
+      <h1 class="gema-login-titulo">Bienvenido</h1>
 
-      <form class="gema-login-form" @submit.prevent="entrar">
+      <p v-if="entrandoPlataforma" class="gema-login-sub">Entrando con su sesión de la Plataforma Prolipa...</p>
+      <p v-else class="gema-login-sub">Ingrese con su cédula y su contraseña institucional.</p>
+
+      <form v-if="!entrandoPlataforma" class="gema-login-form" @submit.prevent="entrar">
         <div class="gema-field">
-          <label class="gema-label" for="gema-cedula">Cedula</label>
+          <label class="gema-label" for="gema-cedula">Cédula</label>
           <input
             id="gema-cedula"
             v-model.trim="cedula"
@@ -41,12 +46,12 @@
           />
           <span v-if="errores.cedula" class="gema-error-text">{{ errores.cedula }}</span>
           <span v-else-if="cedula.length && cedula.length < 10" class="gema-faint gema-login-pista">
-            {{ cedula.length }} de 10 digitos
+            {{ cedula.length }} de 10 dígitos
           </span>
         </div>
 
         <div class="gema-field">
-          <label class="gema-label" for="gema-password">Contrasena</label>
+          <label class="gema-label" for="gema-password">Contraseña</label>
           <div class="gema-login-pass">
             <input
               id="gema-password"
@@ -74,7 +79,7 @@
           <span v-if="errores.password" class="gema-error-text">{{ errores.password }}</span>
         </div>
 
-        <div v-if="error" class="gema-alert is-error">
+        <div v-if="error" class="gema-alert is-error has-icono">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="gema-login-icono-alerta">
             <circle cx="12" cy="12" r="9" />
             <path d="M12 8v4.5M12 16h.01" />
@@ -86,16 +91,29 @@
           <span v-if="cargando" class="gema-spinner"></span>
           {{ cargando ? 'Verificando...' : 'Entrar' }}
         </button>
+
+        <div class="gema-login-o"><span>o</span></div>
+
+        <button
+          class="gema-btn gema-login-btn"
+          type="button"
+          :disabled="cargando || cargandoSso"
+          @click="entrarConPlataforma"
+        >
+          <span v-if="cargandoSso" class="gema-spinner"></span>
+          {{ cargandoSso ? 'Verificando...' : 'Entrar con mi sesión de la Plataforma' }}
+        </button>
       </form>
 
       <p class="gema-login-pie">
-        El acceso esta reservado al personal de Prolipa con perfil asignado en el modulo.
+        El acceso es solo para el personal de Prolipa con perfil asignado en el módulo. Si no puede entrar, pida que se lo asignen.
       </p>
     </div>
   </div>
 </template>
 
 <script>
+import axios from 'axios'
 import api, { GemaError } from '@/services/gema/gemaApi'
 import sesion from '@/services/gema/gemaSesion'
 
@@ -109,26 +127,89 @@ export default {
       password: '',
       verPassword: false,
       cargando: false,
+      cargandoSso: false,
+      entrandoPlataforma: true,
       error: null,
       errores: {}
     }
   },
 
-  created () {
+  async created () {
     // Si ya hay token valido no tiene sentido mostrar el login.
-    if (sesion.autenticado) {
-      this.reanudar()
+    if (sesion.autenticado && await this.reanudar()) return
+
+    // Si el usuario acaba de cerrar sesion en GEMA, no se le vuelve a entrar solo
+    // con la sesion de la Plataforma: se muestra el formulario.
+    if (this.sinSso()) {
+      this.entrandoPlataforma = false
+      return
     }
+
+    // Quien ya inicio sesion en la Plataforma Prolipa entra directo; si no hay
+    // esa sesion, se muestra el formulario de siempre.
+    await this.desdePlataforma()
   },
 
   methods: {
+    sinSso () {
+      try {
+        return sessionStorage.getItem('gema_sin_sso') === '1'
+      } catch (e) {
+        return false
+      }
+    },
+
+    quitarMarcaSinSso () {
+      try {
+        sessionStorage.removeItem('gema_sin_sso')
+      } catch (e) {
+        // Nada que limpiar.
+      }
+    },
+
+    async entrarConPlataforma () {
+      this.error = null
+      this.cargandoSso = true
+      this.quitarMarcaSinSso()
+      const entro = await this.desdePlataforma()
+      this.cargandoSso = false
+
+      if (!entro && !this.error) {
+        this.error = 'No hay una sesion activa en la Plataforma Prolipa.'
+      }
+    },
+
+    async desdePlataforma () {
+      const raiz = (process.env.apiProlipa || '/').replace(/\/?$/, '/')
+
+      try {
+        // withCredentials: lleva la cookie de sesion de la Plataforma y axios
+        // agrega X-XSRF-TOKEN, que la ruta web exige (VerifyCsrfToken).
+        const r = await axios.post(raiz + 'gema/sso', {}, { withCredentials: true })
+        sesion.aplicar(r.data.data)
+        this.quitarMarcaSinSso()
+        this.irAlDestino()
+        return true
+      } catch (e) {
+        const respuesta = e.response
+        // 401 = no hay sesion de Plataforma: no es un error, solo se pide la cedula.
+        if (respuesta && respuesta.status === 403 && respuesta.data && respuesta.data.message) {
+          this.error = respuesta.data.message
+        }
+        this.entrandoPlataforma = false
+        return false
+      }
+    },
+
     async reanudar () {
       try {
         const r = await api.get('auth/me')
         sesion.aplicar(r.data)
         this.irAlDestino()
+        return true
       } catch (e) {
         // Token viejo: gemaApi ya limpio la sesion, se queda en el login.
+        return false
       }
     },
 
@@ -181,6 +262,7 @@ export default {
         })
 
         sesion.aplicar(r.data)
+        this.quitarMarcaSinSso()
         this.irAlDestino()
       } catch (e) {
         if (e instanceof GemaError && e.errores) {
@@ -223,8 +305,8 @@ export default {
 
 .gema-login-caja {
   width: 100%;
-  max-width: 348px;
-  padding: var(--gema-u6);
+  max-width: 400px;
+  padding: 32px;
   background: var(--gema-surface);
   border: 1px solid var(--gema-border);
   border-radius: var(--gema-radius-lg);
@@ -232,33 +314,50 @@ export default {
 
 .gema-login-marca {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--gema-u2);
-  margin-bottom: var(--gema-u4);
+  margin-bottom: var(--gema-u6);
 }
 
-.gema-login-sigla {
-  font-size: 17px;
+.gema-login-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  font-size: var(--gema-fs-lg);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--gema-accent-text);
+  color: #fff;
+  background: var(--gema-accent);
+  border-radius: var(--gema-radius);
 }
 
-.gema-login-org {
-  font-size: var(--gema-fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--gema-text-3);
-  padding-left: var(--gema-u2);
-  border-left: 1px solid var(--gema-border);
+.gema-login-nombre {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+
+  strong { font-size: var(--gema-fs-md); font-weight: 600; }
+  small { font-size: var(--gema-fs-xs); color: var(--gema-text-3); }
 }
 
 .gema-login-titulo {
-  font-size: var(--gema-fs-md);
+  font-size: var(--gema-fs-xl);
   font-weight: 600;
-  line-height: 1.35;
-  margin: 0 0 3px;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  margin: 0 0 var(--gema-u);
+}
+
+.gema-login-o {
+  display: flex;
+  align-items: center;
+  gap: var(--gema-u2);
+  font-size: var(--gema-fs-xs);
+  color: var(--gema-text-3);
+
+  &::before, &::after { content: ''; flex: 1 1 auto; height: 1px; background: var(--gema-border); }
 }
 
 .gema-login-sub {
@@ -305,7 +404,7 @@ export default {
 .gema-login-icono-alerta { width: 14px; height: 14px; flex: none; margin-top: 1px; }
 
 .gema-login-btn {
-  height: 34px;
+  height: 40px;
   margin-top: var(--gema-u);
 }
 

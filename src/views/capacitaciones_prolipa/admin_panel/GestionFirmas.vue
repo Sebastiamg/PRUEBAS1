@@ -16,11 +16,49 @@
 
     <!-- Contenido -->
     <div v-else class="firmas-content">
+      <!-- Formato: estándar (el de siempre) o personalizado (fondo propio + datos ubicados) -->
+      <div class="formato-certificado">
+        <h3><Icon name="settings" /> Formato del certificado</h3>
+        <p class="hint">Elige qué certificado recibe el colaborador al aprobar esta capacitación</p>
+        <div class="formato-opciones">
+          <button type="button" class="formato-opcion" :class="{ activa: formatoElegido === 'estandar' }" @click="formatoElegido = 'estandar'">
+            <span class="formato-titulo"><Icon name="certificate" /> Estándar</span>
+            <span class="formato-desc">El diseño de siempre, con firmas y código QR</span>
+            <span v-if="formatoGuardado === 'estandar'" class="formato-en-uso">En uso</span>
+          </button>
+          <button type="button" class="formato-opcion" :class="{ activa: formatoElegido === 'personalizado' }" @click="formatoElegido = 'personalizado'">
+            <span class="formato-titulo"><Icon name="image" /> Personalizado</span>
+            <span class="formato-desc">Sube tu propio fondo y ubica los datos del colaborador</span>
+            <span v-if="formatoGuardado === 'personalizado'" class="formato-en-uso">En uso</span>
+          </button>
+        </div>
+        <div v-if="formatoElegido === 'estandar' && formatoGuardado !== 'estandar'" class="formato-cambiar">
+          <button type="button" class="btn-preview-download" :disabled="cambiandoFormato" @click="usarEstandar">
+            <Icon :name="cambiandoFormato ? 'hourglass' : 'check'" color="#fff" /> Usar el certificado estándar
+          </button>
+          <span class="hint">El diseño personalizado queda guardado por si lo vuelves a activar.</span>
+        </div>
+      </div>
+
+      <!-- Editor del certificado personalizado -->
+      <div v-if="formatoElegido === 'personalizado'" class="preview-certificado bloque-personalizado">
+        <h3><Icon name="image" /> Certificado personalizado</h3>
+        <p class="hint">Sube el fondo y arrastra cada dato a su lugar. Al guardar, esta capacitación entrega este certificado.</p>
+        <EditorCertificadoCapacitacion
+          :capacitacion="capacitacion"
+          :idusuario="idusuario"
+          @guardado="alGuardarPersonalizado"
+          @show-toast="$emit('show-toast', $event)"
+        />
+      </div>
+
       <!-- Preview del certificado -->
       <div class="preview-certificado">
         <h3><Icon name="certificate" /> Vista Previa del Certificado</h3>
-        <p class="hint">Así se verán las firmas en el certificado generado</p>
-        
+        <p class="hint">
+          El PDF de ejemplo sale con el formato <b>{{ formatoGuardado === 'personalizado' ? 'personalizado' : 'estándar' }}</b>, que es el que está en uso
+        </p>
+
         <!-- Botón de descarga de preview -->
         <div class="preview-actions">
           <button @click="descargarPreview" class="btn-preview-download" :disabled="descargandoPreview">
@@ -30,8 +68,8 @@
           <p class="hint">Genera un certificado de ejemplo para ver cómo quedará el diseño final</p>
         </div>
 
-        <!-- Contenedor con scroll para móvil -->
-        <div class="certificado-container">
+        <!-- Contenedor con scroll para móvil (maqueta del formato estándar) -->
+        <div v-if="formatoElegido === 'estandar'" class="certificado-container">
           <div class="certificado-mock">
           <!-- Imagen de fondo -->
           <div class="cert-background">
@@ -108,26 +146,37 @@
 
 <script>
 import Icon from '../components/Icon.vue';
+import EditorCertificadoCapacitacion from '../components/EditorCertificadoCapacitacion.vue';
 
 export default {
   name: 'GestionFirmas',
   components: {
-    Icon
+    Icon,
+    EditorCertificadoCapacitacion
   },
   props: {
     capacitacionId: {
       type: Number,
       required: true
+    },
+    idusuario: {
+      type: [Number, String],
+      default: null
     }
   },
   data() {
     return {
       cargando: true,
       descargandoPreview: false,
-      capacitacion: {}
+      capacitacion: {},
+      formatoElegido: 'estandar',
+      cambiandoFormato: false
     };
   },
   computed: {
+    formatoGuardado() {
+      return this.capacitacion.certificado_formato === 'personalizado' ? 'personalizado' : 'estandar';
+    },
     logoUrl() {
       return this.$server_url.replace(/\/$/, '') + '/storage/images/prolipa.png';
     },
@@ -154,6 +203,7 @@ export default {
         
         if (response.data.success) {
           this.capacitacion = response.data.data;
+          this.formatoElegido = this.formatoGuardado;
         }
       } catch (error) {
         this.$emit('show-toast', { mensaje: 'Error al cargar los datos de la capacitación', tipo: 'error' });
@@ -164,6 +214,29 @@ export default {
 
     volver() {
       this.$emit('volver');
+    },
+
+    alGuardarPersonalizado(datos) {
+      this.capacitacion = Object.assign({}, this.capacitacion, datos);
+    },
+
+    async usarEstandar() {
+      this.cambiandoFormato = true;
+      try {
+        const { data } = await this.$http.put(
+          `${this.$server_url}capacitaciones_prolipa/admin/capacitaciones/${this.capacitacionId}/certificado-diseno`,
+          { formato: 'estandar', idusuario: this.idusuario }
+        );
+        if (data.success) {
+          this.capacitacion = Object.assign({}, this.capacitacion, data.data);
+          this.$emit('show-toast', { mensaje: data.message, tipo: 'success' });
+        }
+      } catch (error) {
+        const msg = error.response && error.response.data && error.response.data.message;
+        this.$emit('show-toast', { mensaje: msg || 'No se pudo cambiar el formato', tipo: 'error' });
+      } finally {
+        this.cambiandoFormato = false;
+      }
     },
 
     async descargarPreview() {
@@ -265,6 +338,73 @@ export default {
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 24px;
+}
+
+/* Formato del certificado */
+.formato-certificado {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.formato-certificado h3 {
+  margin: 0 0 8px 0;
+  font-size: 1.3rem;
+  color: #1e293b;
+}
+
+.formato-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.formato-opcion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 16px;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.formato-opcion:hover { border-color: #93c5fd; }
+.formato-opcion.activa { border-color: #3b82f6; background: #eff6ff; }
+.formato-titulo { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #1e293b; font-size: 1rem; }
+.formato-desc { color: #64748b; font-size: 0.85rem; }
+
+.formato-en-uso {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.formato-cambiar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.bloque-personalizado {
+  margin-bottom: 20px;
 }
 
 .preview-certificado h3 {

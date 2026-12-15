@@ -270,11 +270,11 @@ export default {
 .certificados-header h2 {
   font-size: 2rem;
   margin-bottom: 8px;
-  color: #ffffff;
+  color: var(--cp-texto);
 }
 
 .subtitle {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 1rem;
 }
 
@@ -285,7 +285,7 @@ export default {
   align-items: center;
   justify-content: center;
   padding: 80px 20px;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .spinner {
@@ -306,9 +306,9 @@ export default {
 .empty-state {
   text-align: center;
   padding: 80px 20px;
-  background-color: rgba(15, 23, 42, 0.5);
+  background-color: var(--cp-panel);
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--cp-linea);
 }
 
 .empty-icon {
@@ -320,11 +320,11 @@ export default {
 .empty-state h3 {
   font-size: 1.5rem;
   margin-bottom: 12px;
-  color: #ffffff;
+  color: var(--cp-texto);
 }
 
 .empty-state p {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   margin-bottom: 24px;
 }
 
@@ -355,7 +355,7 @@ export default {
 
 .certificado-card {
   background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.05));
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--cp-linea-fuerte);
   border-radius: 16px;
   padding: 24px;
   position: relative;
@@ -403,7 +403,7 @@ export default {
 .certificado-tema {
   font-size: 1.25rem;
   margin-bottom: 16px;
-  color: #ffffff;
+  color: var(--cp-texto);
   text-align: center;
   line-height: 1.4;
 }
@@ -418,22 +418,22 @@ export default {
   display: flex;
   justify-content: space-between;
   padding: 8px 12px;
-  background-color: rgba(15, 23, 42, 0.5);
+  background-color: var(--cp-panel);
   border-radius: 8px;
 }
 
 .label {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 0.9rem;
 }
 
 .value {
-  color: #ffffff;
+  color: var(--cp-texto);
   font-weight: 600;
 }
 
 .value.score {
-  color: #60a5fa;
+  color: var(--cp-acento);
   font-size: 1.1rem;
 }
 
@@ -477,13 +477,13 @@ export default {
 
 .btn-view {
   background-color: rgba(148, 163, 184, 0.1);
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   border: 1px solid rgba(148, 163, 184, 0.3);
 }
 
 .btn-view:hover {
   background-color: rgba(148, 163, 184, 0.2);
-  color: #cbd5e1;
+  color: var(--cp-texto-medio);
 }
 
 /* Estadísticas Footer */
@@ -493,9 +493,9 @@ export default {
   gap: 24px;
   margin-top: 40px;
   padding: 32px;
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.8), rgba(30, 41, 59, 0.8));
+  background: linear-gradient(135deg, var(--cp-panel-fuerte), var(--cp-panel-fuerte));
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--cp-linea-fuerte);
 }
 
 .stat-box {
@@ -503,9 +503,9 @@ export default {
   align-items: center;
   gap: 20px;
   padding: 20px;
-  background-color: rgba(15, 23, 42, 0.5);
+  background-color: var(--cp-panel);
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--cp-linea);
 }
 
 .stat-icon {
@@ -520,13 +520,13 @@ export default {
 .stat-value {
   font-size: 2rem;
   font-weight: bold;
-  color: #60a5fa;
+  color: var(--cp-acento);
   margin-bottom: 4px;
 }
 
 .stat-label {
   font-size: 0.9rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 /* Responsive */

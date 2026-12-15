@@ -40,6 +40,11 @@
             <label>Texto Informativo (Opcional)</label>
             <textarea v-model="seccion.descripcion" rows="2" placeholder="Información adicional para el colaborador..."></textarea>
           </div>
+          <div class="form-group">
+            <label>Video antes de las preguntas (Opcional)</label>
+            <CampoVideoSeccion v-model="seccion.video_url" @subiendo="marcarSubida" />
+            <small class="ayuda-video">El colaborador debe ver el video completo, sin adelantarlo, para pasar a las preguntas de esta sección.</small>
+          </div>
 
           <div v-for="(pregunta, pIndex) in seccion.preguntas" :key="'pregunta-' + sIndex + '-' + pIndex" class="pregunta-card">
             <div class="pregunta-header">
@@ -127,7 +132,7 @@
           <button type="button" @click="$emit('cerrar')" class="btn-cancelar">
             Cancelar
           </button>
-          <button type="submit" class="btn-submit" :disabled="guardando">
+          <button type="submit" class="btn-submit" :disabled="guardando || videosSubiendo > 0">
             <template v-if="guardando"><Icon name="hourglass" /> Guardando...</template>
             <template v-else><Icon name="save" /> Guardar Cambios</template>
           </button>
@@ -139,6 +144,7 @@
 
 <script>
 import Icon from '../components/Icon.vue';
+import CampoVideoSeccion from '../components/CampoVideoSeccion.vue';
 
 function nuevaOpcion() {
   return { texto_opcion: '' };
@@ -161,6 +167,7 @@ function nuevaSeccion() {
   return {
     titulo: '',
     descripcion: '',
+    video_url: null,
     preguntas: [nuevaPregunta()]
   };
 }
@@ -168,7 +175,8 @@ function nuevaSeccion() {
 export default {
   name: 'EditarEncuesta',
   components: {
-    Icon
+    Icon,
+    CampoVideoSeccion
   },
   props: {
     encuestaId: {
@@ -184,6 +192,7 @@ export default {
     return {
       cargando: true,
       guardando: false,
+      videosSubiendo: 0,
       encuesta: null,
       form: {
         secciones: [nuevaSeccion()]
@@ -194,6 +203,9 @@ export default {
     this.cargarEncuesta();
   },
   methods: {
+    marcarSubida(activa) {
+      this.videosSubiendo = Math.max(0, this.videosSubiendo + (activa ? 1 : -1));
+    },
     async cargarEncuesta() {
       this.cargando = true;
       try {
@@ -202,8 +214,8 @@ export default {
         if (response.data.success) {
           this.encuesta = response.data.data;
 
-          if (this.encuesta.estado !== 'borrador') {
-            this.$emit('show-toast', { mensaje: 'Solo puedes editar el contenido de encuestas en borrador', tipo: 'error' });
+          if (this.encuesta.estado !== 'borrador' || (this.encuesta.respuestas_count || 0) > 0) {
+            this.$emit('show-toast', { mensaje: 'Solo puedes editar el contenido de encuestas en borrador y sin respuestas', tipo: 'error' });
             this.$emit('cerrar');
             return;
           }
@@ -217,6 +229,7 @@ export default {
               id: seccion.id,
               titulo: seccion.titulo || '',
               descripcion: seccion.descripcion || '',
+              video_url: seccion.video_url || null,
               preguntas: (seccion.preguntas || []).map(pregunta => ({
                 id: pregunta.id,
                 enunciado: pregunta.enunciado,
@@ -307,6 +320,7 @@ export default {
           secciones: this.form.secciones.map(seccion => ({
             titulo: seccion.titulo,
             descripcion: seccion.descripcion,
+            video_url: seccion.video_url || null,
             preguntas: seccion.preguntas.map(pregunta => ({
               enunciado: pregunta.enunciado,
               tipo_pregunta: pregunta.tipo_pregunta,
@@ -666,4 +680,5 @@ select:focus {
   opacity: 0.5;
   cursor: not-allowed;
 }
+.ayuda-video { font-size: 0.75rem; color: #64748b; }
 </style>

@@ -62,7 +62,7 @@
                     <b>{{ resumenMov.productos }}</b> {{ resumenMov.productos === 1 ? 'producto' : 'productos' }}
                     <span class="mvi-punto">·</span>
                     <b>{{ resumenMov.unidades }}</b> {{ resumenMov.unidades === 1 ? 'unidad' : 'unidades' }}
-                    <template v-if="tipoIngreso == 0">
+                    <template v-if="tipoIngreso == 0 && contificoActivo">
                         <span class="mvi-punto">·</span>
                         Total estimado <b class="mvi-total-chip">$ {{ resumenMov.total.toFixed(2) }}</b>
                     </template>
@@ -80,7 +80,7 @@
                             <th class="mvi-c">Stock actual</th>
                             <th class="mvi-c">Cantidad</th>
                             <th class="mvi-c">Stock proyectado</th>
-                            <th v-if="tipoIngreso == 0" class="mvi-c">Precio</th>
+                            <th v-if="tipoIngreso == 0 && contificoActivo" class="mvi-c">Precio</th>
                             <th v-if="tipoIngreso == 0" class="mvi-c">Subtotal</th>
                             <th class="mvi-c" style="width: 70px;"></th>
                         </tr>
@@ -131,7 +131,7 @@
                                 <span v-else class="mvi-muted">—</span>
                             </td>
                             <!-- Precio (solo ingresos): sugerido desde pro_valor, editable. No se guarda en la BD -->
-                            <td v-if="tipoIngreso == 0" class="mvi-c">
+                            <td v-if="tipoIngreso == 0 && contificoActivo" class="mvi-c">
                                 <span class="mvi-moneda"><i>$</i><input
                                     v-model="tr.precio_contifico"
                                     class="mvi-input-precio"
@@ -170,7 +170,7 @@
                 </div>
 
                 <!-- Enviar a Contifico (marcado: se crea el ING/EGR en Contifico al finalizar; desmarcado: queda pendiente y se envía desde la lista) -->
-                <div class="mov-contifico" :class="{ 'mov-contifico-off': !enviarContifico }">
+                <div v-if="contificoActivo" class="mov-contifico" :class="{ 'mov-contifico-off': !enviarContifico }">
                     <vs-checkbox v-model="enviarContifico" color="success">
                         <b>Enviar a Contifico</b>
                     </vs-checkbox>
@@ -193,7 +193,7 @@
                     <small v-if="tipoIngreso == 1" class="mov-contifico-texto">Los egresos no llevan precio: Contifico los valora con el costo promedio del producto.</small>
                 </div>
 
-                <div v-if="tipoIngreso == 0 && preciosEnCero > 0" class="mvi-alerta">
+                <div v-if="contificoActivo && tipoIngreso == 0 && preciosEnCero > 0" class="mvi-alerta">
                     <i class="fas fa-exclamation-triangle"></i>
                     {{ preciosEnCero }} {{ preciosEnCero === 1 ? 'producto tiene' : 'productos tienen' }} precio 0. No es obligatorio, pero en Contifico se valoran a 0 y bajan el costo promedio del producto. Puede editar el precio en la tabla.
                 </div>
@@ -226,6 +226,7 @@ import Vue from "vue";
 import axios from "axios";
 import vSelect from "vue-select";
 import { guardarPrecios, normalizarPrecio as normalizarPrecioFn } from "./preciosMovimiento";
+import { consultarContificoActivo } from "@/mixins/ContificoActivoMixin";
 const ErroresStock = () => import("@/views/facturacion/10_10_1_4/bodegas/Movimientos_Producto/Stocks_Insuficientes_Informacion_Movimiento.vue");
 const VerificacionProductosContifico = () => import("@/views/facturacion/10_10_1_4/bodegas/Movimientos_Producto/VerificacionProductosContifico.vue");
 export default {
@@ -242,6 +243,8 @@ export default {
             tipoIngreso: 0,
             filtroTabla: '',
             // Casilla "Enviar a Contifico" y empresa de Contifico que recibe el movimiento
+            // Contifico activo para el periodo del movimiento (configuracion_general); apagado = pantalla como antes de Contifico
+            contificoActivo: false,
             enviarContifico: true,
             empresaContifico: null,
             listaEmpresasContifico: [],
@@ -289,6 +292,7 @@ export default {
         },
     },
     mounted() {
+        consultarContificoActivo(this.$http, this.$server_url, localStorage.getItem("periodo_id")).then(activo => { this.contificoActivo = activo; });
         this.cargarEmpresasContifico();
         this.btn_propiedades.accion_guardar == 2 ? this.deshabilitarRadio = true : this.deshabilitarRadio = false;
         // console.log(this.idmovimiento, "yeeeeeeeeeeeee");
@@ -536,7 +540,7 @@ export default {
                 console.log("tipoIngreso no controlado");
                 return;
             }
-            if (me.enviarContifico && !me.empresaContifico) {
+            if (me.contificoActivo && me.enviarContifico && !me.empresaContifico) {
                 me.$vs.notify({
                     text: 'Seleccione la empresa de Contifico o desmarque "Enviar a Contifico".',
                     color: 'warning',
@@ -546,8 +550,10 @@ export default {
                 });
                 return;
             }
-            datosParaGuardar.enviar_contifico = !!me.enviarContifico;
-            datosParaGuardar.contifico_empresa = me.empresaContifico;
+            if (me.contificoActivo) {
+                datosParaGuardar.enviar_contifico = !!me.enviarContifico;
+                datosParaGuardar.contifico_empresa = me.empresaContifico;
+            }
             // console.log(datosParaGuardar, "ffffffffffffffffffff");
             // return
             // Los precios (solo ING) viajan en cada producto como precio_contifico; se normalizan antes de enviar
@@ -570,7 +576,7 @@ export default {
                         return
                     } else if (res.data.status == 1) {
                         // ING guardado sin enviar a Contifico: se recuerdan SOLO en este navegador los precios capturados
-                        if (me.tipoIngreso == 0 && !me.enviarContifico) {
+                        if (me.contificoActivo && me.tipoIngreso == 0 && !me.enviarContifico) {
                             const mapa = {};
                             me.DatosAcumuladosStockMasivo.forEach(tr => {
                                 if ((Number(tr.pro_reservar_nuevo) || 0) > 0) { mapa[tr.pro_codigo] = normalizarPrecioFn(tr.precio_contifico); }

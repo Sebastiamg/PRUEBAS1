@@ -128,6 +128,7 @@
         <!-- Selector de sistema (Perseo / Contifico) previo al modal de transacción -->
         <SeleccionarSistemaVentaModal
             :visible.sync="popupSelectorSistema"
+            :periodo-id="periodoSelect ? periodoSelect.idperiodoescolar : null"
             @seleccionar="elegirSistema"
             @cerrar="popupSelectorSistema = false; pedidoPendienteSistema = null"
         />
@@ -634,7 +635,7 @@ export default {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #7367f0, #9e95f5);
+    background: #7367f0;
     color: #fff;
     font-size: 17px;
     box-shadow: 0 4px 10px rgba(115, 103, 240, .35);
@@ -774,10 +775,10 @@ export default {
 .po-btn-texto { text-align: left; line-height: 1.2; }
 .po-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(34, 41, 47, .14); }
 .po-btn:active { transform: translateY(0); }
-.po-btn-aprobar  { background: linear-gradient(135deg, #3ad18a, #1f9d57); color: #fff; }
+.po-btn-aprobar  { background: #28c76f; color: #fff; }
 .po-btn-rechazar { background: #fff; color: #d12e2e; border-color: #f3c0c0; }
 .po-btn-rechazar:hover { background: #fde8e8; }
-.po-btn-generar  { background: linear-gradient(135deg, #8b80f5, #6153e0); color: #fff; }
+.po-btn-generar  { background: #7367f0; color: #fff; }
 </style>
 
 <style>

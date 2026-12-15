@@ -1,14 +1,14 @@
 <template>
-<!-- Equivale a cobranzas/cobranzas.vue de Perseo (modo nuevo): pestañas, búsqueda por empresa y CI/RUC, información del cliente y, debajo, el resumen y la sección de cheques -->
+<!-- Equivale a cobranzas/cobranzas.vue de Perseo (modo nuevo): pestañas, búsqueda por empresa y CI/RUC, información del cliente y, debajo, el resumen de facturas y cobros (solo lectura; los cheques y las cuentas bancarias quedan ocultos) -->
 <div class="cc">
     <vx-card class="mt-5">
         <vs-tabs alignment="fixed" class="mt-3">
             <!-- ===================== ABONOS Y CHEQUES ===================== -->
-            <vs-tab label="Abonos y Cheques">
+            <vs-tab :label="cobroEnPlataforma ? 'Abonos y Cheques' : 'Facturas y cobros'">
                 <div class="p-5">
                     <div class="cc-franja">
                         <span class="cc-chip-sistema"><i class="fas fa-file-invoice-dollar"></i> Contífico</span>
-                        <button type="button" class="cc-btn cc-btn-sm cc-btn-borde" @click="$emit('cambiar-sistema')">
+                        <button v-if="periodoTienePerseo" type="button" class="cc-btn cc-btn-sm cc-btn-borde" @click="$emit('cambiar-sistema')">
                             <i class="fas fa-exchange-alt"></i> Cambiar sistema
                         </button>
                     </div>
@@ -90,14 +90,14 @@
                         <screen-facturas-notas-contifico
                             v-else
                             :empresa="empresaSel" :cliente="clienteSel" :ruc="rucSel || ''" :rucs="rucs"
-                            :docsPre="docsPreVisibles" :documentos="documentosCobrables" :abonosContifico="abonos" :noCobrables="noCobrables" :periodoSelect="periodoObj"
-                            @cambio-ruc="cambioRuc" @actualizar="cargarTodo"
+                            :docsPre="docsPreVisibles" :documentos="documentosCobrables" :abonosContifico="abonos" :noCobrables="noCobrables" :sincronizando="sincronizando" :periodoSelect="periodoObj"
+                            @cambio-ruc="cambioRuc" @actualizar="cargarTodo" @sincronizar="sincronizarFacturas(true)"
                         />
                     </div>
 
                     <!-- Sección cheques (equivale a cobranzasChequesNuevo.vue) -->
                     <div v-if="clienteSel && empresaSel && !cargandoDocs" class="mt-4">
-                        <cheques-contifico :empresa="empresaSel" :cliente="clienteSel" :ruc="rucSel || ''" :periodoSelect="periodoObj" :documentos="documentosCobrables" @actualizar="cargarTodo" />
+                        <cheques-contifico :empresa="empresaSel" :cliente="clienteSel" :ruc="rucSel || ''" :periodoSelect="periodoObj" :documentos="documentosCobrables" :abonos="abonos" :facturas="docsPreVisibles" @actualizar="cargarTodo" />
                     </div>
                 </div>
             </vs-tab>
@@ -117,10 +117,13 @@ import cobranzasContificoMixin from './cobranzasContificoMixin'
 import ScreenFacturasNotasContifico from './ScreenFacturasNotasContifico.vue'
 import ChequesContifico from './components/ChequesContifico.vue'
 import CuentasBancariasContifico from './components/CuentasBancariasContifico.vue'
+import { consultarSistemasContables } from '@/mixins/ContificoActivoMixin';
 import CobranzasFiltroLocalVentas from '../components/cobranzasFiltroLocalVentas.vue'
 
 // Cobranzas con Contifico. Mismo orden y ubicación de componentes que la pantalla de Perseo; no usa ni modifica nada de Perseo.
-// Los abonos se guardan en la plataforma (mismo flujo de siempre) y se envian a Contifico como cobro(s) de las pre-facturas (PRE) abonadas.
+// Los cobros los registra el facturador en la web de Contifico sobre la factura (FAC): aqui solo se consultan (GUIA 3.21).
+// Al elegir el cliente se buscan las facturas de sus pre-facturas y se copian sus cobros a la tabla abono (facturas/anclar y facturas/sincronizar).
+// El flujo anterior (nuevo abono, envio a Contifico, cheques, cuentas bancarias) sigue en el codigo pero oculto: ver cobroEnPlataforma en cobranzasContificoMixin.js.
 export default {
     name: 'CobranzasContifico',
     components: {
@@ -149,7 +152,9 @@ export default {
             noCobrables: 0,
             rucs: [],
             rucSel: null,
-            abonos: []
+            abonos: [],
+            sincronizando: false,
+            periodoTienePerseo: true // si el periodo solo tiene Contifico no hay otro sistema al que cambiar
         }
     },
     computed: {
@@ -159,6 +164,7 @@ export default {
         documentosCobrables() { return this.docsPreVisibles.filter(d => d.saldo > 0.005); }
     },
     created() {
+        consultarSistemasContables(this.$http, this.$server_url, this.periodoId || localStorage.getItem('id_periodo_selected')).then(s => { this.periodoTienePerseo = s.perseo; });
         this.$http.get(this.$server_url + 'empresa').then(res => {
             this.empresas = (res.data || []).filter(e => e.contifico_api_key);
         }).catch(() => this.notificar('No se pudieron cargar las empresas.', 'danger'));
@@ -175,7 +181,7 @@ export default {
             this.limpiarCliente();
         },
         cambioEmpresaConCliente() {
-            if (this.clienteSel) this.cargarTodo();
+            if (this.clienteSel) this.cargarTodo().then(() => this.sincronizarFacturas(false));
         },
 
         // ---------- cliente ----------
@@ -204,7 +210,7 @@ export default {
             this.$http.get(this.$server_url + 'getClienteLocal', { params: { cedula: doc } })
                 .then(() => { this.estadoPlataforma = true; })
                 .catch(() => { this.estadoPlataforma = false; });
-            this.cargarTodo();
+            this.cargarTodo().then(() => this.sincronizarFacturas(false));
         },
         limpiarCliente() {
             this.clienteSel = null; this.busqueda = ''; this.busquedaHecha = false; this.resultados = [];
@@ -214,11 +220,11 @@ export default {
         // ---------- documentos y abonos ----------
         cargarTodo() {
             const me = this;
-            if (!me.clienteSel || !me.empresaSel) return;
+            if (!me.clienteSel || !me.empresaSel) return Promise.resolve();
             const ids = [me.clienteSel.cedula, me.clienteSel.ruc].filter((v, i, a) => v && a.indexOf(v) === i);
             // Solo la primera carga oculta los componentes; en las recargas se actualizan sin desmontarlos (así no se cierran sus popups)
             if (!me.cargado) me.cargandoDocs = true;
-            me.$http.get(me.$server_url + 'get_facturasNotasxParametro', {
+            return me.$http.get(me.$server_url + 'get_facturasNotasxParametro', {
                 params: { periodo: me.periodoId, empresa: me.empresaSel.id, cliente: ids.join('|'), reporte: 0 }
             }).then(res => {
                 const todos = (res.data || []).map(d => {
@@ -246,6 +252,55 @@ export default {
         cambioRuc(v) {
             this.rucSel = v;
             this.cargarAbonos();
+        },
+
+        // ---------- facturas y cobros de Contífico ----------
+        // Busca la factura de las pre-facturas sin factura vigente y copia saldo y cobros de las demás; después recarga sin desmontar.
+        // forzar = true ignora la caché de lecturas (botón «Actualizar desde Contífico»).
+        async sincronizarFacturas(forzar) {
+            const me = this;
+            if (me.cobroEnPlataforma || me.sincronizando || !me.empresaSel) return;
+            if (!me.docsPre.length) {
+                if (forzar === true) me.notificar('Este cliente no tiene pre-facturas enviadas a Contífico en este período.', 'warning', 'icon-info');
+                return;
+            }
+            const vigente = d => !!d.contifico_factura_id && ['A', 'E'].indexOf(d.contifico_factura_estado) === -1;
+            const sinFactura = me.docsPre.filter(d => !vigente(d)).map(d => d.ven_codigo);
+            const todas = me.docsPre.map(d => d.ven_codigo);
+            const resumen = { vinculadas: 0, ambiguas: 0, creados: 0, completados: 0, anulados: 0, facturas_anuladas: 0, facturas_no_encontradas: 0 };
+            let detenido = null, fallo = false, leidoFresco = false; // «Actualizar» fuerza la lectura solo en el primer paso: el segundo reutiliza la caché recién llenada
+            me.sincronizando = true;
+            try {
+                for (const paso of [['anclar', sinFactura], ['sincronizar', todas]]) {
+                    if (!paso[1].length) continue;
+                    let desde = null;
+                    for (let vuelta = 0; vuelta < 8; vuelta++) {
+                        const res = await me.$http.post(me.urlContifico('facturas/' + paso[0]), Object.assign({ ven_codigos: paso[1], forzar: forzar === true && !leidoFresco, user_created: me.usuarioId() }, desde ? { desde_ruc: desde } : {}));
+                        const d = res.data || {};
+                        Object.keys(d.resumen || {}).forEach(k => { if (typeof resumen[k] === 'number') resumen[k] += Number(d.resumen[k]) || 0; });
+                        if (d.detenido) { detenido = d.detenido; break; }
+                        if (!(d.clientes_pendientes > 0) || !d.ultimo_ruc) break;
+                        desde = d.ultimo_ruc;
+                    }
+                    leidoFresco = true;
+                    if (detenido) break;
+                }
+            } catch (err) {
+                fallo = true;
+                if (forzar === true) me.notificar(me.mensajeError(err, 'No se pudo consultar Contífico.'), 'danger');
+            }
+            me.sincronizando = false;
+            if (!fallo) await me.cargarTodo();
+            if (forzar === true && !fallo) {
+                const partes = [];
+                if (resumen.vinculadas) partes.push(resumen.vinculadas + ' factura(s) enlazada(s)');
+                if (resumen.ambiguas) partes.push(resumen.ambiguas + ' con más de una candidata (enlácelas a mano en Ventas)');
+                if (resumen.creados + resumen.completados) partes.push((resumen.creados + resumen.completados) + ' cobro(s) copiado(s)');
+                if (resumen.anulados) partes.push(resumen.anulados + ' cobro(s) anulado(s) porque se borraron en Contífico');
+                if (resumen.facturas_anuladas) partes.push(resumen.facturas_anuladas + ' factura(s) anulada(s) en Contífico');
+                if (resumen.facturas_no_encontradas) partes.push(resumen.facturas_no_encontradas + ' factura(s) eliminada(s) en Contífico');
+                me.notificar(detenido || (partes.length ? partes.join('. ') + '.' : 'Sin novedades en Contífico.'), detenido ? 'warning' : 'success', 'icon-refresh-cw');
+            }
         }
     }
 }
@@ -255,7 +310,7 @@ export default {
 /* Estilos compartidos de Cobranzas con Contífico (sin «scoped» para que también alcancen a los popups).
    Paleta sobria: neutros del proyecto, verde apagado para las acciones positivas y etiquetas con fondo suave. Esquinas de 4 a 6 px. */
 .cc-franja { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
-.cc-chip-sistema { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #00cfe8, #0b8fb3); }
+.cc-chip-sistema { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 700; color: #fff; background: #00cfe8; }
 .cc-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #8a91a5; margin-bottom: 5px; }
 .cc-req { color: #c0392b; }
 .cc-muted { color: #7a8299; font-size: 12.5px; }
@@ -371,6 +426,8 @@ export default {
 /* ---------- Popups ---------- */
 .cc-popup .vs-popup { border-radius: 6px; }
 .cc-popup-ancho .vs-popup { width: 980px; max-width: 96vw; }
+.cc-popup-medio .vs-popup { width: 860px; max-width: 96vw; }
+.cc-nowrap { white-space: nowrap; }
 .cc-popup-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border: 1px solid #e8eaf1; border-radius: 6px; padding: 13px 16px; margin-bottom: 10px; background: #fff; }
 .cc-popup-titulo { font-size: 17px; font-weight: 700; color: #2c3e50; }
 .cc-chips-kpi { display: flex; gap: 8px; }

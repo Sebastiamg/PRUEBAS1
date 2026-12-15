@@ -573,6 +573,22 @@ export default {
         'alphabetic',
         'greek'
       ];
+      // Los modales se acomodan arriba del teclado mientras está abierto (--teclado-alto)
+      if (!window.__mlkAltoEscuchado) {
+        window.__mlkAltoEscuchado = true;
+        window.mathVirtualKeyboard.addEventListener('geometrychange', () => {
+          const k = window.mathVirtualKeyboard;
+          const alto = k.visible && k.boundingRect ? Math.round(k.boundingRect.height) : 0;
+          document.documentElement.style.setProperty('--teclado-alto', alto + 'px');
+          // Deja a la vista la fórmula que se está escribiendo
+          if (alto > 0) {
+            setTimeout(() => {
+              const f = document.activeElement;
+              if (f && f.scrollIntoView) f.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }, 150);
+          }
+        });
+      }
     }
     
     // Asegurar que textContent tenga el valor inicial
@@ -582,6 +598,13 @@ export default {
   }
 }
 </script>
+
+<style>
+/* El teclado de fórmulas debe quedar por encima de los modales (60000+) */
+:root { --keyboard-zindex: 70000; }
+.evc-modal-fondo, .pq-fondo, .fc-modal-fondo { padding-bottom: calc(16px + var(--teclado-alto, 0px)) !important; }
+.evc-modal, .pq-modal, .fc-modal { max-height: calc(100vh - 64px - var(--teclado-alto, 0px)) !important; }
+</style>
 
 <style scoped>
 .mathlive-editor-container {

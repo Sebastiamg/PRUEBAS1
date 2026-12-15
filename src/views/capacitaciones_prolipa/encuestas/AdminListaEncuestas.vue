@@ -190,6 +190,14 @@
             >
               <Icon name="play" /> Reactivar
             </button>
+            <button
+              v-if="enc.estado !== 'borrador' && !(enc.respuestas_count > 0)"
+              @click="cambiarEstado(enc.id, 'borrador')"
+              class="btn-borrador"
+              title="Solo mientras nadie la haya respondido"
+            >
+              <Icon name="pencil" /> Pasar a borrador
+            </button>
           </div>
         </div>
       </div>
@@ -205,31 +213,11 @@
       </div>
     </div>
 
-    <!-- Modal de confirmación eliminar -->
-    <div v-if="modalEliminar.visible" class="modal-overlay" @click="modalEliminar.visible = false">
-      <div class="modal-content" @click.stop>
-        <h3><Icon name="warning" color="#f59e0b" /> Confirmar Eliminación</h3>
-        <p>¿Estás seguro de eliminar la encuesta <strong>"{{ modalEliminar.encuesta && modalEliminar.encuesta.tema }}"</strong>?</p>
-        <p class="modal-advertencia" style="color: #ef4444; font-weight: 600; margin-top: 12px;">
-          ⚠️ Esta acción eliminará la encuesta y TODAS las respuestas asociadas de forma permanente.
-        </p>
-        <p class="modal-advertencia">Esta acción no se puede deshacer.</p>
-
-        <div class="modal-acciones">
-          <button @click="modalEliminar.visible = false" class="btn-cancelar">
-            Cancelar
-          </button>
-          <button @click="eliminarEncuesta" class="btn-confirmar-eliminar">
-            <Icon name="trash" /> Eliminar
-          </button>
-        </div>
-      </div>
-    </div>
-
     <!-- Modal de selección de tipo de reporte -->
-    <div v-if="modalReporte.visible" class="modal-overlay" @click="cerrarModalReporte">
-      <div class="modal-content modal-reporte" @click.stop>
-        <h3><Icon name="file" color="#3b82f6" /> Generar Reporte</h3>
+    <!-- Popup de la plataforma (vs-popup se muda al body; va en su propio div) -->
+    <div>
+      <vs-popup :active.sync="modalReporte.visible" title="Generar reporte">
+      <div class="modal-reporte">
         <p>Elige cómo quieres segmentar el reporte de participación. La estadística por pregunta se incluye siempre.</p>
 
         <div class="opciones-reporte">
@@ -245,15 +233,14 @@
           </label>
         </div>
 
-        <div class="modal-acciones">
-          <button @click="cerrarModalReporte" class="btn-cancelar">
-            Cancelar
-          </button>
-          <button @click="generarReporte" class="btn-generar-reporte" :disabled="generandoReporte">
-            <Icon name="file" /> {{ generandoReporte ? 'Generando...' : 'Generar PDF' }}
-          </button>
+        <div class="flex justify-end mt-6">
+          <vs-button color="dark" type="border" @click="cerrarModalReporte">Cancelar</vs-button>
+          <vs-button class="ml-2" color="primary" icon-pack="feather" icon="icon-file-text" :disabled="generandoReporte" @click="generarReporte">
+            {{ generandoReporte ? 'Generando...' : 'Generar PDF' }}
+          </vs-button>
         </div>
       </div>
+      </vs-popup>
     </div>
 
     <!-- Canvas ocultos para generación de gráficos en PDF -->
@@ -465,8 +452,16 @@ export default {
     },
 
     confirmarEliminar(encuesta) {
-      this.modalEliminar.visible = true;
       this.modalEliminar.encuesta = encuesta;
+      this.$vs.dialog({
+        type: 'confirm',
+        color: 'danger',
+        title: 'Confirmar eliminación',
+        text: `¿Eliminar la encuesta "${encuesta.tema}"? Se borran también TODAS sus respuestas. No se puede deshacer.`,
+        acceptText: 'Eliminar',
+        cancelText: 'Cancelar',
+        accept: this.eliminarEncuesta
+      });
     },
 
     async eliminarEncuesta() {
@@ -1559,6 +1554,22 @@ export default {
   background-color: rgba(251, 146, 60, 0.1);
   color: #ea580c;
   border: 1px solid rgba(251, 146, 60, 0.2);
+}
+
+.btn-borrador {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  background-color: rgba(100, 116, 139, 0.08);
+  color: #475569;
+  border: 1px solid rgba(100, 116, 139, 0.25);
+}
+
+.btn-borrador:hover {
+  background-color: rgba(100, 116, 139, 0.15);
 }
 
 .btn-desactivar:hover {

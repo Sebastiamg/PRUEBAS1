@@ -209,7 +209,7 @@
 
                                 <!-- Enviar a Perseo (no aplica a ventas generadas con Contifico) -->
                                 <button
-                                    v-if="((tr.est_ven_codigo === 2 && tr.estadoPerseo !== 1 && (tr.idtipodoc == 1 || tr.idtipodoc == 2)) || userRoot) && !esVentaContifico(tr)"
+                                    v-if="((tr.est_ven_codigo === 2 && tr.estadoPerseo !== 1 && (tr.idtipodoc == 1 || tr.idtipodoc == 2)) || userRoot) && !esVentaContifico(tr) && perseoDisponible(tr.periodo_id)"
                                     type="button"
                                     class="pf-btn pf-btn-perseo"
                                     @click="enviarAPerseo(tr)"
@@ -219,7 +219,7 @@
 
                                 <!-- Enviar a Contifico (ventas guardadas sin enviar) -->
                                 <button
-                                    v-if="contificoPendiente(tr) && tr.est_ven_codigo !== 3 && [1, 2, 3, 4].includes(Number(tr.idtipodoc))"
+                                    v-if="contificoPendiente(tr) && contificoDisponible(tr.periodo_id) && tr.est_ven_codigo !== 3 && [1, 2, 3, 4].includes(Number(tr.idtipodoc))"
                                     type="button"
                                     class="pf-btn pf-btn-contifico"
                                     @click="enviarAContifico(tr)"
@@ -343,11 +343,17 @@
 
 <script>
 import { mapState } from 'vuex';
+import ContificoActivoMixin from '@/mixins/ContificoActivoMixin';
 const ReporteVentasPDF = () => import('@/views/pedidos/facturacion/imprimir/ReporteVentasPDF.vue');
 const RegresarAPendiente = () => import('@/views/bodega/codigos/components/Regresar_A_Pendiente.vue');
 const EnviarContificoTipoModal = () => import('@/views/pedidos/facturacion/components/EnviarContificoTipoModal.vue');
 
 export default {
+    mixins: [ContificoActivoMixin],
+    watch: {
+        // Contifico activo por periodo (configuracion_general): solo se ofrece enviar si el periodo lo tiene activo
+        Ventas(lista) { this.cargarContificoPeriodos((lista || []).map(v => v.periodo_id)); }
+    },
     components: {
         ReporteVentasPDF,
         RegresarAPendiente,
@@ -720,8 +726,8 @@ export default {
     font-weight: 700;
     line-height: 1.4;
 }
-.pf-pill-contifico { background: linear-gradient(135deg, #00cfe8, #0b8fb3); }
-.pf-pill-perseo { background: linear-gradient(135deg, #e07bff, #da3cf9); }
+.pf-pill-contifico { background: #00cfe8; }
+.pf-pill-perseo { background: #7367f0; }
 
 /* Lista clave / valor */
 .pf-meta { display: flex; flex-direction: column; gap: 5px; }
@@ -836,6 +842,6 @@ export default {
 .pf-btn-regresar  { background: #fff4e5; color: #d97706; border-color: #fadcb0; }
 .pf-btn-anular    { background: #fff; color: #d12e2e; border-color: #f3c0c0; }
 .pf-btn-anular:hover { background: #fde8e8; }
-.pf-btn-perseo    { background: linear-gradient(135deg, #ffb35c, #ff9f43); color: #fff; }
-.pf-btn-contifico { background: linear-gradient(135deg, #3ad18a, #1f9d57); color: #fff; }
+.pf-btn-perseo    { background: #ff9f43; color: #fff; }
+.pf-btn-contifico { background: #28c76f; color: #fff; }
 </style>

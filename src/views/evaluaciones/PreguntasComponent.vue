@@ -1,51 +1,27 @@
 <template>
   <div>
     <!------ELEGIR TIPO PREGUNTA--------->
-    <vs-popup fullscreen classContent="popup-example" title="Crear Preguntas" :active.sync="popupTipoPreg">
-      <div class="vx-row">
-        <div class="vx-col sm:w-1/4 w-full mb-4">
-          <vx-card v-if="usuario.id_group === 1 || usuario.id_group === 5">
-            <div class="btn-group" align="center">
-              <vs-button type="flat"
-                v-if="usuario.id_group === 1 || usuario.id_group === 5 || asignaturaSelected.id > 619" color="primary"
-                @click="irTemas">Crear {{ tema_ambito }}</vs-button>
-            </div>
-            <vs-divider v-if="editarActivo === false" />
-            <div class="btn-group" align="center" v-if="editarActivo === false">
-              <vs-button type="flat" class="w-full"
-                @click="pregTipo = 5; limpiar(); pregunta.puntaje_pregunta = 1;">Selección simple</vs-button>
-              <vs-button type="flat" class="w-full"
-                @click="pregTipo = 1; limpiar(); pregunta.puntaje_pregunta = 1;">Opción múltiple</vs-button>
-              <vs-button type="flat" class="w-full"
-                @click="pregTipo = 3; limpiar(); pregunta.puntaje_pregunta = 0.5;">Verdadero/Falso</vs-button>
-              <!--<vs-button type="flat" class="w-full" @click="pregTipo = 4; limpiar()" style="min-width: 150px;">Si/No</vs-button>-->
-              <vs-button type="flat" class="w-full"
-                @click="pregTipo = 2; limpiar(); pregunta.puntaje_pregunta = 2;">Pregunta cerrada</vs-button>
-              <vs-button type="flat" class="w-full"
-                @click="pregTipo = 6; limpiar(); pregunta.puntaje_pregunta = 2;">Pregunta abierta</vs-button>
-            </div>
-          </vx-card>
-          <vx-card v-if="usuario.id_group === 6">
-            <div class="btn-group" align="center" v-if="editarActivo === false">
-              <vs-button type="flat" class="w-full"
-                @click="pregTipo = 5; limpiar(); pregunta.puntaje_pregunta = 1;">Selección simple</vs-button>
-              <vs-button type="flat" class="w-full"
-                @click="pregTipo = 1; limpiar(); pregunta.puntaje_pregunta = 1;">Opción múltiple</vs-button>
-              <vs-button type="flat" class="w-full"
-                @click="pregTipo = 3; limpiar(); pregunta.puntaje_pregunta = 0.5;">Verdadero/Falso</vs-button>
-              <!--<vs-button type="flat" class="w-full" @click="pregTipo = 4; limpiar()" style="min-width: 150px;">Si/No</vs-button>-->
-              <vs-button type="flat" class="w-full"
-                @click="pregTipo = 2; limpiar(); pregunta.puntaje_pregunta = 2;">Pregunta cerrada</vs-button>
-              <vs-button type="flat" class="w-full"
-                @click="pregTipo = 6; limpiar(); pregunta.puntaje_pregunta = 2;">Pregunta abierta</vs-button>
-            </div>
-          </vx-card>
-        </div>
-        <!-------FIN BOTONES TIPOS PREGUNTA------------>
-        <!-------INICIO MODAL CREAR PREGUNTAS--------->
-        <div class="vx-col sm:w-3/4 w-full">
-          <vx-card v-bind:title="titPregTipo" title-color="primary" v-bind:subtitle="txtPregTipo">
-            <vs-tabs alignment="fixed" v-model="activeTab">
+    <!-- Crear / editar pregunta: ocupa el lugar del listado -->
+    <section v-if="popupTipoPreg" class="pq-inline" aria-labelledby="pq-titulo">
+      <button v-if="!modoEvaluacion" type="button" class="pq-volver" @click="popupTipoPreg = false">
+        <feather-icon icon="ArrowLeftIcon" svgClasses="w-4 h-4" /> {{ modoEvaluacion ? 'Volver a la evaluación' : 'Volver al listado' }}
+      </button>
+      <p v-if="modoEvaluacion" class="pq-aviso" :class="{ 'pq-aviso-ok': agregadaEval }">
+        <template v-if="agregadaEval"><feather-icon icon="CheckIcon" svgClasses="w-4 h-4" /> Pregunta agregada al <b>Grupo {{ grupoEval }}</b> de la evaluación.</template>
+        <template v-else>Al terminar de guardar, esta pregunta se agregará al <b>Grupo {{ grupoEval }}</b> de la evaluación.</template>
+      </p>
+      <div class="pq-cab pq-cab-inline">
+        <h3 id="pq-titulo" class="pq-titulo">{{ titPregTipo || 'Crear pregunta' }}</h3>
+        <p v-if="txtPregTipo" class="pq-sub">{{ txtPregTipo }}</p>
+      </div>
+      <div class="pq-cuerpo pq-cuerpo-inline">
+        <div>
+          <!-- Tipo de pregunta -->
+          <div v-if="editarActivo === false && (usuario.id_group === 1 || usuario.id_group === 5 || usuario.id_group === 6)" class="pq-tipos" role="group" aria-label="Tipo de pregunta">
+            <button v-for="t in tiposCrear" :key="t.id" type="button" class="pq-tipo" :class="{ 'pq-tipo-activo': pregTipo === t.id }" :aria-pressed="String(pregTipo === t.id)" @click="elegirTipo(t)">{{ t.nombre }}</button>
+            <button v-if="usuario.id_group === 1 || usuario.id_group === 5 || asignaturaSelected.id > 619" type="button" class="pq-tipo pq-tipo-tema" @click="irTemas">+ Crear {{ tema_ambito }}</button>
+          </div>
+          <vs-tabs alignment="fixed" v-model="activeTab">
               <vs-tab label="Pregunta">
                 <div class="vx-row mb-5 mt-4">
                   <!------------SELEC TEMA PREGUNTA-------------------->
@@ -393,98 +369,98 @@
               </vs-tab>
               <!------FIN TAB OPCION TIPO PREG ABIERTA----->
             </vs-tabs>
-          </vx-card>
-          <!-------FIN MODAL CREAR PREGUNTAS--------->
-
         </div>
       </div>
-    </vs-popup>
+    </section>
+    <!-- Confirmación -->
+    <div v-if="confirmacion" class="pq-fondo pq-fondo-alto">
+      <div class="pq-modal pq-modal-confirma" role="alertdialog" aria-modal="true" aria-labelledby="pq-confirma-titulo">
+        <div class="pq-cab"><h3 id="pq-confirma-titulo" class="pq-titulo">{{ confirmacion.titulo }}</h3></div>
+        <div class="pq-cuerpo">
+          <p class="pq-confirma-texto">{{ confirmacion.texto }}</p>
+          <div class="pq-acciones">
+            <button type="button" class="pq-btn pq-btn-sec" @click="resolverConfirmacion(false)">Cancelar</button>
+            <button type="button" class="pq-btn" :class="confirmacion.peligro ? 'pq-btn-peligro' : 'pq-btn-pri'" @click="resolverConfirmacion(true)">{{ confirmacion.aceptarTexto || 'Aceptar' }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
     <!------FIN ELEGIR TIPO PREGUNTA--------->
     <!--LISTADO DE Pregunta-->
-    <vx-card>
-      <!-- Filtros destacados -->
-      <div class="filtros-destacados mb-4" v-if="usuario.id_group == 1">
-        <p class="text-center">Filtrar para mostrar en asignatura</p>
-        <div class="vx-row w-full">
-          <div class="vx-col sm:w-1/2 w-full">
-            <div class="filtro-item">
-              <label class="filtro-label">🎯 Filtrar por serie</label>
-              <v-select :options="arraySeries" :reduce="arraySeries => arraySeries.id_serie" label="nombre_serie"
-                placeholder="--Seleccione una serie--" class="mb-2" v-model="seriesSelected"
-                @input="filtrarPorSerie()" />
-            </div>
-          </div>
-          <div class="vx-col sm:w-1/2 w-full">
-            <div class="filtro-item">
-              <label class="filtro-label">📚 Filtrar por área</label>
-              <v-select :options="arrayAreas" :reduce="arrayAreas => arrayAreas.idarea" label="nombrearea"
-                placeholder="--Seleccione un área--" class="mb-2" v-model="areasSelected" @input="filtrarPorArea()" />
-            </div>
-          </div>
+    <vx-card v-if="!modoEvaluacion" v-show="!popupTipoPreg">
+      <!-- Barra superior -->
+      <div class="banco-barra">
+        <div>
+          <h5 class="banco-titulo">Banco de preguntas</h5>
+          <small class="banco-sub">Elija asignatura, unidad y tema para ver y crear preguntas.</small>
         </div>
-        <div class="vx-row w-full mt-3">
-          <div class="vx-col w-full" align="center">
-            <vs-button color="warning" type="flat" icon-pack="feather" @click="limpiarFiltros()">
-              🧹 Limpiar filtros
-            </vs-button>
-          </div>
-        </div>
+        <vs-button color="dark" :disabled="!pregunta.tema || !pregunta.tema.id" @click="abrirCrearPregunta()">Crear
+          pregunta</vs-button>
       </div>
 
-      <!-- Filtros comunes - consolidados para evitar duplicación -->
-      <div class="vx-row w-full mb-4">
-        <div class="vx-col sm:w-1/2 w-full">
-          Asignatura
-          <v-select :options="asignaturas" :reduce="asignaturas => asignaturas" label="label"
-            placeholder="--Seleccione--" class="mb-2" v-model="asignaturaSelected" @input="filtrarPreguntas()"
-            :disabled="usuario.id_group != 1" />
+      <!-- Filtros -->
+      <div class="banco-panel">
+        <div class="banco-grid" v-if="usuario.id_group == 1">
+          <div class="banco-campo">
+            <label class="banco-label">Serie</label>
+            <v-select :options="arraySeries" :reduce="arraySeries => arraySeries.id_serie" label="nombre_serie"
+              placeholder="--Seleccione una serie--" v-model="seriesSelected" @input="filtrarPorSerie()" />
+          </div>
+          <div class="banco-campo">
+            <label class="banco-label">Área</label>
+            <v-select :options="arrayAreas" :reduce="arrayAreas => arrayAreas.idarea" label="nombrearea"
+              placeholder="--Seleccione un área--" v-model="areasSelected" @input="filtrarPorArea()" />
+          </div>
+          <div class="banco-campo banco-campo-accion">
+            <vs-button color="warning" type="border" icon-pack="feather" icon="icon-x"
+              @click="limpiarFiltros()">Limpiar filtros</vs-button>
+          </div>
         </div>
-        <div class="vx-col sm:w-1/2 w-full">
-          Unidad
-          <v-select :options="unidades" :reduce="unidades => unidades" label="label" placeholder="--Seleccione--"
-            class="mb-2" v-model="unidadSelected" @input="filtrarPreguntas()" />
-        </div>
-        <div class="vx-col w-full">
-          {{ tema_ambito }}
-          <vx-input-group class="mb-2">
+        <vs-divider v-if="usuario.id_group == 1" class="banco-divisor" />
+
+        <div class="banco-grid">
+          <div class="banco-campo">
+            <label class="banco-label">Asignatura</label>
+            <v-select :options="asignaturas" :reduce="asignaturas => asignaturas" label="label"
+              placeholder="--Seleccione--" v-model="asignaturaSelected" @input="filtrarPreguntas()"
+              :disabled="usuario.id_group != 1" />
+          </div>
+          <div class="banco-campo">
+            <label class="banco-label">Unidad</label>
+            <v-select :options="unidades" :reduce="unidades => unidades" label="label" placeholder="--Seleccione--"
+              v-model="unidadSelected" @input="filtrarPreguntas()" />
+          </div>
+          <div class="banco-campo">
+            <div class="banco-label-fila">
+              <label class="banco-label">{{ tema_ambito }}</label>
+              <a href="#" class="banco-enlace" @click.prevent="$router.push('/temas')"
+                v-if="usuario.id_group === 1 || usuario.id_group === 5 || asignaturaSelected.id > 619">+ Crear
+                {{ tema_ambito }}</a>
+            </div>
             <v-select :options="temas" :reduce="temas => temas" label="label" placeholder="Seleccionar tema" clearable
               v-model="pregunta.tema" @input="verpreguntasxtema()" />
-            <template slot="append">
-              <div class="append-text btn-addon">
-                <vs-button color="primary"
-                  v-if="usuario.id_group === 1 || usuario.id_group === 5 || asignaturaSelected.id > 619"
-                  @click="$router.push('/temas')">Crear {{ tema_ambito }}</vs-button>
-              </div>
-            </template>
-          </vx-input-group>
-        </div>
-        <div class="vx-col sm:w-1/2 w-full">
-          Banco
-          <v-select :options="bancos" :reduce="bancos => bancos" label="label" placeholder="--Seleccione--"
-            class="w-full" v-model="bancoSelected" @input="verpreguntasxtema()" />
-        </div>
-        <div class="vx-col sm:w-1/2 w-full">
-          Tipo
-          <v-select :options="tipos" :reduce="tipos => tipos" label="label" placeholder="--Seleccione--" class="w-full"
-            v-model="tipoSelected" @input="filtrarTipos()" />
+          </div>
+          <div class="banco-campo">
+            <label class="banco-label">Banco</label>
+            <v-select :options="bancos" :reduce="bancos => bancos" label="label" placeholder="--Seleccione--"
+              v-model="bancoSelected" @input="verpreguntasxtema()" />
+          </div>
+          <div class="banco-campo">
+            <label class="banco-label">Tipo de pregunta</label>
+            <v-select :options="tipos" :reduce="tipos => tipos" label="label" placeholder="--Todos--"
+              v-model="tipoSelected" @input="filtrarTipos()" />
+          </div>
         </div>
       </div>
 
       <!-- Contenido específico según el estado de preguntas -->
-      <div v-if="preguntas.items === undefined">
-        <!-- <vs-button v-if="usuario.id_group===6" @click="$router.push('/evaluaciones');" size="small" style="font-size: 14px; display: inline-block;" class="mr-2" color="primary" type="filled">← Evaluaciones</vs-button> -->
-        <vs-button v-if="pregunta.tema.id != ''"
-          @click="active1 != active1; popupTipoPreg = true; id_preguntaActiva = ''; editarOpcionActiva = false; editarActivo = false; pregTipo = 1; limpiar();"
-          size="small" style="font-size: 14px; display: inline-block;" color="dark" class="mr-3" type="filled">Crear
-          pregunta</vs-button>
+      <div v-if="preguntas.items === undefined" class="banco-vacio">
+        Seleccione un {{ tema_ambito.toLowerCase() }} para ver sus preguntas.
       </div>
       <div v-else>
         <vs-table stripe v-model="pregSelected" pagination max-items="25" search :data="preguntas.items">
           <template slot="header">
             <small>Cantidad: {{ preguntas.items.length }}</small>
-            <vs-button v-if="pregunta.tema.id != ''"
-              @click="active1 != active1; popupTipoPreg = true; id_preguntaActiva = ''; editarOpcionActiva = false; editarActivo = false; pregTipo = 1; limpiar();"
-              size="small" style="font-size: 14px;" color="dark" class="ml-3" type="filled">Crear pregunta</vs-button>
           </template>
 
           <template slot="thead">
@@ -504,8 +480,8 @@
                 <p>{{ tr.created_at }}</p>
                 <b>Fechas modificación:</b>
                 <p>{{ tr.updated_at }}</p>
-                <p><vs-chip color="primary" v-if="tr.estado == '1'">Activo</vs-chip></p>
-                <p><vs-chip color="danger" v-if="tr.estado == '0'">Desactivado</vs-chip></p>
+                <p><span class="badge-estado badge-activo" v-if="tr.estado == '1'">Activo</span></p>
+                <p><span class="badge-estado badge-inactivo" v-if="tr.estado == '0'">Desactivado</span></p>
               </vs-td>
               <vs-td :data="data[indextr].descripcion">
                 <div v-html="renderLatex(data[indextr].descripcion)"></div>
@@ -538,7 +514,7 @@
                 <vs-button
                   v-if="usuario.idusuario === data[indextr].idusuario || usuario.id_group === 1 || usuario.id_group === 5"
                   @click="src_imagen_opcion = ''; src_imagen_pregunta = ''; pregunta.puntaje = 1; popupTipoPreg = true; editarFormulario(data[indextr]);"
-                  size="small" style="padding: 7px; width: 80px; font-size: 12px;" color="primary" type="gradient"
+                  size="small" style="padding: 7px; width: 80px; font-size: 12px;" color="primary" type="filled"
                   class="m-1">editar</vs-button>
 
                 <vs-button v-if="userRoot" @click="datosEliminar = tr; confirmarEliminarPreg()" size="small"
@@ -554,29 +530,6 @@
           </template>
         </vs-table>
       </div>
-      <div v-if="preguntas.items === undefined">
-        <vs-table stripe v-model="pregSelected" pagination max-items="5" search :data="preguntas">
-          <template slot="thead">
-            <vs-th sort-key="pregunta">#</vs-th>
-            <vs-th sort-key="pregunta">Pregunta</vs-th>
-            <vs-th sort-key="id_tipo_pregunta">Tipo</vs-th>
-            <vs-th>Acciones</vs-th>
-          </template>
-          <template slot-scope="{data}">
-            <vs-tr :data="tr" :key="indextr" v-for="(tr, indextr) in data">
-              <vs-td>
-              </vs-td>ya
-              <vs-td :data="data[indextr].descripcion">
-              </vs-td>
-              <vs-td :data="data[indextr].nombre_tipo">
-              </vs-td>
-              <vs-td :data="data[indextr].id" align="center">
-              </vs-td>
-            </vs-tr>
-          </template>
-        </vs-table>
-        <br><br><br><br><br><br><br><br><br>
-      </div>
     </vx-card>
   </div>
 </template>
@@ -590,6 +543,7 @@ import moment from 'moment'
 import $ from 'jquery'
 import MathLiveEditor from '@/components/MathLiveEditor.vue'
 import { renderLatex } from '@/utils/renderLatex'
+import PreguntaTarjeta from './PreguntaTarjeta.vue'
 import 'mathlive/mathlive-static.css'
 import 'mathlive/mathlive-fonts.css'
 import 'katex/dist/katex.min.css'
@@ -598,6 +552,10 @@ import {
 } from "vuex";
 var img_preg_old = '', img_opcion_old = '';
 export default {
+  props: {
+    // Crear una pregunta para una evaluación: sin listado, directo al formulario
+    modoEvaluacion: { type: Boolean, default: false },
+  },
   data() {
     return {
       asignaturas: [],
@@ -618,6 +576,19 @@ export default {
       pregSelected: [],
       pregTipo: 1,
       activeTab: 0, // Controla el tab activo (0 = Pregunta, 1 = Opciones/Respuesta/etc)
+      confirmacion: null,
+      agregadaEval: false,
+      agregandoEval: false,
+      grupoEval: '',
+      busquedaLista: '',
+      paginaLista: 1,
+      tiposCrear: [
+        { id: 5, nombre: 'Selección simple', puntaje: 1 },
+        { id: 1, nombre: 'Opción múltiple', puntaje: 1 },
+        { id: 3, nombre: 'Verdadero/Falso', puntaje: 0.5 },
+        { id: 2, nombre: 'Pregunta cerrada', puntaje: 2 },
+        { id: 6, nombre: 'Pregunta abierta', puntaje: 2 },
+      ],
       titPregTipo: '',
       txtPregTipo: '',
       active1: true,
@@ -675,7 +646,8 @@ export default {
   components: {
     'v-select': vSelect,
     flatPickr,
-    MathLiveEditor
+    MathLiveEditor,
+    PreguntaTarjeta
   },
   created() {
     let me = this;
@@ -705,13 +677,44 @@ export default {
   mounted() {
     let me = this
     me.cargarDatosIniciales()
+    if (me.modoEvaluacion) {
+      me.grupoEval = localStorage.grupo_desde_eval || ''
+      me.pregTipo = 1
+      me.limpiar()
+      me.popupTipoPreg = true
+    }
   },
   computed: {
     ...mapState(['userRoot']),
+    listaTodas() {
+      return this.preguntas && this.preguntas.items ? this.preguntas.items : []
+    },
+    listaFiltrada() {
+      const norm = (t) => String(t || '').replace(/<[^>]*>/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      const q = norm(this.busquedaLista).trim()
+      if (!q) return this.listaTodas
+      return this.listaTodas.filter(p => norm(p.id + ' ' + p.descripcion + ' ' + p.nombre_tema + ' ' + p.nombre_tipo).indexOf(q) >= 0)
+    },
+    totalPaginasLista() {
+      return Math.max(1, Math.ceil(this.listaFiltrada.length / 10))
+    },
+    listaVisible() {
+      const i = (this.paginaLista - 1) * 10
+      return this.listaFiltrada.slice(i, i + 10)
+    },
   },
   watch: {
+    preguntas() { this.paginaLista = 1 },
+    busquedaLista() { this.paginaLista = 1 },
     // Resetear el tab activo cuando se cierra el popup
     popupTipoPreg(newVal) {
+      if (!newVal && this.modoEvaluacion) this.$emit('cerrar')
+      // El formulario ocupa el lugar del listado: se vuelve al inicio de la vista
+      this.$nextTick(() => {
+        const c = this.$el && this.$el.closest ? this.$el.closest('.evc-modal-cuerpo') : null
+        if (c) c.scrollTop = 0
+        else window.scrollTo(0, 0)
+      })
       if (!newVal) {
         // Cuando el popup se cierra, resetear al primer tab (Pregunta)
         this.activeTab = 0;
@@ -833,6 +836,14 @@ export default {
       me.filtrarPreguntas();
     },
     // Método para limpiar solo los filtros de serie y área
+    abrirCrearPregunta() {
+      this.popupTipoPreg = true;
+      this.id_preguntaActiva = '';
+      this.editarOpcionActiva = false;
+      this.editarActivo = false;
+      this.pregTipo = 1;
+      this.limpiar();
+    },
     limpiarFiltros() {
       let me = this;
       // Limpiar las selecciones de filtros
@@ -902,6 +913,8 @@ export default {
       }
     },
     limpiar() {
+      this.agregadaEval = false;
+      this.agregandoEval = false;
       this.guardadoActivo = false;
       this.opciones = [];
       this.pregunta.descripcion = '';
@@ -1015,6 +1028,7 @@ export default {
         .then(res => {
           me.guardadoActivo = true;
           me.id_preguntaActiva = res.data.id;
+          if (me.pregTipo === 6) me.agregarAEvaluacion()
           me.filtrarTipos()
           me.$vs.notify({
             text: 'Pregunta creada exitosamente',
@@ -1257,14 +1271,12 @@ export default {
         })
     },
     confirmarEliminarPreg() {
-      this.$vs.dialog({
-        type: 'confirm',
-        color: 'danger',
-        title: 'Confirmar',
-        acceptText: 'Si, deseo eliminar',
-        cancelText: 'Cancelar',
-        text: '¿Está seguro de eliminar esta pregunta?',
-        accept: this.eliminarPregunta
+      this.pedirConfirmacion({
+        titulo: 'Eliminar pregunta',
+        texto: '¿Está seguro de eliminar esta pregunta? Esta acción no se puede deshacer.',
+        aceptarTexto: 'Sí, eliminar',
+        peligro: true,
+        aceptar: () => this.eliminarPregunta(),
       })
     },
     eliminarPregunta() {
@@ -1499,13 +1511,12 @@ export default {
     // Método para quitar imagen de una opción específica
     quitarImagenOpcion(item) {
       let me = this;
-      me.$vs.dialog({
-        type: 'confirm',
-        color: 'danger',
-        title: 'Confirmar',
-        text: '¿Está seguro de quitar la imagen de esta opción?',
-        accept: () => {
-          // Aquí iría la lógica para eliminar la imagen del servidor si es necesario
+      me.pedirConfirmacion({
+        titulo: 'Quitar imagen',
+        texto: '¿Está seguro de quitar la imagen de esta opción?',
+        aceptarTexto: 'Sí, quitar',
+        peligro: true,
+        aceptar: () => {
           item.img_opcion = '';
           me.$vs.notify({
             text: 'Imagen eliminada correctamente',
@@ -1513,7 +1524,7 @@ export default {
             iconPack: 'feather',
             icon: 'icon-check'
           });
-        }
+        },
       });
     },
     removeItemFromArr(arr, item) {
@@ -1560,8 +1571,15 @@ export default {
         me.cargarOpcionAbierta()
       }
     },
+    // En modo evaluación, la pregunta se agrega al grupo cuando ya tiene sus opciones (o es abierta)
+    agregarAEvaluacion() {
+      if (!this.modoEvaluacion || this.agregadaEval || this.agregandoEval || !this.id_preguntaActiva) return
+      this.agregandoEval = true
+      this.cargarPreguntaEval({ id: this.id_preguntaActiva })
+    },
     msgExito(tipo_msg) {
       let me = this;
+      me.agregarAEvaluacion()
       me.preguntas = []
       var tipobanco;
       if (me.bancoSelected === null || me.bancoSelected === '') {
@@ -1681,6 +1699,34 @@ export default {
           })
         })
     },
+    abrirCrear() {
+      this.popupTipoPreg = true
+      this.id_preguntaActiva = ''
+      this.editarOpcionActiva = false
+      this.editarActivo = false
+      this.pregTipo = 1
+      this.limpiar()
+    },
+    abrirEditar(item) {
+      this.src_imagen_opcion = ''
+      this.src_imagen_pregunta = ''
+      this.pregunta.puntaje = 1
+      this.popupTipoPreg = true
+      this.editarFormulario(item)
+    },
+    pedirConfirmacion(c) {
+      this.confirmacion = c
+    },
+    resolverConfirmacion(ok) {
+      const c = this.confirmacion
+      this.confirmacion = null
+      if (c && ok && c.aceptar) c.aceptar()
+    },
+    elegirTipo(t) {
+      this.pregTipo = t.id
+      this.limpiar()
+      this.pregunta.puntaje_pregunta = t.puntaje
+    },
     irTemas() {
       let me = this;
       me.popupTipoPreg = false;
@@ -1794,15 +1840,36 @@ export default {
             iconPack: 'feather',
             icon: 'icon-check'
           })
+          // En modo evaluación la franja solo pasa a verde cuando el servidor confirmó
+          me.agregandoEval = false
+          if (me.modoEvaluacion) me.agregadaEval = true
+          me.$emit('agregada')
         })
         .catch(function (error) {
           me.$vs.loading.close()
+          me.agregandoEval = false
+          me.$vs.notify({
+            text: 'No se pudo agregar la pregunta a la evaluación. Cárgala desde el banco con «Cargar preguntas».',
+            color: 'danger',
+            iconPack: 'feather',
+            icon: 'icon-alert-triangle'
+          })
           console.log(error);
         })
     }
   }
 }
 </script>
+<style>
+/* Controles vue-select del listado de preguntas */
+.pl .v-select .vs__dropdown-toggle { min-height: 40px; padding: 0 4px 2px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.pl .v-select.vs--open .vs__dropdown-toggle { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.pl .v-select .vs__search, .pl .v-select .vs__selected { font-size: 0.9rem; color: #0f172a; }
+.pl .v-select .vs__selected { margin: 4px 4px 0; }
+.pl .v-select .vs__dropdown-menu { border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
+.pl .v-select .vs__dropdown-option--highlight { background: #0284c7; }
+</style>
+
 <style scoped>
 .radio-option-card {
   display: flex;
@@ -1841,89 +1908,181 @@ export default {
   user-select: none;
 }
 
-.filtros-destacados {
-  border: 2px solid #a8b3cf;
-  border-radius: 12px;
-  padding: 20px;
-  background: linear-gradient(135deg, #f8f9fb 0%, #eef1f5 100%);
-  box-shadow: 0 4px 15px rgba(168, 179, 207, 0.12);
+.banco-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.banco-titulo {
+  margin: 0;
+  font-weight: 600;
+}
+
+.banco-sub {
+  color: #6b7280;
+}
+
+.banco-panel {
+  border: 1px solid #e5e8ed;
+  border-radius: 8px;
+  padding: 16px;
   margin-bottom: 20px;
 }
 
-.filtro-item {
-  background: white;
-  border-radius: 8px;
-  padding: 15px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  border: 1px solid #e5e8ed;
-  transition: all 0.3s ease;
+.banco-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: end;
 }
 
-.filtro-item:hover {
-  /* Hover deshabilitado para evitar efectos de transparencia */
+.banco-grid + .banco-grid {
+  margin-top: 0;
 }
 
-.filtro-label {
-  font-weight: 600;
-  color: #6b7280;
-  font-size: 14px;
-  margin-bottom: 8px;
+.banco-campo {
+  min-width: 0;
+}
+
+.banco-campo-accion {
+  display: flex;
+  align-items: flex-end;
+}
+
+.banco-label {
   display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  color: #6b7280;
 }
 
-.filtro-item .v-select {
-  background-color: white !important;
-  opacity: 1 !important;
+.banco-label-fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
 }
 
-.filtro-item .v-select .vs__dropdown-toggle {
-  background-color: white !important;
-  border: 1px solid #d1d5db !important;
-  border-radius: 6px !important;
-  opacity: 1 !important;
-  background: white !important;
+.banco-enlace {
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.filtro-item .v-select .vs__selected-options {
-  background-color: white !important;
-  background: white !important;
-  opacity: 1 !important;
+.banco-divisor {
+  margin: 14px 0;
 }
 
-.filtro-item .v-select .vs__search {
-  background-color: white !important;
-  background: white !important;
-  opacity: 1 !important;
+.banco-vacio {
+  padding: 40px 0;
+  text-align: center;
+  color: #6b7280;
 }
 
-.filtro-item .v-select .vs__search input {
-  background-color: white !important;
-  background: white !important;
-  opacity: 1 !important;
+.badge-estado {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: #fff;
 }
 
-.filtro-item .v-select .vs__dropdown-menu {
-  background-color: white !important;
-  background: white !important;
-  opacity: 1 !important;
+.badge-activo {
+  background: #28c76f;
 }
 
-.filtro-item .v-select .vs__selected-options {
-  background-color: white !important;
+.badge-inactivo {
+  background: #ea5455;
 }
 
-.filtro-item .v-select .vs__search {
-  background-color: white !important;
+@media (max-width: 900px) {
+  .banco-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .banco-barra {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
+/* ---- Modal: crear pregunta ---- */
+.pq-fondo { position: fixed; inset: 0; z-index: 60200; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.5); }
+.pq-modal { display: flex; flex-direction: column; width: 100%; max-width: 900px; max-height: calc(100vh - 64px); background: #fff; border-radius: 16px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); }
+.pq-cab { display: flex; flex-shrink: 0; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 24px 8px; }
+.pq-cab-texto { min-width: 0; }
+.pq-titulo { margin: 0; font-size: 1.15rem; font-weight: 600; color: #0f172a; }
+.pq-sub { margin: 4px 0 0; font-size: 0.85rem; line-height: 1.4; color: #64748b; }
+.pq-x { flex-shrink: 0; display: grid; place-items: center; width: 32px; height: 32px; color: #64748b; background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.pq-x:hover { color: #0f172a; background: #f1f5f9; }
+.pq-cuerpo { padding: 8px 24px 24px; overflow-y: auto; }
+.pq-tipos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #eef2f7; }
+.pq-tipo { padding: 7px 14px; font-family: inherit; font-size: 0.85rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; cursor: pointer; transition: all 0.15s ease; }
+.pq-tipo:hover { color: #0369a1; border-color: #7dd3fc; background: #f0f9ff; }
+.pq-tipo-activo { color: #fff; background: #0284c7; border-color: #0284c7; }
+.pq-tipo-activo:hover { color: #fff; background: #0369a1; border-color: #0369a1; }
+.pq-inline { display: flex; flex-direction: column; gap: 4px; }
+.pq-aviso { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 8px 12px; font-size: 0.85rem; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; }
+.pq-aviso-ok { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
+.pq-volver { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 6px 14px 6px 10px; font-family: inherit; font-size: 0.85rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }
+.pq-volver:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.pq-cab-inline { display: block; padding: 0; margin-bottom: 12px; }
+.pq-cuerpo-inline { padding: 0; overflow: visible; }
+.pq-fondo-alto { z-index: 60300; }
+.pq-modal-confirma { max-width: 440px; }
+.pq-confirma-texto { margin: 0 0 20px; font-size: 0.95rem; line-height: 1.5; color: #475569; }
+.pq-acciones { display: flex; justify-content: flex-end; gap: 8px; }
+.pq-btn { padding: 9px 18px; font-family: inherit; font-size: 0.875rem; font-weight: 500; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
+.pq-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
+.pq-btn-sec:hover { background: #f8fafc; }
+.pq-btn-pri { color: #fff; background: #0284c7; }
+.pq-btn-pri:hover { background: #0369a1; }
+.pq-btn-peligro { color: #fff; background: #dc2626; }
+.pq-btn-peligro:hover { background: #b91c1c; }
+.pq-tipo-tema { margin-left: auto; color: #0369a1; border-style: dashed; }
 
-.filtro-item .v-select .vs__selected-options {
-  background-color: white !important;
-}
-
-.filtro-item .v-select .vs__search {
-  background-color: white !important;
+/* ---- Listado del banco de preguntas ---- */
+.pl-admin { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: end; margin-bottom: 16px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; }
+.pl-filtros { display: grid; grid-template-columns: 1fr; gap: 14px 16px; margin-bottom: 16px; }
+.pl-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pl-campo-ancho { grid-column: 1 / -1; }
+.pl-label { font-size: 0.8rem; font-weight: 600; color: #475569; }
+.pl-tema { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.pl-tema-select { flex: 1; min-width: 12rem; }
+.pl-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 14px; padding-top: 14px; border-top: 1px solid #eef2f7; }
+.pl-cantidad { font-size: 0.85rem; font-weight: 600; color: #475569; }
+.pl-espacio { flex: 1; }
+.pl-buscar { position: relative; }
+.pl-buscar .pl-buscar-icono { position: absolute !important; left: 12px; top: 50%; transform: translateY(-50%); display: flex; color: #94a3b8; pointer-events: none; }
+.pl-buscar-input { width: 230px; max-width: 100%; height: 38px; padding: 8px 12px 8px 34px; font-family: inherit; font-size: 0.875rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; }
+.pl-buscar-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.pl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; font-family: inherit; font-size: 0.875rem; font-weight: 500; border: 1px solid transparent; border-radius: 10px; cursor: pointer; transition: background 0.15s ease; }
+.pl-btn-peq { padding: 6px 12px; font-size: 0.8rem; }
+.pl-btn-pri { color: #fff; background: #0284c7; }
+.pl-btn-pri:hover { background: #0369a1; }
+.pl-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
+.pl-btn-sec:hover { background: #f8fafc; }
+.pl-btn-peligro { color: #dc2626; background: #fff; border-color: #fecaca; }
+.pl-btn-peligro:hover { background: #fef2f2; }
+.pl-btn-ok { color: #fff; background: #059669; }
+.pl-btn-ok:hover { background: #047857; }
+.pl-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.9rem; color: #64748b; background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; }
+.pl-lista { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.pl-meta { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; font-size: 0.75rem; color: #64748b; }
+.pl-estado { padding: 1px 9px; font-weight: 600; border-radius: 999px; }
+.pl-estado-ok { color: #047857; background: #ecfdf5; }
+.pl-estado-mal { color: #b91c1c; background: #fef2f2; }
+.pl-paginas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 16px; }
+.pl-pag { min-width: 34px; height: 34px; padding: 0 8px; display: inline-grid; place-items: center; font-size: 0.85rem; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; }
+.pl-pag:hover:not(:disabled) { background: #f0f9ff; border-color: #bae6fd; }
+.pl-pag:disabled { opacity: 0.4; cursor: not-allowed; }
+.pl-pag-activa { color: #fff; background: #0284c7; border-color: #0284c7; }
+@media (min-width: 640px) {
+  .pl-filtros { grid-template-columns: repeat(2, 1fr); }
+  .pl-admin { grid-template-columns: 1fr 1fr auto; }
 }
 </style>

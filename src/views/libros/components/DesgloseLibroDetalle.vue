@@ -1,81 +1,31 @@
 <template>
-  <div>
-    <div v-if="libros.length > 0" class="vx-row w-full">
-      <!--LIBRO WEB-->
-      <div class="padre vx-col w-full sm:1/2 md:w-1/5 xl:w-1/5" @click="datosStorage(libros[0]);datolibro(libros[0])">
-        <img v-bind:src="$data_url+'archivos/upload/libro/'+libros[0].weblibro+'/'+libros[0].portada" alt="Imagen de fondo" class="imagen">
-        <div class="hijo">
-          <div class="letrac" >
-            <p class="font-bold">Libro Web</p>
-            <p>Sin respuestas</p>
-          </div>
-        </div>
-      </div>
-      <!--LIBRO WEB CON GUIA-->
-      <div class="padre vx-col w-full sm:1/2 md:w-1/5 xl:w-1/5" @click="datosStorage(libros[0]);datolibro_guia(libros[0])" v-if="libros[0].weblibro_guia !== null && libros[0].weblibro_guia !== '' && libros[0].weblibro_guia !== 'null'">
-        <img v-bind:src="$data_url+'archivos/upload/libro_guia/'+libros[0].weblibro_guia+'/'+libros[0].portada" alt="Imagen de fondo" class="imagen">
-        <div class="hijo">
-          <div class="letrac" >
-            <p class="font-bold">Libro Web</p>
-            <p>Con respuestas</p>
-          </div>
-        </div>
-      </div>
-      <!--PDF CON GUIA - Solo mostrar si NO existe weblibro_guia-->
-      <div class="padre vx-col w-full sm:1/2 md:w-1/5 xl:w-1/5" @click="datosStorage(libros[0]);datopdfconguia(libros[0])" v-if="(libros[0].weblibro_guia === null || libros[0].weblibro_guia === '' || libros[0].weblibro_guia === 'null') && (libros[0].pdfconguia !== null && libros[0].pdfconguia !== '' && libros[0].pdfconguia !== 'null')">
-        <img v-bind:src="$data_url+'archivos/upload/desglose_libros/img_pdf2.png'" alt="Imagen de fondo" class="imagen">
-        <div class="hijo">
-          <div class="letrac" >
-            <p class="font-bold">PDF</p>
-            <p>Con guía</p>
-          </div>
-        </div>
-      </div>
-      <!--LIBRO GUIA-->
-      <!-- <div class="padre vx-col w-full sm:1/2 md:w-1/5 xl:w-1/5" @click="datosStorage(libros[0]);datopdfconguia(libros[0])" v-if="libros[0].pdfconguia!== null && libros[0].pdfconguia!== '' && libros[0].pdfconguia!== 'null'">
-        <img v-bind:src="$data_url+'archivos/upload/desglose_libros/img_pdf2.png'" alt="Imagen de fondo" class="imagen">
-        <div class="hijo">
-          <div class="letrac" >
-            <p class="font-bold">PDF</p>
-            <p>Con guía</p>
-          </div>
-        </div>
-      </div> -->
-      <!--GUIA DIDACTICA-->
-      <div class="padre vx-col w-full sm:1/2 md:w-1/5 xl:w-1/5" @click="datosStorage(libros[0]);datopdfguiadidactica(libros[0])" v-if="libros[0].id_serie !== 6 && libros[0].guiadidactica!== null && libros[0].guiadidactica!== '' && libros[0].guiadidactica!== 'null'">
-        <img v-bind:src="$data_url+'archivos/upload/desglose_libros/img_pdf1.png'" alt="Imagen de fondo" class="imagen">
-        <div class="hijo">
-          <div class="letrac" >
-            <p class="font-bold">Guía</p>
-            <p>Didáctica</p>
-          </div>
-        </div>
-      </div>
-      <!--UNIDADES-->
-      <template v-for="(item) in unidadesLibro">
-        <div class="padre w-full sm:1/2 md:w-1/5 xl:w-1/5" @click="datosStorage(libros[0]);iractividades(item)">
-          <img style="width: 100%;" class="imagen" v-bind:src="$data_url+'archivos/upload/libro/'+item.weblibro+'/portadas/unidad'+item.unidad+'.jpg'" alt="Imagen de fondo">
-          <div class="hijo">
-            <div class="letrac" >
-              <p class="font-bold">
-                <span v-if="item.txt_nombre_unidad == '' || item.txt_nombre_unidad == 'null' || item.txt_nombre_unidad === null">
-                Unidad
-                </span>
-                <span v-else>
-                {{item.txt_nombre_unidad}}
-                </span>
-                {{item.unidad}}
-              </p>
-              <small>
-                  {{item.nombre_unidad}}
-              </small>
-            </div>
-          </div>
-        </div>
-      </template>
+  <div class="dld">
+    <div v-if="libros.length > 0">
+      <!-- Unidades -->
+      <p v-if="!unidadesLibro.length" class="dld-vacio">Este libro todavía no tiene unidades cargadas. Puedes abrir el libro web completo con el botón «Abrir libro».</p>
+      <ul v-else class="dld-unidades">
+        <li v-for="(item, i) in unidadesLibro" :key="i">
+          <a href="#" class="dld-unidad" @click.prevent="datosStorage(libros[0]);iractividades(item)">
+            <span class="dld-miniatura">
+              <feather-icon icon="BookOpenIcon" svgClasses="w-5 h-5" class="dld-miniatura-icono" />
+              <img class="dld-miniatura-img" :src="$data_url+'archivos/upload/libro/'+item.weblibro+'/portadas/unidad'+item.unidad+'.jpg'" alt="" loading="lazy" @error="$event.target.style.display = 'none'">
+            </span>
+            <span class="dld-unidad-texto">
+              <span class="dld-unidad-num">
+                <template v-if="item.txt_nombre_unidad == '' || item.txt_nombre_unidad == 'null' || item.txt_nombre_unidad === null">Unidad</template>
+                <template v-else>{{ item.txt_nombre_unidad }}</template>
+                {{ item.unidad }}
+              </span>
+              <span class="dld-unidad-nombre">{{ item.nombre_unidad }}</span>
+            </span>
+            <feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" class="dld-flecha" />
+          </a>
+        </li>
+      </ul>
     </div>
   </div>
 </template>
+
 <script>
 import historicoMixin from "@/mixins/historicomix";
 export default{
@@ -314,6 +264,8 @@ export default{
         localStorage.url_guiaweb = me.libros[0].weblibro_guia
       }
       localStorage.indexUnidad = item.unidad
+      localStorage.nombreUnidad = item.nombre_unidad
+      localStorage.txtNombreUnidad = item.txt_nombre_unidad
       localStorage.valUnidad = item.unidad
       localStorage.idUnidad = item.id_unidad_libro
       localStorage.pag_inicio = item.pag_inicio
@@ -556,4 +508,20 @@ export default{
   .padre:hover::before {
     opacity: 0.6;
   }
+</style>
+
+<style scoped>
+.dld-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
+.dld-unidades { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dld-unidad { display: flex; align-items: center; gap: 12px; padding: 12px; color: inherit; text-decoration: none; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.dld-unidad:hover { border-color: #7dd3fc; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08); }
+.dld-miniatura { position: relative; flex-shrink: 0; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; color: #0369a1; background: #f0f9ff; border-radius: 8px; }
+.dld-miniatura .dld-miniatura-icono { position: absolute !important; }
+.dld-miniatura-img { position: relative; width: 100%; height: 100%; object-fit: cover; }
+.dld-unidad-texto { flex: 1; min-width: 0; }
+.dld-unidad-num { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #0284c7; }
+.dld-unidad-nombre { display: -webkit-box; margin-top: 2px; overflow: hidden; font-size: 0.875rem; font-weight: 500; line-height: 1.35; color: #1e293b; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.dld-flecha { flex-shrink: 0; color: #cbd5e1; }
+@media (min-width: 640px) { .dld-unidades { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1280px) { .dld-unidades { grid-template-columns: repeat(3, 1fr); } }
 </style>

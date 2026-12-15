@@ -1,5 +1,5 @@
 <template>
-<div>
+<div class="du">
     <vs-popup title="Ver video" :active.sync="popupVideoActive" class="custom-popup">
       <div class="modal-body">
   <div class="youtube-wrapper">
@@ -7,138 +7,141 @@
       </div>
       </div>
     </vs-popup>
-    <div class="vx-row">
-        <div class="vx-col w-full">
-            <vx-card class="text-center mb-4">
-                <h3><b>{{nombrelibroSelec+' - UNIDAD '+ valUnidad}}</b></h3>
-                <div class="vx-row mb-6 mt-6">
-                    <div class="vx-col sm:w-1/5 w-full" align="left" style="border-right: 1px solid #EAEAEA;">
-                        <vs-button color="primary" type="border" class="m-1 w-full" @click="libroWebUnidad()">Libro Web Sin Respuestas - Unidad {{valUnidad}}</vs-button>
-                        <vs-button color="success" type="border" class="m-1 w-full" @click="libroWebUnidadGuia()" v-if="mostrarBotonGuia">Libro Web Con Respuestas - Unidad {{valUnidad}}</vs-button>
-                        <vs-button color="success" type="border" class="m-1 w-full" @click="tabMostrar=0">Temas ({{temas.length}})</vs-button>
-                        <vs-button color="dark" type="line" class="m-1 w-full" @click="tabMostrar=1" v-if="cantactividades > 0">Actividades ({{cantactividades}})</vs-button>
-                        <vs-button color="dark" type="line" class="m-1 w-full" @click="tabMostrar=2" v-if="cantanimaciones > 0">Animaciones ({{cantanimaciones}})</vs-button>
-                        <!--<vs-button color="dark" type="line" class="m-1 w-full"  @click="tabMostrar=3">Planificaciones ({{cantplanificaciones}})</vs-button>-->
-                        <vs-button color="dark" type="line" class="m-1 w-full" @click="tabMostrar=4" v-if="canteletareas > 0">Teletareas ({{canteletareas}})</vs-button>
-                        <vs-button color="dark" type="line" class="m-1 w-full" @click="tabMostrar=5" v-if="juegos.length + arregloJuegosProlipa.length > 0">Juegos ({{juegos.length + arregloJuegosProlipa.length }})</vs-button>
-                        <vs-button color="dark" type="line" class="m-1 w-full" @click="tabMostrar=6" v-if="materialapoyo.length > 0">Material apoyo ({{materialapoyo.length}})</vs-button>
-                        <vs-button color="dark" type="line" class="m-1 w-full" @click="tabMostrar=7" v-if="videos.length > 0">Videos ({{videos.length}})</vs-button>
-                        <vs-button color="dark" type="line" class="m-1 w-full" @click="tabMostrar=8" v-if="arraySimuladores.length > 0">Simulador ({{arraySimuladores.length}})</vs-button>
-                    </div>
 
-                    <div class="vx-col sm:w-4/5 w-full text-left">
-                        <vs-list v-if="tabMostrar===0">
-                            <vs-list-header title="Temas" color="warning"></vs-list-header>
-                            <vs-list-item v-for="(item,$index) in temas" :key="$index" v-bind:title="item.nombre_tema">
-                                <template slot="avatar" v-if="item.tipo_tema===1">
-                                    <vs-avatar color="primary" icon-pack="feather" icon="icon-file" />
-                                </template>
-                                <template slot="avatar" v-if="item.tipo_tema===0">
-                                    <vs-avatar color="warning" icon-pack="feather" icon="icon-file" />
-                                </template>
-                                <vs-button v-if="item.tipo_tema===1" color="dark" type="border" class="btn_ver" @click="irdesgloseTema(item)" icon-pack="feather" icon="icon-eye">Visualizar</vs-button>
-                                <vs-button v-if="item.tipo_tema===0" color="primary" class="btn_ver" @click="irdesgloseTema(item)" icon-pack="feather" icon="icon-eye">Visualizar</vs-button>
-                            </vs-list-item>
-                        </vs-list>
+    <!-- Volver -->
+    <button type="button" class="du-volver" title="Regresar a la pantalla anterior" aria-label="Regresar a la pantalla anterior" @click="volver">
+        <feather-icon icon="ArrowLeftIcon" svgClasses="w-5 h-5" /> Regresar
+    </button>
 
-                        <vs-list v-if="tabMostrar===1">
-                            <vs-list-header title="Actividades" color="warning"></vs-list-header>
-                            <vs-list-item v-for="(item,$index) in librosunidades" :key="$index" v-bind:title="item.nombre_tema +' - pág. '+ item.page">
-                                <template slot="avatar">
-                                    <vs-avatar color="warning" icon-pack="feather" icon="icon-file" />
-                                </template>
-                                <vs-button color="primary" class="btn_ver" @click="verActividad(item, 'actividades')">Ver</vs-button>
-                            </vs-list-item>
-                        </vs-list>
-                        <vs-list v-if="tabMostrar===2">
-                            <vs-list-header title="Animaciones" color="warning"></vs-list-header>
-                            <vs-list-item v-for="(item,$index) in librosunidades_anim" :key="$index" v-bind:title="item.nombre_tema +' - pág. '+ item.page">
-                                <template slot="avatar">
-                                    <vs-avatar color="warning" icon-pack="feather" icon="icon-play" />
-                                </template>
-                                <vs-button color="primary" class="btn_ver" @click="verActividad(item, 'animaciones')">Ver</vs-button>
-                            </vs-list-item>
-                        </vs-list>
-
-                        <!-- <vs-list v-if="tabMostrar===3">
-                <vs-list-header title="Planificaciones" color="warning"></vs-list-header>
-                <vs-list-item v-for="(item,$index) in planificacionesunidades" :key="$index" v-bind:title="item.nombreplanificacion" subtitle="">
-                    <template slot="avatar">
-                    <vs-avatar color="warning" icon-pack="feather" icon="icon-file" />
-                    </template>
-                    <vs-button color="primary" class="btn_ver" @click="verPlanificacion(item.webplanificacion)">Ver</vs-button>
-                </vs-list-item>
-                </vs-list> -->
-
-                        <vs-list v-if="tabMostrar===4">
-                            <vs-list-header title="Teletareas" color="warning"></vs-list-header>
-                            <vs-list-item v-for="(item,$index) in teletareasunidades" :key="$index" v-bind:title="item.nombre" subtitle="">
-                                <template slot="avatar">
-                                    <vs-avatar color="warning" icon-pack="feather" icon="icon-file" />
-                                </template>
-                                <vs-button color="primary" class="btn_ver" @click="verTeletarea(item)">Ver</vs-button>
-                                <vs-button color="primary" type="border" class="btn_ver ml-1" @click="descargarTeletarea(item)">Descargar</vs-button>
-                            </vs-list-item>
-                        </vs-list>
-
-                        <vs-list v-if="tabMostrar===5">
-                            <vs-list-header title="Juegos" color="warning"></vs-list-header>
-                            <vs-list-item v-for="(item,$index) in juegos" :key="$index" v-bind:title="item.nombre" subtitle="">
-                                <template slot="avatar">
-                                    <vs-avatar color="warning" icon-pack="feather" icon="icon-award" />
-                                </template>
-                                <vs-button color="primary" class="btn_ver" @click="verJuego(item)">Ver</vs-button>
-                            </vs-list-item>
-                            <!--JUEGOS PROLIPA-->
-                            <JuegosProlipaVue v-if="arregloJuegosProlipa.length > 0" :arregloJuegosProlipa="arregloJuegosProlipa"/>
-                            <!--FIN JUEGOS DE PROLIPA-->
-                        </vs-list>
-
-                        <vs-list v-if="tabMostrar===6">
-                            <vs-list-header title="Material de apoyo" color="warning"></vs-list-header>
-                            <vs-list-item v-for="(item,$index) in materialapoyo" :key="$index" v-bind:title="item.nombrematerial" subtitle="">
-                                <template slot="avatar">
-                                    <vs-avatar color="warning" icon-pack="feather" icon="icon-folder" />
-                                </template>
-                                <vs-button color="primary" class="btn_ver" @click="verMaterial(item)">Ver</vs-button>
-                            </vs-list-item>
-                        </vs-list>
-
-                        <vs-list v-if="tabMostrar===7">
-                            <vs-list-header title="Videos" color="warning"></vs-list-header>
-                            <vs-list-item v-for="(item,$index) in videos" :key="$index" v-bind:title="item.nombrevideo" subtitle="">
-                                <template slot="avatar">
-                                    <vs-avatar color="warning" icon-pack="feather" icon="icon-video" />
-                                </template>
-                                <vs-button color="primary" class="btn_ver" @click="verVideo(item)">Ver</vs-button>
-                            </vs-list-item>
-                        </vs-list>
-
-                        <vs-list v-if="tabMostrar===8">
-                            <vs-list-header title="Simuladores" color="warning"></vs-list-header>
-                            <vs-list-item v-for="(item,$index) in arraySimuladores" :key="$index" v-bind:title="item.nombre" :subtitle="item.descripcion">
-                                <template slot="avatar">
-                                    <vs-avatar color="warning" icon-pack="feather" icon="icon-monitor" />
-                                </template>
-                                <template v-if="item.tipo_ruta == 2">
-                                    <vs-button color="primary" class="btn_ver" @click="abrirSimuladorEmbebido(item)">Ver</vs-button>
-                                </template>
-                                <template v-else>
-                                    <vs-button color="primary" class="btn_ver" @click="abrirSimuladorExterno(item)">Ver</vs-button>
-                                </template>
-                                <vs-button v-if="item.link_tutorial && item.link_tutorial !== 'null' && item.link_tutorial !== ''" 
-                                           color="dark" type="border" class="btn_ver ml-1" 
-                                           @click="abrirTutorial(item.link_tutorial)">Tutorial</vs-button>
-                            </vs-list-item>
-                        </vs-list>
-                    </div>
-                </div>
-            </vx-card>
+    <!-- Encabezado: unidad y libro; a la derecha, abrir el libro de la unidad -->
+    <div class="du-cab">
+        <div class="du-cab-texto">
+            <p class="du-eyebrow">{{ etiquetaUnidad }} · {{ nombrelibroSelec }}</p>
+            <h1 class="du-titulo">{{ tituloUnidad }}</h1>
+            <p class="du-sub">Toca un recurso para abrirlo. Los temas tienen sus propios recursos.</p>
         </div>
-
+        <div class="du-abrir" @click.stop>
+            <button type="button" class="du-btn-abrir" aria-haspopup="true" :aria-expanded="String(menuAbierto)" @click="menuAbierto = !menuAbierto">
+                <feather-icon icon="BookOpenIcon" svgClasses="w-4 h-4" /> Abrir libro
+                <feather-icon icon="ChevronDownIcon" svgClasses="w-4 h-4" />
+            </button>
+            <ul v-if="menuAbierto" class="du-menu" role="menu">
+                <li role="none">
+                    <button type="button" role="menuitem" class="du-menu-item" @click="menuAbierto = false; libroWebUnidad()">
+                        <feather-icon icon="BookOpenIcon" svgClasses="w-4 h-4" /> Libro web · sin respuestas
+                    </button>
+                </li>
+                <li v-if="mostrarBotonGuia" role="none">
+                    <button type="button" role="menuitem" class="du-menu-item" @click="menuAbierto = false; libroWebUnidadGuia()">
+                        <feather-icon icon="CheckSquareIcon" svgClasses="w-4 h-4" /> Libro web · con respuestas
+                    </button>
+                </li>
+            </ul>
+        </div>
     </div>
+
+    <!-- Secciones con su cantidad -->
+    <div class="du-tabs" role="tablist">
+        <button v-for="s in secciones" :key="s.id" type="button" role="tab" class="du-tab"
+            :class="{ 'du-tab-activa': tabMostrar === s.id }" :aria-selected="String(tabMostrar === s.id)" @click="tabMostrar = s.id">
+            <feather-icon :icon="s.icono" svgClasses="w-4 h-4" /> {{ s.nombre }}
+            <span v-if="s.cantidad !== null" class="du-cuenta">{{ s.cantidad }}</span>
+        </button>
+    </div>
+
+    <!-- TEMAS -->
+    <div v-if="tabMostrar === 0">
+        <p v-if="!temas.length" class="du-vacio">Esta unidad no tiene temas cargados.</p>
+        <ul v-else class="du-lista">
+            <li v-for="(item, $index) in temas" :key="$index" class="du-fila du-fila-click" @click="irdesgloseTema(item)">
+                <span class="du-punto" :class="item.tipo_tema === 1 ? 'du-punto-gris' : 'du-punto-azul'"></span>
+                <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombre_tema }}</span></span>
+                <button type="button" class="du-btn-mini" @click.stop="irdesgloseTema(item)"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Visualizar</button>
+            </li>
+        </ul>
+    </div>
+
+    <!-- ACTIVIDADES -->
+    <ul v-if="tabMostrar === 1" class="du-lista">
+        <li v-for="(item, $index) in librosunidades" :key="$index" class="du-fila">
+            <span class="du-fila-icono"><feather-icon icon="FileTextIcon" svgClasses="w-5 h-5" /></span>
+            <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombre_tema }}</span><span class="du-fila-sub">pág. {{ item.page }}</span></span>
+            <button type="button" class="du-btn-mini du-btn-pri" @click="verActividad(item, 'actividades')">Ver</button>
+        </li>
+    </ul>
+
+    <!-- ANIMACIONES -->
+    <ul v-if="tabMostrar === 2" class="du-lista">
+        <li v-for="(item, $index) in librosunidades_anim" :key="$index" class="du-fila">
+            <span class="du-fila-icono"><feather-icon icon="PlayCircleIcon" svgClasses="w-5 h-5" /></span>
+            <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombre_tema }}</span><span class="du-fila-sub">pág. {{ item.page }}</span></span>
+            <button type="button" class="du-btn-mini du-btn-pri" @click="verActividad(item, 'animaciones')">Ver</button>
+        </li>
+    </ul>
+
+    <!-- TELETAREAS -->
+    <ul v-if="tabMostrar === 4" class="du-lista">
+        <li v-for="(item, $index) in teletareasunidades" :key="$index" class="du-fila">
+            <span class="du-fila-icono"><feather-icon icon="FileIcon" svgClasses="w-5 h-5" /></span>
+            <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombre }}</span></span>
+            <span class="du-acciones">
+                <button type="button" class="du-btn-mini du-btn-pri" @click="verTeletarea(item)">Ver</button>
+                <button type="button" class="du-btn-mini" @click="descargarTeletarea(item)"><feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /> Descargar</button>
+            </span>
+        </li>
+    </ul>
+
+    <!-- JUEGOS -->
+    <div v-if="tabMostrar === 5">
+        <ul v-if="juegos.length" class="du-lista">
+            <li v-for="(item, $index) in juegos" :key="$index" class="du-fila">
+                <span class="du-fila-icono"><feather-icon icon="AwardIcon" svgClasses="w-5 h-5" /></span>
+                <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombre }}</span></span>
+                <button type="button" class="du-btn-mini du-btn-pri" @click="verJuego(item)">Ver</button>
+            </li>
+        </ul>
+        <!--JUEGOS PROLIPA-->
+        <div class="du-juegos-prolipa">
+            <vs-list v-if="arregloJuegosProlipa.length > 0">
+                <JuegosProlipaVue :arregloJuegosProlipa="arregloJuegosProlipa"/>
+            </vs-list>
+        </div>
+        <!--FIN JUEGOS DE PROLIPA-->
+    </div>
+
+    <!-- MATERIAL DE APOYO -->
+    <ul v-if="tabMostrar === 6" class="du-lista">
+        <li v-for="(item, $index) in materialapoyo" :key="$index" class="du-fila">
+            <span class="du-fila-icono"><feather-icon icon="FolderIcon" svgClasses="w-5 h-5" /></span>
+            <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombrematerial }}</span></span>
+            <button type="button" class="du-btn-mini du-btn-pri" @click="verMaterial(item)">Ver</button>
+        </li>
+    </ul>
+
+    <!-- VIDEOS -->
+    <ul v-if="tabMostrar === 7" class="du-lista">
+        <li v-for="(item, $index) in videos" :key="$index" class="du-fila">
+            <span class="du-fila-icono"><feather-icon icon="VideoIcon" svgClasses="w-5 h-5" /></span>
+            <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombrevideo }}</span></span>
+            <button type="button" class="du-btn-mini du-btn-pri" @click="verVideo(item)">Ver</button>
+        </li>
+    </ul>
+
+    <!-- SIMULADORES -->
+    <ul v-if="tabMostrar === 8" class="du-lista">
+        <li v-for="(item, $index) in arraySimuladores" :key="$index" class="du-fila">
+            <span class="du-fila-icono"><feather-icon icon="MonitorIcon" svgClasses="w-5 h-5" /></span>
+            <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombre }}</span><span v-if="item.descripcion" class="du-fila-sub">{{ item.descripcion }}</span></span>
+            <span class="du-acciones">
+                <button v-if="item.tipo_ruta == 2" type="button" class="du-btn-mini du-btn-pri" @click="abrirSimuladorEmbebido(item)">Ver</button>
+                <button v-else type="button" class="du-btn-mini du-btn-pri" @click="abrirSimuladorExterno(item)">Ver</button>
+                <button v-if="item.link_tutorial && item.link_tutorial !== 'null' && item.link_tutorial !== ''" type="button" class="du-btn-mini" @click="abrirTutorial(item.link_tutorial)">Tutorial</button>
+            </span>
+        </li>
+    </ul>
 </div>
 </template>
+
 
 <script>
 import historicoMixin from "@/mixins/historicomix";
@@ -153,6 +156,9 @@ import {
 import VueYoutube from 'vue-youtube'
 Vue.use(VueYoutube)
 Vue.use(axios)
+// Lo último que se cargó de cada unidad (y la sección que se estaba viendo): al volver de un tema se muestra al instante
+const cacheUnidad = {}
+
 export default {
     mixins: [historicoMixin],
     components: {
@@ -184,6 +190,10 @@ export default {
             cantplanificaciones: 0,
             canteletareas: 0,
             tabMostrar: 0,
+            desdeCache: false,
+            menuAbierto: false,
+            nombreUnidad: '',
+            txtNombreUnidad: '',
             nombrelibroSelec: '',
             idUnidad: '',
             dataLibroSelec: [],
@@ -204,6 +214,29 @@ export default {
     computed: {
         validName() {
             return (this.valMultipe.value1.length > 0 && this.valMultipe.value2.length > 0)
+        },
+        etiquetaUnidad() {
+            const t = this.txtNombreUnidad
+            const base = (!t || t === 'null' || t === 'undefined') ? 'Unidad' : t
+            return base + ' ' + this.valUnidad
+        },
+        tituloUnidad() {
+            const n = this.nombreUnidad
+            return (n && n !== 'null' && n !== 'undefined') ? n : this.nombrelibroSelec
+        },
+        // Secciones de la unidad: solo las que tienen contenido (Temas siempre)
+        secciones() {
+            const juegos = this.juegos.length + this.arregloJuegosProlipa.length
+            return [
+                { id: 0, nombre: 'Temas', icono: 'ListIcon', cantidad: this.temas.length, ver: true },
+                { id: 1, nombre: 'Actividades', icono: 'FileTextIcon', cantidad: this.cantactividades, ver: this.cantactividades > 0 },
+                { id: 2, nombre: 'Animaciones', icono: 'PlayCircleIcon', cantidad: this.cantanimaciones, ver: this.cantanimaciones > 0 },
+                { id: 4, nombre: 'Teletareas', icono: 'FileIcon', cantidad: this.canteletareas, ver: this.canteletareas > 0 },
+                { id: 5, nombre: 'Juegos', icono: 'AwardIcon', cantidad: juegos, ver: juegos > 0 },
+                { id: 6, nombre: 'Material de apoyo', icono: 'FolderIcon', cantidad: this.materialapoyo.length, ver: this.materialapoyo.length > 0 },
+                { id: 7, nombre: 'Videos', icono: 'VideoIcon', cantidad: this.videos.length, ver: this.videos.length > 0 },
+                { id: 8, nombre: 'Simulador', icono: 'MonitorIcon', cantidad: this.arraySimuladores.length, ver: this.arraySimuladores.length > 0 },
+            ].filter(x => x.ver)
         },
         mostrarBotonGuia() {
             // Verificar primero si existe la URL de la guía
@@ -227,16 +260,48 @@ export default {
         this.nombrelibroSelec = localStorage.getItem('nombrelibroSelec')
         this.idUnidad = localStorage.getItem('idUnidad')
         this.carpeta = localStorage.getItem('carpetaLibroSelec')
+        this.nombreUnidad = localStorage.getItem('nombreUnidad') || ''
+        this.txtNombreUnidad = localStorage.getItem('txtNombreUnidad') || ''
+        const c = cacheUnidad[this.idUnidad]
+        if (c) {
+            this.desdeCache = true
+            Object.keys(c.datos).forEach(k => { this[k] = c.datos[k] })
+            this.tabMostrar = c.tab
+        }
+    },
+    watch: {
+        tabMostrar(t) {
+            if (cacheUnidad[this.idUnidad]) cacheUnidad[this.idUnidad].tab = t
+        },
     },
     mounted() {
       let me = this
+      document.addEventListener('click', this.cerrarMenu)
       me.getTodosJuegosProlipa()
       this.getLibros()
     },
+    beforeDestroy() {
+        document.removeEventListener('click', this.cerrarMenu)
+    },
     methods: {
+        guardarCache() {
+            const campos = ['temas', 'librosunidades', 'cantactividades', 'librosunidades_anim', 'cantanimaciones', 'teletareasunidades', 'canteletareas', 'juegos', 'materialapoyo', 'videos', 'arraySimuladores', 'arregloJuegosProlipa']
+            const datos = {}
+            campos.forEach(k => { datos[k] = this[k] })
+            const previo = cacheUnidad[this.idUnidad]
+            cacheUnidad[this.idUnidad] = { datos, tab: previo ? previo.tab : this.tabMostrar }
+        },
+        // Flecha: vuelve a la pantalla en la que estaba
+        volver() {
+            if (window.history.length > 1) this.$router.back()
+            else this.$router.push('/docente/libro/desgloselibro')
+        },
+        cerrarMenu() {
+            this.menuAbierto = false
+        },
         async getLibros() {
             let me = this
-            me.$vs.loading()
+            if (!me.desdeCache) me.$vs.loading()
 
             this.$http.get(this.$server_url+'temasUnidad_id/' + me.idUnidad)
                 .then(function (response) {
@@ -286,6 +351,7 @@ export default {
                 this.$http.get(this.$server_url+'simuladoresPorUnidad?id_unidad=' + me.idUnidad)
                 .then(function (response) {
                     me.arraySimuladores = response.data
+                    me.guardarCache()
                     me.$vs.loading.close()
                 })
                 .catch(function (error) {
@@ -306,6 +372,7 @@ export default {
                 if(res.data.items && res.data.items.length > 0){
                   me.arregloJuegosProlipa = res.data.items;
                   me.cant_juegosprolipa = me.arregloJuegosProlipa.length
+                  me.guardarCache()
                 }
               })
               .catch(function (error) {
@@ -623,7 +690,7 @@ export default {
     padding: 5px 15px 5px 15px !important;
 }
 
-.vs-popup{
+.custom-popup .vs-popup{
   width: 1500px !important;
 }
 #video {
@@ -654,5 +721,63 @@ export default {
   width: 100%;
   height: 100%;
   border: none;
+}
+</style>
+
+<style scoped>
+.du-volver { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; padding: 7px 14px 7px 10px; font-size: 0.875rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+.du-volver:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.du-cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.du-cab-texto { flex: 1; min-width: 0; }
+.du-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #0284c7; }
+.du-titulo { margin: 4px 0 0; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.01em; color: #0f172a; }
+.du-sub { margin: 6px 0 0; font-size: 0.875rem; color: #64748b; }
+
+/* Abrir libro */
+.du-abrir { position: relative; flex-shrink: 0; }
+.du-btn-abrir { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; font-size: 0.875rem; font-weight: 600; color: #fff; background: #0284c7; border: 0; border-radius: 10px; cursor: pointer; transition: background 0.15s ease; }
+.du-btn-abrir:hover { background: #0369a1; }
+.du-menu { position: absolute; right: 0; z-index: 50; min-width: 240px; margin: 6px 0 0; padding: 6px; list-style: none; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15); }
+.du-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; font-size: 0.875rem; text-align: left; color: #1e293b; background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.du-menu-item:hover { background: #f0f9ff; color: #0369a1; }
+
+/* Secciones */
+.du-tabs { display: flex; gap: 4px; margin-bottom: 20px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; }
+/* sin barra de desplazamiento visible (se sigue pudiendo deslizar) */
+.du-tabs { scrollbar-width: none; -ms-overflow-style: none; }
+.du-tabs::-webkit-scrollbar { display: none; }
+.du-tab { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 14px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
+.du-tab:hover { color: #0f172a; }
+.du-tab-activa { color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
+.du-cuenta { padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.4rem; color: #475569; background: #f1f5f9; border-radius: 999px; }
+.du-tab-activa .du-cuenta { color: #0369a1; background: #e0f2fe; }
+
+/* Listas */
+.du-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
+.du-lista { margin: 0; padding: 0; list-style: none; overflow: hidden; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+.du-fila { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.du-fila + .du-fila { border-top: 1px solid #f1f5f9; }
+.du-fila:hover { background: #f8fafc; }
+.du-fila-click { cursor: pointer; }
+.du-fila-icono { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; color: #64748b; background: #f1f5f9; border-radius: 8px; }
+.du-punto { flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; }
+.du-punto-gris { background: #94a3b8; }
+.du-punto-azul { background: #0ea5e9; }
+.du-fila-texto { flex: 1; min-width: 0; }
+.du-fila-nombre { display: block; font-size: 0.875rem; font-weight: 500; color: #0f172a; }
+.du-fila-sub { display: block; margin-top: 1px; font-size: 0.75rem; color: #64748b; }
+.du-acciones { display: flex; flex-shrink: 0; gap: 8px; }
+.du-btn-mini { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 6px 12px; font-size: 0.8rem; font-weight: 500; color: #334155; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; }
+.du-btn-mini:hover { background: #f8fafc; }
+.du-btn-pri { color: #fff; background: #0284c7; border-color: #0284c7; }
+.du-btn-pri:hover { background: #0369a1; }
+.du-juegos-prolipa { margin-top: 12px; }
+
+@media (max-width: 640px) {
+  .du-cab { flex-wrap: wrap; }
+  .du-abrir { width: 100%; }
+  .du-btn-abrir { width: 100%; justify-content: center; }
+  .du-menu { left: 0; right: 0; }
+  .du-fila { flex-wrap: wrap; }
 }
 </style>

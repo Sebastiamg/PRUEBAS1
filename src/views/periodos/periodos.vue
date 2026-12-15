@@ -1,331 +1,219 @@
 <template>
-<div>
-    <div>
-        <vs-alert active="true" class="mt-2" color="danger" v-if="filtroCambioPeriodo.length > 2">
-            <p class="text-center">
-                <ion-icon name="warning-outline"></ion-icon> Existe más de 2 <b>períodos</b> para asignación en las instituciones
-            </p>
-        </vs-alert>
-    </div>
-    <br>
-    <!--Contenido del boton agregar un periodo-->
-    <div class="centerx">
-        <vs-popup classContent="popup-example" :title="titleModal" :active.sync="popupActivo2">
-            <div class="vx-col w-full mt-5">
-                <label>Fecha inicial</label>
-                <flat-pickr :config="configdateTimePicker" v-model="periodo.fecha_inicial" placeholder="Fecha Final" class="m-1 inputx w-full" style="display: inline-block;" />
+<div class="pe">
+    <vs-alert active="true" class="mt-2" color="danger" v-if="filtroCambioPeriodo.length > 2">
+        <p class="text-center">
+            <ion-icon name="warning-outline"></ion-icon> Existe más de 2 <b>períodos</b> para asignación en las instituciones
+        </p>
+    </vs-alert>
+
+    <!-- ===================== Modal crear / editar ===================== -->
+    <vs-popup class="pe-popup" classContent="popup-example" :title="titleModal" :active.sync="popupActivo2">
+        <div class="pe-form">
+            <!-- Datos del período -->
+            <div class="pe-seccion">
+                <div class="pe-seccion-titulo"><i class="fas fa-calendar-alt"></i> Datos del período</div>
+                <div class="pe-grid">
+                    <div class="pe-campo">
+                        <label>Fecha inicial</label>
+                        <flat-pickr :config="configdateTimePicker" v-model="periodo.fecha_inicial" placeholder="Fecha inicial" class="pe-input" />
+                    </div>
+                    <div class="pe-campo">
+                        <label>Fecha final</label>
+                        <flat-pickr :config="configdateTimePicker" v-model="periodo.fecha_final" placeholder="Fecha final" class="pe-input" />
+                    </div>
+                    <div class="pe-campo pe-ancho">
+                        <label>Periodo escolar</label>
+                        <input type="text" class="pe-input" placeholder="Periodo escolar" v-model="periodo.periodoescolar" />
+                    </div>
+                    <div class="pe-campo pe-ancho">
+                        <label>Descripción</label>
+                        <input type="text" class="pe-input" placeholder="Descripción" v-model="periodo.descripcion" />
+                    </div>
+                    <div class="pe-campo">
+                        <label>Código contrato (Ejem. C23)</label>
+                        <input type="text" class="pe-input" placeholder="Cod contrato" v-model="periodo.codigo_contrato" />
+                    </div>
+                    <div class="pe-campo">
+                        <label>Región</label>
+                        <div class="pe-segmento">
+                            <button type="button" :class="{ 'pe-on': String(periodo.region_idregion) === '1' }" @click="periodo.region_idregion = '1'">Sierra</button>
+                            <button type="button" :class="{ 'pe-on': String(periodo.region_idregion) === '2' }" @click="periodo.region_idregion = '2'">Costa</button>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="vx-col w-full mt-5">
-                <label>Fecha Final</label>
-                <flat-pickr :config="configdateTimePicker" v-model="periodo.fecha_final" placeholder="Fecha Final" class="m-1 inputx w-full" style="display: inline-block;" />
+
+            <!-- Porcentajes -->
+            <div class="pe-seccion">
+                <div class="pe-seccion-titulo"><i class="fas fa-percent"></i> Configuración de porcentajes</div>
+                <div class="pe-grid pe-grid3">
+                    <div class="pe-campo">
+                        <label>Descuento</label>
+                        <div class="pe-input-pct"><input type="text" class="pe-input" maxlength="3" placeholder="0" @keypress="validarkey_pvn_cantidad($event)" v-model="periodo.porcentaje_descuento" /><span class="pe-pct-simbolo" v-if="String(periodo.porcentaje_descuento).length"><i>{{ periodo.porcentaje_descuento }}</i>%</span></div>
+                    </div>
+                    <div class="pe-campo">
+                        <label>Máximo autorizado</label>
+                        <div class="pe-input-pct"><input type="text" class="pe-input" maxlength="3" placeholder="0" @keypress="validarkey_pvn_cantidad($event)" v-model="periodo.maximo_porcentaje_autorizado" /><span class="pe-pct-simbolo" v-if="String(periodo.maximo_porcentaje_autorizado).length"><i>{{ periodo.maximo_porcentaje_autorizado }}</i>%</span></div>
+                    </div>
+                    <div class="pe-campo">
+                        <label>Obsequio</label>
+                        <div class="pe-input-pct"><input type="text" class="pe-input" maxlength="3" placeholder="0" @keypress="validarkey_pvn_cantidad($event)" v-model="periodo.porcentaje_obsequio" /><span class="pe-pct-simbolo" v-if="String(periodo.porcentaje_obsequio).length"><i>{{ periodo.porcentaje_obsequio }}</i>%</span></div>
+                    </div>
+                </div>
             </div>
-            <div class="vx-col w-full mt-5">
-                <label>Descripcion</label>
-                <vs-input class="inputx w-full" placeholder="Descripcion" v-model="periodo.descripcion" />
+
+            <!-- Sistema contable -->
+            <div class="pe-seccion pe-seccion-contable">
+                <div class="pe-seccion-titulo"><i class="fas fa-calculator"></i> Sistema contable</div>
+                <p class="psc-ayuda">Elija con qué sistema contable trabaja este período: Perseo, Contífico o los dos. Con uno solo, la plataforma solo muestra y usa ese sistema; con los dos, pregunta cuál usar donde corresponda.</p>
+                <div class="psc-opciones">
+                    <button type="button" v-for="s in sistemasCatalogo" :key="'psc' + s.id" class="psc-opcion" :class="{ 'psc-opcion-on': sistemaElegido(s.id) }" @click="alternarSistema(s.id)">
+                        <i class="fas" :class="sistemaElegido(s.id) ? 'fa-check-square' : 'fa-square'"></i> {{ s.nombre }}
+                    </button>
+                    <span v-if="!sistemasCatalogo.length" class="psc-vacio">No hay sistemas contables activos. Créelos en SICOM → Sistema Contable.</span>
+                </div>
+                <small v-if="periodo.sistemas_contables.length === 0 && sistemasCatalogo.length" class="psc-error">Elija al menos un sistema contable.</small>
             </div>
-            <div class="vx-col w-full mt-5">
-                <label>Código contrato(Ejem.C23)</label>
-                <vs-input class="inputx w-full" placeholder="Cod contrato" v-model="periodo.codigo_contrato" />
+
+            <!-- Permisos -->
+            <div class="pe-seccion" v-for="g in gruposPermisos" :key="g.titulo">
+                <div class="pe-seccion-titulo"><i class="fas" :class="g.icono"></i> {{ g.titulo }}</div>
+                <div class="pe-permiso" v-for="p in g.items" :key="p.campo">
+                    <span>{{ p.label }}</span>
+                    <div class="pe-segmento pe-segmento-sn">
+                        <button type="button" :class="{ 'pe-on': esSi(p.campo) }" @click="periodo[p.campo] = 1">Sí</button>
+                        <button type="button" :class="{ 'pe-on pe-off': !esSi(p.campo) }" @click="periodo[p.campo] = 0">No</button>
+                    </div>
+                </div>
             </div>
-            <div class="vx-col w-full mt-5">
-                <ul class="leftx">
-                    <li class="modelx">
-                        Seleccione la region
-                    </li>
-                    <br>
-                    <li>
-                        <vs-radio v-model="periodo.region_idregion" vs-name="radios1" vs-value="1">Sierra</vs-radio>
-                    </li>
-                    <li>
-                        <vs-radio v-model="periodo.region_idregion" vs-name="radios1" vs-value="2">Costa</vs-radio>
-                    </li>
-                </ul>
+
+            <!-- Limitación -->
+            <div class="pe-seccion pe-seccion-aviso">
+                <div class="pe-seccion-titulo"><i class="fas fa-hourglass-end"></i> Limitación para el asesor</div>
+                <div class="pe-campo">
+                    <label>Fecha límite</label>
+                    <flat-pickr :config="configdateTimePicker" v-model="periodo.toDate" placeholder="Fecha límite" class="pe-input" />
+                </div>
             </div>
-            <div class="vx-col w-full mt-5">
-                <label>Periodo escolar</label>
-                <vs-input class="inputx w-full" placeholder="Periodo escolar" v-model="periodo.periodoescolar" />
+
+            <div class="pe-botones">
+                <button type="button" class="pe-btn pe-btn-guardar" @click="agregarPeriodo();"><i class="fas fa-check"></i> Guardar cambios</button>
+                <button type="button" class="pe-btn pe-btn-cancelar" @click="popupActivo2 = false">Cancelar</button>
             </div>
-            <vs-divider>Configuración porcentajes</vs-divider>
-            <div class="vx-col w-full mt-5">
-                <label>Porcentaje Descuento</label>
-                <vs-input class="inputx w-full" maxlength="3" placeholder="Porcentaje Descuento" @keypress="validarkey_pvn_cantidad($event)" v-model="periodo.porcentaje_descuento" />
+        </div>
+    </vs-popup>
+
+    <!-- ===================== Lista ===================== -->
+    <div v-if="usuario.id_group == '1'">
+        <!-- Encabezado -->
+        <div class="pe-header">
+            <div class="pe-titulo">
+                <div class="pe-titulo-icono"><i class="fas fa-calendar-alt"></i></div>
+                <div>
+                    <h3>Periodo escolar</h3>
+                    <span>Fechas, porcentajes, permisos y sistema contable de cada período · Ruta: /a_periodos</span>
+                </div>
             </div>
-            <div class="vx-col w-full mt-5">
-                <label>Máximo porcentaje autorizado</label>
-                <vs-input class="inputx w-full" maxlength="3" placeholder="Máximo porcentaje autorizado" @keypress="validarkey_pvn_cantidad($event)" v-model="periodo.maximo_porcentaje_autorizado" />
+            <button type="button" class="pe-btn-nuevo" @click="limpiarcampos();addPeriodo();">
+                <i class="feather icon-plus"></i> Agregar periodo
+            </button>
+        </div>
+
+        <!-- Resumen -->
+        <div class="pe-resumen">
+            <div class="pe-stat" style="--c:#046AE7;">
+                <i class="fas fa-calendar-alt"></i>
+                <div><b>{{ arregloPeriodos.length }}</b><span>Períodos</span></div>
             </div>
-            <div class="vx-col w-full mt-5">
-                <label>Porcentaje Obsequio</label>
-                <vs-input class="inputx w-full" maxlength="3" placeholder="Porcentaje Obsequio" @keypress="validarkey_pvn_cantidad($event)" v-model="periodo.porcentaje_obsequio" />
+            <div class="pe-stat" style="--c:#28c76f;">
+                <i class="fas fa-check-circle"></i>
+                <div><b>{{ periodosActivos }}</b><span>Activos</span></div>
             </div>
-            <vs-divider>Permisos Reportes</vs-divider>
-            <div class="vx-col w-full mt-5">
-              Visible para reporte de contabilidad
-                <ul class="flex mt-1">
-                    <li>
-                        <vs-radio v-model="periodo.reporte_contabilidad" vs-name="radios1reporte_contabilidad" vs-value="1">Si</vs-radio>
-                    </li>
-                    <li>
-                        <vs-radio v-model="periodo.reporte_contabilidad" class="ml-2" vs-name="radios1reporte_contabilidad" vs-value="0">No</vs-radio>
-                    </li>
-                </ul>
+            <div class="pe-stat" style="--c:#0b8fb3;">
+                <i class="fas fa-school"></i>
+                <div><b>{{ filtroCambioPeriodo.length || 0 }}</b><span>Para asignar instituciones</span></div>
             </div>
-            <!--reporte_gerencia-->
-            <div class="vx-col w-full mt-5">
-              Visible para reporte de gerencia
-              <ul class="flex mt-1">
-                <li>
-                    <vs-radio v-model="periodo.reporte_gerencia" vs-name="radios1reporte_gerencia" vs-value="1">Si</vs-radio>
-                </li>
-                <li>
-                    <vs-radio v-model="periodo.reporte_gerencia" class="ml-2" vs-name="radios1reporte_gerencia" vs-value="0">No</vs-radio>
-                </li>
-              </ul>
+        </div>
+
+        <!-- Períodos para asignación de instituciones (información importante: se destaca) -->
+        <div class="pe-asignacion" v-if="filtroCambioPeriodo.length">
+            <div class="pe-asignacion-cab">
+                <div class="pe-asignacion-icono"><i class="fas fa-bullhorn"></i></div>
+                <div>
+                    <b>Períodos para asignación de instituciones</b>
+                    <span>Son los períodos marcados como «Activo para asignar periodo». Solo debe haber 2 a la vez.</span>
+                </div>
             </div>
-            <vs-divider>Permisos pedidos</vs-divider>
-            <!--PERIODO FACTURADOR-->
-            <div class="vx-col w-full mt-5">
-                Visible para pedidos(facturador)
-                <ul class="flex mt-1">
-                    <li>
-                        <vs-radio v-model="periodo.pedido_facturacion" vs-name="radios1pedido_facturacion" vs-value="1">Si</vs-radio>
-                    </li>
-                    <li>
-                        <vs-radio v-model="periodo.pedido_facturacion" class="ml-2" vs-name="radios1pedido_facturacion" vs-value="0">No</vs-radio>
-                    </li>
-                </ul>
+            <div class="pe-asignacion-lista">
+                <span class="pe-asignacion-item" v-for="(item, key) in filtroCambioPeriodo" :key="key"><i class="fas fa-calendar-check"></i> {{ item.periodoescolar }}</span>
             </div>
-            <!--PERIODO GERENCIA-->
-            <div class="vx-col w-full mt-5">
-                Visible para pedidos(Gerencia)
-                <ul class="flex mt-1">
-                    <li>
-                        <vs-radio v-model="periodo.pedido_gerencia" vs-name="radios1gerencia" vs-value="1">Si</vs-radio>
-                    </li>
-                    <li>
-                        <vs-radio v-model="periodo.pedido_gerencia" class="ml-2" vs-name="radios1gerencia" vs-value="0">No</vs-radio>
-                    </li>
-                </ul>
-            </div>
-            <!--PERIODO BODEGA-->
-            <div class="vx-col w-full mt-5">
-                Visible para pedidos(Bodega)
-                <ul class="flex mt-1">
-                    <li>
-                        <vs-radio v-model="periodo.pedido_bodega" vs-name="radios1pedido_bodega" vs-value="1">Si</vs-radio>
-                    </li>
-                    <li>
-                        <vs-radio v-model="periodo.pedido_bodega" class="ml-2" vs-name="radios1pedido_bodega" vs-value="0">No</vs-radio>
-                    </li>
-                </ul>
-            </div>
-            <!--PERIODO ASESOR-->
-            <div class="vx-col w-full mt-5">
-                Visible para pedidos(Asesor)
-                <ul class="flex mt-1">
-                    <li>
-                        <vs-radio v-model="periodo.pedido_asesor" vs-name="radios1pedido_asesor" vs-value="1">Si</vs-radio>
-                    </li>
-                    <li>
-                        <vs-radio v-model="periodo.pedido_asesor" class="ml-2" vs-name="radios1pedido_asesor" vs-value="0">No</vs-radio>
-                    </li>
-                </ul>
-            </div>
-            <vs-divider>Permisos fichero de mercado</vs-divider>
-            <!--FICHERO DE MERCADO-->
-            <div class="vx-col w-full mt-5">
-                Visible para mostrar en fichero de mercado
-                <ul class="flex mt-1">
-                    <li>
-                        <vs-radio v-model="periodo.permiso_fichero_mercado" vs-name="radios1permiso_fichero_mercado" vs-value="1">Si</vs-radio>
-                    </li>
-                    <li>
-                        <vs-radio v-model="periodo.permiso_fichero_mercado" class="ml-2" vs-name="radios1permiso_fichero_mercado" vs-value="0">No</vs-radio>
-                    </li>
-                </ul>
-            </div>
-            <vs-divider>Permisos obsequios</vs-divider>
-            <!--PERIODO OBSEQUIO ADMIN-->
-            <div class="vx-col w-full mt-5">
-                Visible para Obsequios(Admin)
-                <ul class="flex mt-1">
-                    <li>
-                        <vs-radio v-model="periodo.obsequios_admin" vs-name="radios1obsequios_admin" vs-value="1">Si</vs-radio>
-                    </li>
-                    <li>
-                        <vs-radio v-model="periodo.obsequios_admin" class="ml-2" vs-name="radios1obsequios_admin" vs-value="0">No</vs-radio>
-                    </li>
-                </ul>
-            </div>
-            <!--PERIODO OBSEQUIO FACTURADOR-->
-            <div class="vx-col w-full mt-5">
-                Visible para Obsequios(Facturador)
-                <ul class="flex mt-1">
-                    <li>
-                        <vs-radio v-model="periodo.obsequios_facturador" vs-name="radios1obsequios_facturador" vs-value="1">Si</vs-radio>
-                    </li>
-                    <li>
-                        <vs-radio v-model="periodo.obsequios_facturador" class="ml-2" vs-name="radios1obsequios_facturador" vs-value="0">No</vs-radio>
-                    </li>
-                </ul>
-            </div>
-            <!--PERIODO OBSEQUIO GERENCIA-->
-            <div class="vx-col w-full mt-5">
-                Visible para Obsequios(Gerencia)
-                <ul class="flex mt-1">
-                    <li>
-                        <vs-radio v-model="periodo.obsequios_gerencia" vs-name="radios1obsequios_gerencia" vs-value="1">Si</vs-radio>
-                    </li>
-                    <li>
-                        <vs-radio v-model="periodo.obsequios_gerencia" class="ml-2" vs-name="radios1obsequios_gerencia" vs-value="0">No</vs-radio>
-                    </li>
-                </ul>
-            </div>
-            <!--PERIODO OBSEQUIO ASESOR-->
-            <div class="vx-col w-full mt-5">
-                Visible para Obsequios(Asesor)
-                <ul class="flex mt-1">
-                    <li>
-                        <vs-radio v-model="periodo.obsequio_asesor" vs-name="radios1obsequio_asesor" vs-value="1">Si</vs-radio>
-                    </li>
-                    <li>
-                        <vs-radio v-model="periodo.obsequio_asesor" class="ml-2" vs-name="radios1obsequio_asesor" vs-value="0">No</vs-radio>
-                    </li>
-                </ul>
-            </div>
-            <vs-divider>Permisos activación periodo</vs-divider>
-            <!--PERIODO OBSEQUIO ADMIN-->
-            <div class="vx-col w-full mt-5">
-                Visible para el asesor cambiar de período
-                <ul class="flex mt-1">
-                    <li>
-                        <vs-radio v-model="periodo.cambiar_periodo" vs-name="radios1cambiar_periodo" vs-value="1">Si</vs-radio>
-                    </li>
-                    <li>
-                        <vs-radio v-model="periodo.cambiar_periodo" class="ml-2" vs-name="radios1cambiar_periodo" vs-value="0">No</vs-radio>
-                    </li>
-                </ul>
-            </div>
-            <vs-divider color="warning">Limitacion para el asesor</vs-divider>
-            <div class="vx-col w-full mt-5">
-                <flat-pickr :config="configdateTimePicker" v-model="periodo.toDate" placeholder="Fecha Limite" class="m-1 inputx w-full" style="display: inline-block;" />
-            </div>
-            <br>
-            <vs-button @click="agregarPeriodo();" color="primary" type="filled">Guardar Cambios</vs-button>
-        </vs-popup>
-    </div>
-    <!--FIN DEL CONTENIDO POPUP PARA AGREGAR UN Agregar / Editar-->
-    <vx-card title="Periodo Escolar" v-if="usuario.id_group == '1'">
-        <!--PERIODOS ACTIVOS ASESOS CAMBIAR-->
-        <b class="font-semibold text-success">Períodos para asignación de instituciones:</b>
-        <ul class="features mt-1">
-            <li v-for="(item,key) in filtroCambioPeriodo" :key="key">
-                <span class="icon">
-                    <svg height="24" width="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M0 0h24v24H0z" fill="none"></path>
-                        <path fill="currentColor" d="M10 15.172l9.192-9.193 1.415 1.414L10 18l-6.364-6.364 1.414-1.414z"></path>
-                    </svg>
-                </span>
-                <span><strong>Periodo: </strong>{{ item.periodoescolar }}</span>
-            </li>
-        </ul>
-        <!--FIN PERIODOS ACTIVOS ASESORS PUEDE CAMBIAR-->
-        <small v-if="usuario.id_group == 1" align="left">Ruta: /a_periodos</small>
-        <p class="mt-3"> Hay {{ periodosActivos }} periodos activos. </p>
-        <!--Tabla para el listado de la tabla periodos-->
-        <vs-table stripe max-items="50" search pagination :data="arregloPeriodos">
-            <template slot="header">
-                <vs-button @click="limpiarcampos();addPeriodo();" style="margin-left: 5px;" color="success" type="filled">
-                    + Agregar periodo
-                </vs-button>
-            </template>
+        </div>
+
+        <!-- Tabla -->
+        <vs-table class="pe-tabla" max-items="50" search pagination :data="arregloPeriodos" no-data-text="No hay períodos registrados">
             <template slot="thead">
-                <!-- <vs-th>Nombre</vs-th> -->
-                <!-- <vs-th>Region</vs-th> -->
-                <!-- <vs-th>Fecha limite período</vs-th> -->
-                <!-- <vs-th>Cod. contrato</vs-th> -->
-                <vs-th width="25%">Periodo</vs-th>
-                <vs-th width="25%">Detalles</vs-th>
-                <vs-th width="30%">Estado</vs-th>
-                <vs-th width="20%">Acciones</vs-th>
+                <vs-th width="24%">Período</vs-th>
+                <vs-th width="17%">Porcentajes</vs-th>
+                <vs-th width="12%">Sistema contable</vs-th>
+                <vs-th width="30%">Permisos</vs-th>
+                <vs-th width="9%">Estado</vs-th>
+                <vs-th width="8%">Acciones</vs-th>
             </template>
             <template slot-scope="{data}">
-                <vs-tr :key="indextr" v-for="(tr, indextr) in data">
-                    <vs-td :data="data[indextr].periodoescolar">
-                        <p>
-                            id - {{ tr.idperiodoescolar }}
-                        </p>
-                        <p>
-                            <b><small>Región:</small></b><br>
-                            <label v-if="data[indextr].region_idregion == '1'">SIERRA</label>
-                            <label v-if="data[indextr].region_idregion == '2'">COSTA</label>
-                        </p>
-                        <p>
-                            <b><small>Periodo:</small></b><br>
-                            {{data[indextr].periodoescolar}}
-                        </p>
-                        <p>
-                            <b><small>Descripción:</small> </b><br>
-                            {{data[indextr].descripcion}}
-                        </p>
-                        <p>
-                            <b><small>Código contrato:</small> </b><br>
-                            {{ tr.codigo_contrato }}
-                        </p>
-                        <p>
-                            <b><small>Fecha limite periodo:</small>  </b><br>
-                            {{data[indextr].fecha_final}}
-                        </p>
+                <vs-tr :key="indextr" v-for="(tr, indextr) in data" :class="tr.estado == '1' ? 'pe-fila-activa' : 'pe-fila-inactiva'">
+                    <!-- Período -->
+                    <vs-td :data="tr.periodoescolar">
+                        <div class="pe-periodo-top">
+                            <span class="pe-id">#{{ tr.idperiodoescolar }}</span>
+                            <span class="pe-region" :class="tr.region_idregion == '1' ? 'pe-region-sierra' : 'pe-region-costa'">{{ tr.region_idregion == '1' ? 'Sierra' : (tr.region_idregion == '2' ? 'Costa' : '—') }}</span>
+                        </div>
+                        <div class="pe-periodo-nombre">{{ tr.periodoescolar }}</div>
+                        <div class="pe-periodo-desc">{{ tr.descripcion }}</div>
+                        <div class="pe-kv"><span class="pe-k">Código contrato</span><span class="pe-codigo">{{ tr.codigo_contrato }}</span></div>
+                        <div class="pe-kv"><span class="pe-k">Fecha límite</span><span class="pe-v">{{ tr.fecha_final }}</span></div>
                     </vs-td>
+
+                    <!-- Porcentajes -->
                     <vs-td>
-                        <b><small>% Descuento:</small></b> <br>
-                        {{ tr.porcentaje_descuento }}%<br />
-                        <b><small>Max % autorizado: </small></b> <br>
-                        {{ tr.maximo_porcentaje_autorizado }}%<br />
-                        <b><small>% Obsequios:</small> </b><br>
-                         {{ tr.porcentaje_obsequio }}%<br />
+                        <div class="pe-pct"><span>Descuento</span><b>{{ tr.porcentaje_descuento }}%</b></div>
+                        <div class="pe-pct"><span>Máx. autorizado</span><b>{{ tr.maximo_porcentaje_autorizado }}%</b></div>
+                        <div class="pe-pct"><span>Obsequios</span><b>{{ tr.porcentaje_obsequio }}%</b></div>
                     </vs-td>
-                    <vs-td :data="data[indextr].estado">
-                        <label v-if="data[indextr].estado == '1'" class="text-success">Activo</label>
-                        <label v-if="data[indextr].estado == '0'" class="text-danger">Inactivo</label>
-                        <vs-divider>Reportes:</vs-divider>
-                        <div class="flex" style="flex-direction: column;">
-                            <vs-chip v-if="tr.reporte_contabilidad == 1">Contabilidad</vs-chip>
-                            <vs-chip v-if="tr.reporte_gerencia == 1" style="margin: 5px 0px;">Gerencia</vs-chip>
-                        </div>
-                        <vs-divider>Pedidos:</vs-divider>
-                        <div class="flex" style="flex-direction: column;">
-                            <vs-chip v-if="tr.pedido_facturacion == 1">facturación</vs-chip>
-                            <vs-chip v-if="tr.pedido_gerencia == 1" style="margin: 5px 0px;">Gerencia</vs-chip>
-                            <vs-chip v-if="tr.pedido_bodega == 1" style="margin: 5px 0px;">Bodega</vs-chip>
-                            <vs-chip v-if="tr.pedido_asesor == 1" style="margin: 5px 0px;">Asesor</vs-chip>
-                        </div>
-                        <vs-divider>Fichero de mercado:</vs-divider>
-                        <div class="flex" style="flex-direction: column;">
-                            <vs-chip v-if="tr.permiso_fichero_mercado == 1">Activo</vs-chip>
-                            <vs-chip v-if="tr.permiso_fichero_mercado == 0">Inactivo</vs-chip>
-                        </div>
-                        <vs-divider>Obsequios</vs-divider>
-                        <div class="flex" style="flex-direction: column;">
-                            <vs-chip v-if="tr.obsequios_admin == 1">Admin</vs-chip>
-                            <vs-chip v-if="tr.obsequios_facturador == 1" style="margin: 5px 0px;">Facturador</vs-chip>
-                            <vs-chip v-if="tr.obsequios_gerencia == 1" style="margin: 5px 0px;">Gerencia</vs-chip>
-                            <vs-chip v-if="tr.obsequio_asesor == 1" style="margin: 5px 0px;">Asesor</vs-chip>
-                        </div>
-                        <!--CAMBIAR PERIODO-->
-                        <vs-chip v-if="tr.cambiar_periodo == 1" class="ml-2 mt-1" color="dark">Activo para asignar periodo</vs-chip>
+
+                    <!-- Sistema contable -->
+                    <vs-td>
+                        <span v-for="nom in nombresSistemas(tr.idperiodoescolar)" :key="'n' + tr.idperiodoescolar + nom" class="pe-sistema" :class="'pe-sistema-' + claseSistema(nom)">{{ nom }}</span>
                     </vs-td>
+
+                    <!-- Permisos -->
+                    <vs-td>
+                        <div class="pe-perm" v-for="g in gruposPermisos" v-if="g.tabla !== false" :key="g.titulo">
+                            <span class="pe-perm-k">{{ g.corto }}</span>
+                            <span class="pe-perm-v">
+                                <span class="pe-chip" v-for="n in permisosActivos(tr, g)" :key="g.titulo + n">{{ n }}</span>
+                                <span class="pe-vacio" v-if="!permisosActivos(tr, g).length">—</span>
+                            </span>
+                        </div>
+                        <span class="pe-chip pe-chip-oscuro" v-if="tr.cambiar_periodo == 1"><i class="fas fa-exchange-alt"></i> Activo para asignar periodo</span>
+                    </vs-td>
+
+                    <!-- Estado -->
+                    <vs-td :data="tr.estado">
+                        <span class="pe-estado" :class="tr.estado == '1' ? 'pe-estado-ok' : 'pe-estado-off'">{{ tr.estado == '1' ? 'Activo' : 'Inactivo' }}</span>
+                    </vs-td>
+
+                    <!-- Acciones -->
                     <vs-td :data="tr">
-                        <div class="flex">
-                            <vs-button type="border" size="small" icon-pack="feather" icon="icon-edit" class="mr-2" color="success" @click="update = true; openModal(data[indextr]);"></vs-button>
-                            <vs-button type="border" v-if="data[indextr].estado == '1'" size="small" icon-pack="feather" icon="icon-x" class="mr-2" color="danger" @click="desactivar(data[indextr].idperiodoescolar)"></vs-button>
-                            <vs-button color="primary" v-if="data[indextr].estado == '0'" size="small" type="border" icon-pack="feather" icon="icon-check" @click="activar(data[indextr].idperiodoescolar)"></vs-button>
+                        <div class="pe-acciones">
+                            <button type="button" class="pe-ico pe-ico-editar" title="Editar" @click="update = true; openModal(tr);"><i class="fas fa-pen"></i></button>
+                            <button type="button" v-if="tr.estado == '1'" class="pe-ico pe-ico-peligro" title="Desactivar" @click="desactivar(tr.idperiodoescolar)"><i class="fas fa-ban"></i></button>
+                            <button type="button" v-if="tr.estado == '0'" class="pe-ico pe-ico-ok" title="Activar" @click="activar(tr.idperiodoescolar)"><i class="fas fa-check"></i></button>
                         </div>
                     </vs-td>
                 </vs-tr>
             </template>
         </vs-table>
-    </vx-card>
+    </div>
 </div>
 </template>
 
@@ -373,7 +261,30 @@ export default {
             porcentaje_obsequio: 0,
             reporte_contabilidad:0,
             reporte_gerencia: 0,
+            sistemas_contables: [],
         },
+        sistemasCatalogo: [],
+        // Permisos del período: se usan en el formulario y en la tabla (el nombre de cada campo no cambia)
+        gruposPermisos: [
+            { titulo: 'Permisos reportes', corto: 'Reportes', icono: 'fa-chart-bar', items: [
+                { campo: 'reporte_contabilidad', label: 'Visible para reporte de contabilidad', chip: 'Contabilidad' },
+                { campo: 'reporte_gerencia', label: 'Visible para reporte de gerencia', chip: 'Gerencia' }] },
+            { titulo: 'Permisos pedidos', corto: 'Pedidos', icono: 'fa-clipboard-list', items: [
+                { campo: 'pedido_facturacion', label: 'Visible para pedidos (facturador)', chip: 'Facturación' },
+                { campo: 'pedido_gerencia', label: 'Visible para pedidos (gerencia)', chip: 'Gerencia' },
+                { campo: 'pedido_bodega', label: 'Visible para pedidos (bodega)', chip: 'Bodega' },
+                { campo: 'pedido_asesor', label: 'Visible para pedidos (asesor)', chip: 'Asesor' }] },
+            { titulo: 'Permisos fichero de mercado', corto: 'Fichero', icono: 'fa-folder-open', items: [
+                { campo: 'permiso_fichero_mercado', label: 'Visible para mostrar en fichero de mercado', chip: 'Activo' }] },
+            { titulo: 'Permisos obsequios', corto: 'Obsequios', icono: 'fa-gift', items: [
+                { campo: 'obsequios_admin', label: 'Visible para obsequios (admin)', chip: 'Admin' },
+                { campo: 'obsequios_facturador', label: 'Visible para obsequios (facturador)', chip: 'Facturador' },
+                { campo: 'obsequios_gerencia', label: 'Visible para obsequios (gerencia)', chip: 'Gerencia' },
+                { campo: 'obsequio_asesor', label: 'Visible para obsequios (asesor)', chip: 'Asesor' }] },
+            { titulo: 'Permisos activación periodo', corto: 'Activación', icono: 'fa-toggle-on', tabla: false, items: [
+                { campo: 'cambiar_periodo', label: 'Visible para el asesor cambiar de período', chip: 'Asesor cambia período' }] }
+        ],
+        mapaSistemas: {},
         configdateTimePicker: {
             enableTime: true,
             dateFormat: 'Y-m-d'
@@ -392,8 +303,47 @@ export default {
         console.log(me.usuario_id)
         me.getAdmin();
         me.getUserRoot(me.usuario);
+        me.cargarSistemasContables();
     },
     methods: {
+        claseSistema(nombre) {
+            return String(nombre).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+        },
+        esSi(campo) {
+            return Number(this.periodo[campo]) === 1;
+        },
+        permisosActivos(tr, grupo) {
+            return grupo.items.filter(p => Number(tr[p.campo]) === 1).map(p => p.chip);
+        },
+        // Sistema contable por periodo: catalogo activo (SICOM > Sistema Contable) y sistemas de cada periodo
+        cargarSistemasContables() {
+            let me = this;
+            me.$http.get(me.$server_url + 'api/sistemas-contables?solo_activos=1').then(res => {
+                me.sistemasCatalogo = (res.data && res.data.data) || [];
+            }).catch(() => { me.sistemasCatalogo = []; });
+            me.$http.get(me.$server_url + 'api/sistemas-contables/periodos').then(res => {
+                me.mapaSistemas = (res.data && res.data.data) || {};
+            }).catch(() => { me.mapaSistemas = {}; });
+        },
+        // Un periodo sin sistema configurado trabaja solo con Perseo
+        idsPerseo() {
+            let p = this.sistemasCatalogo.find(s => s.codigo === 'PERSEO');
+            return p ? [p.id] : [];
+        },
+        sistemaElegido(id) {
+            return this.periodo.sistemas_contables.indexOf(id) !== -1;
+        },
+        alternarSistema(id) {
+            let lista = this.periodo.sistemas_contables.slice();
+            let i = lista.indexOf(id);
+            if (i === -1) { lista.push(id); } else { lista.splice(i, 1); }
+            this.periodo.sistemas_contables = lista;
+        },
+        nombresSistemas(periodoId) {
+            let ids = this.mapaSistemas[periodoId] || [];
+            if (!ids.length) { return ['Perseo']; }
+            return this.sistemasCatalogo.length ? this.sistemasCatalogo.filter(s => ids.indexOf(s.id) !== -1).map(s => s.nombre) : [];
+        },
         validarkey_pvn_cantidad(event) {
             // Verificar si la tecla presionada es un número.
             if (!/\d/.test(event.key)) {
@@ -502,10 +452,17 @@ export default {
             formData.append('porcentaje_descuento', parseInt(me.periodo.porcentaje_descuento));
             formData.append('maximo_porcentaje_autorizado', parseInt(me.periodo.maximo_porcentaje_autorizado));
             formData.append('porcentaje_obsequio', parseInt(me.periodo.porcentaje_obsequio));
+            //sistema contable (Perseo, Contifico o ambos)
+            if (!me.periodo.sistemas_contables.length) {
+                me.$vs.notify({ text: 'Elija al menos un sistema contable', color: 'warning', iconPack: 'feather', icon: 'icon-alert-triangle' })
+                return
+            }
+            formData.append('sistemas_contables', me.periodo.sistemas_contables.join(','));
             me.$vs.loading()
             this.$http.post(this.$server_url + 'periodo', formData)
                 .then(res => {
                     me.getAdmin();
+                    me.cargarSistemasContables();
                     me.popupActivo1 = false
                     me.popupActivo2 = false
                     me.$vs.loading.close()
@@ -514,6 +471,16 @@ export default {
                         color: 'success',
                         iconPack: 'feather',
                         icon: 'icon-check'
+                    })
+                })
+                .catch(err => {
+                    me.$vs.loading.close()
+                    let d = err && err.response && err.response.data
+                    me.$vs.notify({
+                        text: (d && d.message) ? d.message : 'No se pudo guardar el período',
+                        color: 'danger',
+                        iconPack: 'feather',
+                        icon: 'icon-alert-triangle'
                     })
                 })
         },
@@ -551,6 +518,9 @@ export default {
                 this.periodo.porcentaje_descuento = data.porcentaje_descuento
                 this.periodo.maximo_porcentaje_autorizado = data.maximo_porcentaje_autorizado
                 this.periodo.porcentaje_obsequio = data.porcentaje_obsequio
+                //sistema contable: los del periodo, o solo Perseo si nunca se configuro
+                let ids = me.mapaSistemas[data.idperiodoescolar] || []
+                this.periodo.sistemas_contables = ids.length ? ids.slice() : this.idsPerseo()
                 me.popupActivo2 = true
             } else {
                 me.$vs.notify({
@@ -593,6 +563,7 @@ export default {
             this.periodo.porcentaje_descuento = 35
             this.periodo.maximo_porcentaje_autorizado = 45
             this.periodo.porcentaje_obsequio  = 2
+            this.periodo.sistemas_contables   = this.idsPerseo()
         },
         // desactivar el estado de la tabla
         desactivar(idperiodoescolar) {
@@ -689,4 +660,114 @@ export default {
 .features+* {
     margin-top: 1.25rem;
 }
+</style>
+
+<style>
+/* Períodos (Instituciones → Períodos): mismo patrón visual que Empresas y Sistema Contable, en el azul de la plataforma. Prefijo pe-. */
+.pe { --pe-primario: #046AE7; --pe-suave: #e6f0fd; --pe-borde: #e8eaf1; --pe-texto: #2c3e50; --pe-muted: #6b7388; }
+.pe-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin: 16px 0; padding: 16px 20px; background: #eef5fe; border: 1px solid #c3dafb; border-left: 4px solid var(--pe-primario); border-radius: 10px; box-shadow: 0 4px 18px rgba(34, 41, 47, .06); }
+.pe-titulo { display: flex; align-items: center; gap: 14px; }
+.pe-titulo-icono { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; background: var(--pe-primario); box-shadow: 0 6px 14px rgba(4, 106, 231, .3); }
+.pe-titulo h3 { margin: 0; font-size: 18px; font-weight: 800; color: var(--pe-texto); }
+.pe-titulo span { font-size: 13px; color: var(--pe-muted); }
+.pe-btn-nuevo { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; color: #fff; cursor: pointer; background: #28c76f; box-shadow: 0 6px 16px rgba(40, 199, 111, .3); }
+.pe-btn-nuevo:hover { background: #20b060; }
+.pe-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.pe-stat { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #fff; border: 1px solid var(--pe-borde); border-radius: 10px; box-shadow: 0 4px 18px rgba(34, 41, 47, .06); }
+.pe-stat > i { width: 38px; height: 38px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--c); background: #f5f6fa; border: 1px solid var(--c); }
+.pe-stat b { display: block; font-size: 20px; line-height: 1.1; color: var(--pe-texto); }
+.pe-stat span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--pe-muted); }
+.pe-asignacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 10px; padding: 18px 22px; background: #fff7e6; border: 1px solid #f7c873; border-left: 6px solid #ff9f43; border-radius: 10px; box-shadow: 0 4px 18px rgba(255, 159, 67, .18); }
+.pe-asignacion-cab { display: flex; align-items: center; gap: 14px; }
+.pe-asignacion-icono { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 19px; color: #fff; background: #ff9f43; flex: 0 0 auto; }
+.pe-asignacion-cab b { display: block; font-size: 16px; font-weight: 800; color: #7a4100; }
+.pe-asignacion-cab span { font-size: 13px; color: #8a6a3c; }
+.pe-asignacion-lista { display: flex; flex-wrap: wrap; gap: 10px; }
+.pe-asignacion-item { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; font-size: 15px; font-weight: 800; color: #fff; background: #046AE7; border-radius: 8px; box-shadow: 0 4px 12px rgba(4, 106, 231, .3); }
+.pe-asignacion-item i { font-size: 14px; }
+.pe-chip { display: inline-block; margin: 2px 4px 2px 0; padding: 3px 10px; font-size: 12.5px; font-weight: 600; color: #334155; background: #eef2f7; border: 1px solid #d5dde8; border-radius: 12px; }
+.pe-chip-ok { color: #0d5c2e; background: #d4f5e2; border-color: #8fdcae; }
+.pe-chip-oscuro { color: #fff; background: #475569; border-color: #475569; }
+/* Tabla: filas tipo tarjeta */
+.pe-tabla .vs-table--tbody-table { border-collapse: separate; border-spacing: 0 12px; }
+.pe-tabla .vs-table--tbody-table .tr-values td { background: #fff; padding: 26px 24px; vertical-align: top; border-top: 1px solid var(--pe-borde); border-bottom: 1px solid var(--pe-borde); }
+.pe-tabla .vs-table--tbody-table .tr-values td:first-child { border-left: 4px solid #28c76f; border-radius: 8px 0 0 8px; padding-left: 30px; }
+.pe-tabla .vs-table--tbody-table .tr-values td:last-child { border-right: 1px solid var(--pe-borde); border-radius: 0 8px 8px 0; padding-right: 30px; }
+.pe-tabla .pe-fila-inactiva td { background: #f8f9fb !important; }
+.pe-tabla .pe-fila-inactiva td:first-child { border-left-color: #ea5455 !important; }
+.pe-tabla .vs-table--thead th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--pe-muted); }
+.pe-periodo-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pe-id { font-family: Consolas, monospace; font-weight: 700; color: var(--pe-muted); }
+.pe-region { padding: 2px 10px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; border-radius: 4px; border: 1px solid; }
+.pe-region-sierra { color: #0b5d75; background: #d9f3f7; border-color: #9fd9e3; }
+.pe-region-costa { color: #8a5200; background: #fff1d6; border-color: #f2c48a; }
+.pe-periodo-nombre { font-size: 16px; font-weight: 800; color: var(--pe-texto); }
+.pe-periodo-desc { font-size: 13.5px; color: var(--pe-muted); margin: 2px 0 12px; }
+.pe-kv { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13.5px; }
+.pe-k { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--pe-muted); min-width: 108px; }
+.pe-v { color: var(--pe-texto); font-weight: 600; }
+.pe-codigo { padding: 1px 8px; font-family: Consolas, monospace; font-size: 13px; font-weight: 700; color: #0553b8; background: var(--pe-suave); border-radius: 4px; }
+.pe-pct { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 8px 0; border-bottom: 1px dotted #dbe1ea; font-size: 13px; }
+.pe-pct:last-child { border-bottom: none; }
+.pe-pct span { color: var(--pe-muted); font-weight: 600; }
+.pe-pct b { font-size: 15px; color: var(--pe-texto); }
+.pe-sistema { display: block; width: max-content; margin-bottom: 8px; padding: 6px 14px; font-size: 12.5px; font-weight: 800; color: #fff; background: #475569; border-radius: 4px; }
+.pe-sistema-perseo { background: #046AE7; }
+.pe-sistema-contifico { background: #0d7a3c; }
+.pe-perm { display: flex; gap: 12px; align-items: baseline; padding: 7px 0; border-bottom: 1px dotted #dbe1ea; }
+.pe-perm-k { flex: 0 0 74px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--pe-muted); }
+.pe-perm-v { flex: 1; }
+.pe-vacio { color: #a3a9bd; }
+.pe-estado { display: inline-block; padding: 6px 14px; font-size: 12.5px; font-weight: 800; border-radius: 4px; border: 1px solid; }
+.pe-estado-ok { color: #0d5c2e; background: #d4f5e2; border-color: #8fdcae; }
+.pe-estado-off { color: #8a1f1f; background: #fde2e2; border-color: #f0a3a3; }
+.pe-acciones { display: flex; gap: 12px; align-items: center; }
+.pe-ico { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer; color: #475569; }
+.pe-ico:hover { background: #f1f5f9; }
+.pe-ico-editar { color: #046AE7; border-color: #9cc3f2; }
+.pe-ico-ok { color: #0d7a3c; border-color: #8fdcae; }
+.pe-ico-peligro { color: #c62828; border-color: #f0a3a3; }
+/* Modal */
+.pe-popup .vs-popup { width: 820px; max-width: 96vw; border-radius: 14px; overflow: visible; }
+.pe-popup .vs-popup--header { position: relative; min-height: 52px; padding-right: 60px; border-radius: 14px 14px 0 0; background: #046AE7; }
+.pe-popup .vs-popup--title { width: 100%; }
+.pe-popup .vs-popup--title h3 { color: #fff; font-weight: 800; font-size: 16px; }
+.pe-popup .vs-popup--close { position: absolute !important; top: 50% !important; right: 14px !important; transform: translateY(-50%) !important; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #fff; color: #046AE7; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); cursor: pointer; z-index: 5; }
+.pe-popup .vs-popup--close:hover { background: #fde8e8; color: #d12e2e; transform: translateY(-50%) scale(1.08) !important; }
+.pe-popup .vs-popup--content { max-height: 78vh; padding: 18px 20px; border-radius: 0 0 14px 14px; background: #f7f7fb; }
+.pe-seccion { margin-bottom: 14px; padding: 16px 18px; background: #fff; border: 1px solid #e8eaf1; border-radius: 12px; }
+.pe-seccion-titulo { margin-bottom: 12px; padding-bottom: 8px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #046AE7; border-bottom: 1px solid #eef0f6; }
+.pe-seccion-titulo i { margin-right: 6px; }
+.pe-seccion-aviso { border-left: 4px solid #ff9f43; }
+.pe-seccion-contable { border-left: 4px solid #046AE7; }
+.pe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+.pe-grid3 { grid-template-columns: repeat(3, 1fr); }
+.pe-ancho { grid-column: 1 / -1; }
+.pe-campo label { display: block; margin-bottom: 5px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #6b7388; }
+.pe-input { width: 100%; height: 42px; padding: 0 12px; font-family: inherit; font-size: 14.5px; color: #1e293b; background: #fbfbfe; border: 1px solid #e0e3ec; border-radius: 8px; outline: none; transition: border-color .15s, box-shadow .15s; }
+.pe-input:focus { border-color: #046AE7; box-shadow: 0 0 0 3px rgba(4, 106, 231, .15); background: #fff; }
+/* El % va pegado al número: se repite el valor invisible para que el símbolo quede justo a su lado (solo visual) */
+.pe-input-pct { position: relative; }
+.pe-input-pct .pe-pct-simbolo { position: absolute; left: 13px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 14.5px; font-weight: 700; color: #6b7388; pointer-events: none; white-space: pre; }
+.pe-input-pct .pe-pct-simbolo i { visibility: hidden; font-style: normal; font-weight: 400; }
+.pe-segmento { display: inline-flex; padding: 3px; background: #f1f3f9; border-radius: 10px; }
+.pe-segmento button { padding: 8px 20px; font-size: 14px; font-weight: 700; color: #6b7280; background: transparent; border: none; border-radius: 8px; cursor: pointer; }
+.pe-segmento button.pe-on { color: #fff; background: #046AE7; box-shadow: 0 2px 6px rgba(4, 106, 231, .3); }
+.pe-segmento button.pe-on.pe-off { background: #8a91a5; box-shadow: none; }
+.pe-segmento-sn button { padding: 6px 18px; }
+.pe-permiso { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dotted #dbe1ea; font-size: 14px; color: #2c3e50; }
+.pe-permiso:last-child { border-bottom: none; }
+.pe-botones { display: flex; gap: 14px; margin-top: 6px; }
+.pe-btn { padding: 11px 26px; font-size: 14px; font-weight: 700; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+.pe-btn-guardar { color: #fff; background: #046AE7; box-shadow: 0 6px 14px rgba(4, 106, 231, .28); }
+.pe-btn-guardar:hover { background: #0555bd; }
+.pe-btn-cancelar { color: #c62828; background: #fff; border-color: #f0a3a3; }
+/* Sistema contable (selector de botones con casilla) */
+.psc-ayuda { margin: 0 0 10px; font-size: 13px; color: #64748b; }
+.psc-opciones { display: flex; flex-wrap: wrap; gap: 12px; }
+.psc-opcion { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 15px; font-weight: 700; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; }
+.psc-opcion:hover { background: #f1f5f9; }
+.psc-opcion-on { color: #fff; background: #046AE7; border-color: #046AE7; }
+.psc-opcion-on:hover { background: #0555bd; }
+.psc-vacio, .psc-error { display: block; margin-top: 6px; font-size: 13px; color: #c62828; }
 </style>

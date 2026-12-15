@@ -276,6 +276,57 @@
           </div>
         </div>
 
+        <div v-if="form.nivel === 'N2'" class="gema-field">
+          <label class="gema-label">Gráfica del colaborador</label>
+          <label class="gema-row">
+            <input v-model="form.visible_colaborador" type="checkbox" />
+            <span>El colaborador ve la gráfica de este KPI</span>
+          </label>
+          <span class="gema-faint">Si no lo marca, solo la ve quien valida (o el colaborador, si el jefe activa «Mostrar todas las gráficas al colaborador»).</span>
+        </div>
+
+        <div v-if="form.nivel === 'N2' && !formulaEsConsolidada" class="gema-grid-2">
+          <div class="gema-field">
+            <label class="gema-label">KPI individual</label>
+            <label class="gema-row">
+              <input v-model="form.captura_individual" type="checkbox" />
+              <span>Se calcula por colaborador con sus actividades de "Mi día"</span>
+            </label>
+            <span class="gema-faint">Nadie lo captura a mano. Si no lo marca, lo captura el jefe y aplica a toda la unidad.</span>
+          </div>
+
+          <div v-if="form.captura_individual" class="gema-field">
+            <label class="gema-label">Qué se mide de las actividades *</label>
+            <select v-model="form.origen_metrica" class="gema-select">
+              <option :value="null" disabled>Seleccione...</option>
+              <option value="actividades">Número de actividades</option>
+              <option value="cantidad">Suma de la cantidad (p. ej. páginas)</option>
+              <option value="horas">Suma de horas</option>
+            </select>
+          </div>
+        </div>
+
+        <template v-if="form.nivel === 'N2' && !formulaEsConsolidada && form.captura_individual">
+          <div class="gema-field">
+            <label class="gema-label">Categorías que cuentan</label>
+            <div v-if="categoriasUnidad.length" class="gema-row" style="flex-wrap: wrap">
+              <label v-for="c in categoriasUnidad" :key="c.categoria_id" class="gema-row" style="margin-right: 12px">
+                <input v-model="form.origen_categorias" type="checkbox" :value="c.categoria_id" />
+                <span>{{ c.nombre }}</span>
+              </label>
+            </div>
+            <span class="gema-faint">{{ categoriasUnidad.length ? 'Sin marcar ninguna cuentan todas las de la unidad.' : 'Elija primero la unidad del KPI.' }}</span>
+          </div>
+
+          <div class="gema-field">
+            <label class="gema-label">Valor del equipo</label>
+            <select v-model="form.agregacion" class="gema-select">
+              <option value="promedio">Promedio de las personas</option>
+              <option value="suma">Suma de las personas (total del equipo)</option>
+            </select>
+          </div>
+        </template>
+
         <div class="gema-field">
           <label class="gema-label">Formula en palabras</label>
           <textarea
@@ -284,6 +335,22 @@
             rows="2"
             placeholder="Ej: Capacitaciones realizadas / Capacitaciones planeadas (del mes)"
           ></textarea>
+        </div>
+
+        <!-- Respuestas fijas: el capturador elige en vez de escribir el número -->
+        <div v-if="!formulaEsConsolidada && !form.captura_individual && formulaAdmiteOpciones" class="gema-field">
+          <label class="gema-label">Respuestas fijas (opcional)</label>
+          <div v-for="(o, i) in form.opciones_captura" :key="i" class="gema-row" style="margin-bottom: 4px">
+            <input v-model.trim="o.texto" class="gema-input" type="text" placeholder="Texto (p. ej. Se reunió)" style="flex: 1" />
+            <input v-model.number="o.valor" class="gema-input" type="number" step="any" placeholder="Valor" style="width: 90px" />
+            <button class="gema-btn is-sm is-icon is-danger" type="button" @click="form.opciones_captura.splice(i, 1)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </div>
+          <div class="gema-row">
+            <button class="gema-btn is-sm" type="button" @click="form.opciones_captura.push({ texto: '', valor: null })">Agregar respuesta</button>
+            <span class="gema-faint">Con dos o más, quien captura elige una en vez de escribir el número. Ej.: Se reunió = 1, No se reunió = 0,5.</span>
+          </div>
         </div>
 
         <p v-if="formulaEsConsolidada" class="gema-alert is-warn">
@@ -420,7 +487,7 @@ export default {
       verInactivos: false,
       kpis: [],
       catalogos: { frecuencias: [], unidades_medida: [], operadores_target: [], formulas: [] },
-      opciones: { departamentos: [], accountables: [], candidatos_componente: [], pilares: [] },
+      opciones: { departamentos: [], accountables: [], candidatos_componente: [], pilares: [], categorias: [] },
       metas: [],
       objetivos: [],
       panel: false,
@@ -432,12 +499,12 @@ export default {
       columnas: [
         { clave: 'nivel', titulo: 'Nivel', ancho: '62px' },
         { clave: 'unidad', titulo: 'Und.', ancho: '58px', valor: (k) => (k.departamento ? k.departamento.tdp_iniciales : 'GG') },
-        { clave: 'nombre', titulo: 'KPI' },
-        { clave: 'pilar', titulo: 'Pilar', ancho: '130px', valor: (k) => (k.pilar ? k.pilar.nombre : '') },
-        { clave: 'frecuencia', titulo: 'Frecuencia', ancho: '100px', valor: (k) => (k.frecuencia ? k.frecuencia.nombre : '') },
-        { clave: 'unidad_medida', titulo: 'Medida', ancho: '150px', valor: (k) => (k.unidad_medida ? k.unidad_medida.nombre : '') },
-        { clave: 'target_legible', titulo: 'Target', ancho: '170px' },
-        { clave: 'accountable', titulo: 'Responsable', ancho: '160px', valor: (k) => (k.accountable ? k.accountable.nombres : '') },
+        { clave: 'nombre', titulo: 'KPI', clase: 'gema-col-fluido' },
+        { clave: 'pilar', titulo: 'Pilar', ancho: '104px', valor: (k) => (k.pilar ? k.pilar.nombre : '') },
+        { clave: 'frecuencia', titulo: 'Frecuencia', ancho: '96px', valor: (k) => (k.frecuencia ? k.frecuencia.nombre : '') },
+        { clave: 'unidad_medida', titulo: 'Medida', ancho: '100px', valor: (k) => (k.unidad_medida ? k.unidad_medida.nombre : '') },
+        { clave: 'target_legible', titulo: 'Target', ancho: '130px' },
+        { clave: 'accountable', titulo: 'Responsable', ancho: '130px', valor: (k) => (k.accountable ? k.accountable.nombres : '') },
         { clave: 'acciones', titulo: 'Acciones', acciones: true }
       ]
     }
@@ -472,6 +539,18 @@ export default {
 
     formulaSeleccionada () {
       return this.catalogos.formulas.find((f) => f.formula_id === this.form.formula_id)
+    },
+
+    /** Las respuestas fijas solo tienen sentido con captura directa. */
+    formulaAdmiteOpciones () {
+      const f = this.formulaSeleccionada
+
+      return !!f && ['valor_directo', 'escala'].includes(f.tipo)
+    },
+
+    /** Categorías de actividad de la unidad del KPI, para ligarlo a "Mi día". */
+    categoriasUnidad () {
+      return (this.opciones.categorias || []).filter((c) => c.tdp_id === this.form.tdp_id)
     },
 
     formulaEsConsolidada () {
@@ -532,6 +611,12 @@ export default {
         formula_texto: '',
         accountable_idusuario: null,
         tipo_ingreso: 'manual',
+        captura_individual: false,
+        visible_colaborador: false,
+        agregacion: 'promedio',
+        origen_metrica: null,
+        origen_categorias: [],
+        opciones_captura: [],
         orden: null,
         estado: true
       }
@@ -624,6 +709,14 @@ export default {
         formula_texto: kpi.formula_texto || '',
         accountable_idusuario: kpi.accountable_idusuario,
         tipo_ingreso: kpi.tipo_ingreso,
+        captura_individual: !!kpi.captura_individual,
+        visible_colaborador: !!kpi.visible_colaborador,
+        agregacion: kpi.agregacion || 'promedio',
+        origen_metrica: kpi.origen_metrica || null,
+        origen_categorias: kpi.origen_categorias
+          ? String(kpi.origen_categorias).split(',').map((n) => Number(n)).filter(Boolean)
+          : [],
+        opciones_captura: (kpi.opciones_captura || []).map((o) => ({ texto: o.texto, valor: o.valor })),
         orden: kpi.orden,
         estado: !!kpi.estado
       }

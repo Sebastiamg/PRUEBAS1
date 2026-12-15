@@ -1,22 +1,5 @@
 <template>
-  <!-- Toast Container - Fuera del dashboard para máxima prioridad -->
   <div>
-    <div class="toast-container">
-      <div
-        v-for="toast in toasts"
-        :key="toast.id"
-        class="toast"
-        :class="toast.tipo"
-      >
-        <span class="toast-icon">
-          {{ toast.tipo === 'success' ? '✓' : '✕' }}
-        </span>
-        <div class="toast-content">
-          <p class="toast-message">{{ toast.mensaje }}</p>
-        </div>
-      </div>
-    </div>
-
     <div class="dashboard-admin animate-fade-in">
       <!-- Contenedor principal con bordes redondeados -->
       <div class="main-container">
@@ -116,6 +99,7 @@
         <div v-else-if="vistaActual === 'firmas'" class="animate-fade-in">
           <GestionFirmas
             :capacitacionId="capacitacionSeleccionada"
+            :idusuario="admin ? admin.idusuario : null"
             @volver="volver"
             @show-toast="handleToast"
           />
@@ -224,7 +208,6 @@ export default {
     return {
       admin: null,
       vistaActual: 'dashboard',
-      toasts: [],
       capacitacionSeleccionada: null,
       encuestaSeleccionada: null,
       formKey: 0
@@ -255,12 +238,16 @@ export default {
   },
   methods: {
     handleToast({ mensaje, tipo }) {
-      const id = Date.now();
-      this.toasts.push({ id, mensaje, tipo });
-
-      setTimeout(() => {
-        this.toasts = this.toasts.filter(toast => toast.id !== id);
-      }, 4000);
+      // Notificación global de la plataforma
+      const colores = { success: 'success', error: 'danger', warning: 'warning', info: 'primary' };
+      const iconos = { success: 'icon-check', error: 'icon-alert-triangle', warning: 'icon-alert-triangle', info: 'icon-info' };
+      this.$vs.notify({
+        text: mensaje,
+        color: colores[tipo] || 'primary',
+        iconPack: 'feather',
+        icon: iconos[tipo] || 'icon-info',
+        time: 4000
+      });
     },
     verAnalytics(id) {
       this.capacitacionSeleccionada = id;

@@ -88,7 +88,7 @@
               </span>
               <span class="metrica-item">
                 <Icon name="target" size="1.1em" />
-                Mínimo: {{ cap.puntaje_minimo_aprobacion }}%
+                {{ cap.sin_calificacion ? 'Sin calificación' : 'Mínimo: ' + cap.puntaje_minimo_aprobacion + '%' }}
               </span>
             </div>
 
@@ -114,7 +114,7 @@
                 Intentos ilimitados
               </span>
               
-              <span v-if="cap.mejor_puntaje" class="mejor-puntaje">
+              <span v-if="cap.mejor_puntaje && !cap.sin_calificacion" class="mejor-puntaje">
                 Mejor puntaje: <strong>{{ cap.mejor_puntaje }}%</strong>
               </span>
             </div>
@@ -405,12 +405,12 @@ export default {
 .header-section h2 {
   margin: 0 0 4px 0;
   font-size: 1.8rem;
-  color: #60a5fa;
+  color: var(--cp-acento);
 }
 
 .header-section p {
   margin: 0;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 0.95rem;
 }
 
@@ -427,10 +427,10 @@ export default {
   align-items: center;
   gap: 8px;
   padding: 12px 20px;
-  background-color: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--cp-linea);
+  border: 1px solid var(--cp-linea-fuerte);
   border-radius: 8px;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-weight: 500;
   font-size: 0.95rem;
   cursor: pointer;
@@ -440,7 +440,7 @@ export default {
 .filter-tab:hover {
   background-color: rgba(59, 130, 246, 0.1);
   border-color: rgba(59, 130, 246, 0.3);
-  color: #60a5fa;
+  color: var(--cp-acento);
 }
 
 .filter-tab.active {
@@ -470,7 +470,7 @@ export default {
   align-items: center;
   justify-content: center;
   padding: 60px 20px;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .spinner {
@@ -494,8 +494,8 @@ export default {
 }
 
 .capacitacion-item {
-  background-color: #1e293b;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-superficie-2);
+  border: 1px solid var(--cp-linea);
   border-radius: 12px;
   overflow: hidden;
   transition: all 0.3s;
@@ -531,7 +531,7 @@ export default {
 .cap-header h3 {
   margin: 0;
   font-size: 1.3rem;
-  color: #60a5fa;
+  color: var(--cp-acento);
 }
 
 .badge-aprobado,
@@ -549,11 +549,11 @@ export default {
 
 .badge-en-progreso {
   background-color: rgba(251, 146, 60, 0.1);
-  color: #fb923c;
+  color: var(--cp-naranja);
 }
 
 .cap-descripcion {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 0.95rem;
   line-height: 1.6;
   margin-bottom: 16px;
@@ -571,7 +571,7 @@ export default {
   align-items: center;
   gap: 6px;
   font-size: 0.9rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .metrica-item .icono {
@@ -584,7 +584,7 @@ export default {
 
 .progreso-label {
   font-size: 0.85rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   margin-bottom: 6px;
   font-weight: 600;
 }
@@ -592,7 +592,7 @@ export default {
 .progreso-barra {
   width: 100%;
   height: 10px;
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-linea);
   border-radius: 5px;
   overflow: hidden;
 }
@@ -608,7 +608,7 @@ export default {
   display: flex;
   gap: 24px;
   font-size: 0.9rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   margin-bottom: 8px;
 }
 
@@ -638,7 +638,7 @@ export default {
   align-items: center;
   gap: 8px;
   font-size: 0.85rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   padding: 6px 10px;
   background-color: rgba(148, 163, 184, 0.05);
   border-radius: 6px;
@@ -655,7 +655,7 @@ export default {
 
 .alerta-no-disponible {
   font-size: 0.85rem;
-  color: #fb923c;
+  color: var(--cp-naranja);
   padding: 10px 14px;
   background-color: rgba(251, 146, 60, 0.1);
   border-left: 3px solid #fb923c;
@@ -730,7 +730,7 @@ export default {
 
 .btn-secundario {
   background-color: transparent;
-  color: #60a5fa;
+  color: var(--cp-acento);
   border: 1px solid rgba(96, 165, 250, 0.3);
 }
 
@@ -752,7 +752,7 @@ export default {
 }
 
 .empty-state h3 {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   margin-bottom: 8px;
   font-size: 1.5rem;
 }

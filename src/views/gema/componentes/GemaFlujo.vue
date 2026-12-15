@@ -2,15 +2,15 @@
   <section class="gema-card gema-flujo">
     <header class="gema-card-head">
       <div class="gema-row">
-        <span class="gema-h2">Su proceso en Gestion Estrategica</span>
-        <span v-if="resumen.al_dia" class="gema-chip is-verde">al dia</span>
+        <span class="gema-h2">Su proceso en Gestión Estratégica</span>
+        <span v-if="resumen.al_dia" class="gema-chip is-verde">al día</span>
         <span v-else class="gema-chip is-ambar">
           {{ resumen.pendientes }} {{ resumen.pendientes === 1 ? 'paso pendiente' : 'pasos pendientes' }}
         </span>
       </div>
 
       <button class="gema-btn is-quiet is-sm" type="button" @click="colapsado = !colapsado">
-        {{ colapsado ? 'Ver los pasos' : 'Ocultar' }}
+        {{ colapsado ? 'Ver todos los pasos' : 'Ocultar pasos' }}
       </button>
     </header>
 
@@ -23,7 +23,7 @@
       </div>
 
       <router-link class="gema-btn is-primary" :to="{ name: siguiente.ruta }">
-        Ir
+        Ir a este paso
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6" /></svg>
       </router-link>
     </div>
@@ -36,7 +36,7 @@
     </div>
 
     <!-- La secuencia completa, agrupada por cada cuanto se hace -->
-    <div v-if="!colapsado" class="gema-flujo-fases">
+    <div v-if="!colapsado && (cargando || fases.length)" class="gema-flujo-fases">
       <div v-if="cargando" class="gema-empty">Cargando su proceso...</div>
 
       <div v-for="fase in fases" v-else :key="fase.clave" class="gema-flujo-fase">
@@ -99,7 +99,9 @@ export default {
   data () {
     return {
       // Se recuerda si el usuario prefiere verlo plegado.
-      colapsado: localStorage.getItem('gema_flujo_colapsado') === '1'
+      // Por defecto plegado: el inicio muestra solo lo siguiente por hacer y los
+      // pasos completos quedan a un clic (ya estan en el menu de la izquierda).
+      colapsado: localStorage.getItem('gema_flujo_colapsado') !== '0'
     }
   },
 
@@ -138,7 +140,7 @@ export default {
 }
 
 .gema-flujo-sig-nombre {
-  font-size: var(--gema-fs-md);
+  font-size: var(--gema-fs-lg);
   font-weight: 600;
   color: var(--gema-text);
 }

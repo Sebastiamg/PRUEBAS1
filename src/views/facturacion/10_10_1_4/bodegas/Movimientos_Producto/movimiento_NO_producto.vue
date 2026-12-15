@@ -111,11 +111,11 @@
                     <div class="mv-acciones">
                         <button v-if="tr.fmp_estado == 0 || tr.fmp_estado == 2" type="button" class="mv-btn mv-btn-editar" @click="idmovimiento = tr;getEditar(tr);"><i class="fas fa-pen"></i> Editar</button>
                         <button v-if="tr.fmp_estado == 1 || tr.fmp_estado == 3 || tr.fmp_estado == 4" type="button" class="mv-btn mv-btn-obs" @click="idmovimiento = tr;getEditarObservacion(tr);"><i class="fas fa-comment-dots"></i> Editar Observación</button>
-                        <button v-if="contificoPendiente(tr)" type="button" class="mv-btn mv-btn-contifico" @click="abrirEnviarContifico(tr)"><i class="fas fa-paper-plane"></i> Enviar a Contifico</button>
+                        <button v-if="contificoPendiente(tr) && contificoDisponible(tr.id_periodo)" type="button" class="mv-btn mv-btn-contifico" @click="abrirEnviarContifico(tr)"><i class="fas fa-paper-plane"></i> Enviar a Contifico</button>
                         <button v-if="tr.fmp_estado == 1" type="button" class="mv-btn mv-btn-pdf" @click="idmovimiento=tr;verificacionIngresoEgreso=1;popupDocumentoIngresoNO = true"><i class="far fa-file-pdf"></i> PDF Ingreso</button>
                         <button v-if="tr.fmp_estado == 3" type="button" class="mv-btn mv-btn-pdf" @click="idmovimiento=tr;verificacionIngresoEgreso=2;popupDocumentoIngresoNO = true"><i class="far fa-file-pdf"></i> PDF Egreso</button>
                         <button v-if="tr.fmp_estado == 4" type="button" class="mv-btn mv-btn-pdf" @click="idmovimiento=tr;verificacionIngresoEgreso=3;popupDocumentoComboNO = true"><i class="far fa-file-pdf"></i> PDF Combos</button>
-                        <button v-if="puedeRevertir(tr)" type="button" class="mv-btn mv-btn-revertir" @click="abrirRevertir(tr)"><i class="fas fa-undo"></i> Revertir</button>
+                        <button v-if="puedeRevertir(tr) && contificoDisponible(tr.id_periodo)" type="button" class="mv-btn mv-btn-revertir" @click="abrirRevertir(tr)"><i class="fas fa-undo"></i> Revertir</button>
                         <button v-if="tr.fmp_estado == 0 || tr.fmp_estado == 2" type="button" class="mv-btn mv-btn-eliminar" @click="getPreguntaEliminarMovimientoNO(tr); idmovimiento = tr;"><i class="fas fa-trash-alt"></i> Eliminar</button>
                     </div>
                 </vs-td>
@@ -348,6 +348,7 @@
 import Vue from "vue";
 import axios from "axios";
 import vSelect from "vue-select";
+import ContificoActivoMixin from "@/mixins/ContificoActivoMixin";
 import { leerPrecios, borrarPrecios, normalizarPrecio as normalizarPrecioFn } from "./preciosMovimiento";
 const NuevoIngresoNO = () => import('./movimiento_NO_producto_Ingreso')
 const GenerarEgresoNO = () => import('./movimiento_NO_producto_Egreso')
@@ -357,6 +358,11 @@ const eliminarMovimientoNO = () => import('./movimiento_NO_producto_Eliminar.vue
 const ObservacionMovimientoNO = () => import('./movimiento_NO_producto_Observacion.vue')
 const VerificacionProductosContifico = () => import('./VerificacionProductosContifico.vue')
 export default {
+    mixins: [ContificoActivoMixin],
+    watch: {
+        // Contifico activo por periodo (configuracion_general): solo se ofrece enviar o revertir si el periodo lo tiene activo
+        MovimientoProducto(lista) { this.cargarContificoPeriodos((lista || []).map(m => m.id_periodo)); }
+    },
     data() {
         return {
             options1: [{
@@ -1160,7 +1166,7 @@ export default {
     gap: 14px;
     margin-bottom: 16px;
     padding: 16px 20px;
-    background: linear-gradient(135deg, #f3f1ff 0%, #ffffff 80%);
+    background: #f3f1ff;
     border: 1px solid #d9d3fb;
     border-left: 4px solid var(--mv-primario);
     border-radius: 14px;
@@ -1176,7 +1182,7 @@ export default {
     justify-content: center;
     font-size: 20px;
     color: #fff;
-    background: linear-gradient(135deg, #7367f0, var(--mv-primario));
+    background: var(--mv-primario);
     box-shadow: 0 6px 14px rgba(91, 60, 196, .3);
 }
 .mv-titulo h3 { margin: 0; font-size: 17px; font-weight: 800; color: var(--mv-texto); }
@@ -1192,7 +1198,7 @@ export default {
     font-weight: 700;
     color: #fff;
     cursor: pointer;
-    background: linear-gradient(135deg, #3ad18a, #1f9d57);
+    background: #28c76f;
     box-shadow: 0 6px 16px rgba(40, 199, 111, .3);
     transition: transform .1s, box-shadow .15s;
 }
@@ -1293,7 +1299,7 @@ export default {
     font-weight: 700;
     color: #fff;
     cursor: pointer;
-    background: linear-gradient(135deg, #7367f0, var(--mv-primario));
+    background: var(--mv-primario);
     box-shadow: 0 6px 14px rgba(91, 60, 196, .28);
     transition: transform .1s;
 }
@@ -1373,9 +1379,9 @@ export default {
     font-weight: 800;
     color: #fff;
 }
-.mv-t-ING   { background: linear-gradient(135deg, #3ad18a, #1f9d57); }
-.mv-t-EGR   { background: linear-gradient(135deg, #ffb35c, #ff9f43); }
-.mv-t-COMBO { background: linear-gradient(135deg, #7367f0, #5b3cc4); }
+.mv-t-ING   { background: #28c76f; }
+.mv-t-EGR   { background: #ff9f43; }
+.mv-t-COMBO { background: #7367f0; }
 .mv-t-OTRO  { background: #6b7280; }
 .mv-codigo {
     margin-top: 8px;
@@ -1425,7 +1431,7 @@ export default {
     font-weight: 700;
     line-height: 1.4;
 }
-.mv-pill-ok   { background: linear-gradient(135deg, #00cfe8, #0b8fb3); }
+.mv-pill-ok   { background: #00cfe8; }
 .mv-pill-pend { background: #ff9f43; }
 
 /* Acciones */
@@ -1449,7 +1455,7 @@ export default {
 .mv-btn-editar   { background: #e5f8ed; color: #1f9d57; border-color: #bfe8cf; }
 .mv-btn-obs      { background: #fff4e5; color: #d97706; border-color: #fadcb0; }
 .mv-btn-pdf      { background: var(--mv-primario-suave); color: var(--mv-primario); border-color: #d9d3fb; }
-.mv-btn-contifico { background: linear-gradient(135deg, #3ad18a, #1f9d57); color: #fff; }
+.mv-btn-contifico { background: #28c76f; color: #fff; }
 .mv-btn-eliminar { background: #fff; color: #d12e2e; border-color: #f3c0c0; }
 .mv-btn-eliminar:hover { background: #fde8e8; }
 

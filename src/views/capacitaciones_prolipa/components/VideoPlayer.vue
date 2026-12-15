@@ -12,7 +12,7 @@
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowfullscreen
         class="video-iframe"
-        @load="onVideoLoad"
+        @load="iframeCargado"
       ></iframe>
     </div>
 
@@ -28,7 +28,7 @@
         allow="autoplay; fullscreen; picture-in-picture"
         allowfullscreen
         class="video-iframe"
-        @load="onVideoLoad"
+        @load="iframeCargado"
       ></iframe>
     </div>
 
@@ -38,12 +38,26 @@
         <div class="spinner"></div>
         <p>Cargando video...</p>
       </div>
-      <video 
-        controls 
+      <video
+        :key="srcVideo"
+        :src="srcVideo"
+        controls
         class="video-element"
+        playsinline
+        preload="metadata"
+        :controlslist="controlarAvance ? 'nodownload noplaybackrate' : null"
+        :disablepictureinpicture="controlarAvance"
         @loadeddata="onVideoLoad"
+        @loadedmetadata="videoCargado"
+        @timeupdate="videoAvanza"
+        @seeking="videoBusca"
+        @seeked="videoBusca"
+        @play="videoPlay"
+        @pause="ultimoTick = 0"
+        @ratechange="videoVelocidad"
+        @ended="videoTermino"
+        @error="videoFallo"
       >
-        <source :src="url" type="video/mp4">
         Tu navegador no soporta el tag de video.
       </video>
     </div>
@@ -52,7 +66,7 @@
     <div v-else class="enlace-externo">
       <Icon name="video" size="3rem" />
       <p>Este video se abrirá en una nueva pestaña</p>
-      <a :href="url" target="_blank" class="btn-abrir">
+      <a :href="urlCompleta" target="_blank" class="btn-abrir" @click="$emit('visto')">
         <Icon name="external-link" /> Abrir Video
       </a>
     </div>
@@ -60,6 +74,7 @@
 </template>
 
 <script>
+import { urlVideo, urlVideoDirecta } from './urlVideo';
 import Icon from './Icon.vue';
 
 export default {
@@ -71,14 +86,41 @@ export default {
     url: {
       type: String,
       required: true
+    },
+    // Capacitaciones: no deja adelantar ni acelerar el video hasta verlo completo; avisa con @visto
+    controlarAvance: {
+      type: Boolean,
+      default: false
+    },
+    yaVisto: {
+      type: Boolean,
+      default: false
+    },
+    // localStorage donde se guarda hasta dónde llegó (para retomar)
+    claveProgreso: {
+      type: String,
+      default: ''
     }
   },
   data() {
     return {
-      loading: true
+      loading: true,
+      // Si api/video falla (files sin actualizar) se usa la URL directa
+      usarDirecta: false,
+      llegado: 0,
+      // Hora real del último avance: el video no puede avanzar más rápido que el reloj
+      ultimoTick: 0
     };
   },
   computed: {
+    // Los videos subidos al files pueden venir como ruta relativa (archivos/capacitaciones_videos/...)
+    urlCompleta() {
+      return urlVideoDirecta(this.url, this.$data_url);
+    },
+    // Videos del files por api/video (responde por partes; sin eso no se ven en iPhone)
+    srcVideo() {
+      return this.usarDirecta ? this.urlCompleta : urlVideo(this.url, this.$data_url);
+    },
     videoType() {
       const url = this.url.toLowerCase();
       
@@ -116,11 +158,103 @@ export default {
   watch: {
     url() {
       this.loading = true;
+      this.usarDirecta = false;
+      this.quitarLoaderLuego();
     }
+  },
+  mounted() {
+    this.quitarLoaderLuego();
+  },
+  beforeDestroy() {
+    clearTimeout(this.timerLoader);
   },
   methods: {
     onVideoLoad() {
       this.loading = false;
+    },
+    // iPhone no carga el video hasta que tocan play: el aviso de carga no puede quedarse encima
+    quitarLoaderLuego() {
+      clearTimeout(this.timerLoader);
+      if (this.videoType !== 'direct') return;
+      this.timerLoader = setTimeout(() => { this.loading = false; }, 1500);
+    },
+    videoFallo() {
+      if (!this.usarDirecta && this.srcVideo !== this.urlCompleta) {
+        this.usarDirecta = true;
+        return;
+      }
+      this.loading = false;
+    },
+    // Los iframes (YouTube/Vimeo) no dejan medir el avance: cuentan como vistos al cargar
+    iframeCargado() {
+      this.loading = false;
+      if (this.controlarAvance) this.$emit('visto');
+    },
+    controla() {
+      return this.controlarAvance && !this.yaVisto;
+    },
+    leerProgreso() {
+      try { return Number(localStorage.getItem(this.claveProgreso)) || 0; } catch (e) { return 0; }
+    },
+    guardarProgreso(seg) {
+      this.llegado = seg;
+      if (!this.claveProgreso) return;
+      try { localStorage.setItem(this.claveProgreso, String(Math.floor(seg))); } catch (e) { /* sin localStorage */ }
+    },
+    videoCargado(e) {
+      this.loading = false;
+      if (!this.controla()) return;
+      this.llegado = this.leerProgreso();
+      // Retomar donde se quedó
+      if (this.llegado > 0 && this.llegado < e.target.duration - 3) e.target.currentTime = this.llegado;
+    },
+    videoPlay() {
+      this.ultimoTick = Date.now();
+    },
+    // Regresa el video a lo último que vio. Safari (Mac/iPhone) ignora el cambio si se hace
+    // en medio del "seeking", por eso se repite un instante después.
+    regresar(v) {
+      v.currentTime = this.llegado;
+      setTimeout(() => {
+        if (this.controla() && v.currentTime > this.llegado + 1) v.currentTime = this.llegado;
+      }, 80);
+    },
+    videoAvanza(e) {
+      if (!this.controla()) return;
+      const v = e.target;
+      const ahora = Date.now();
+      const real = this.ultimoTick ? (ahora - this.ultimoTick) / 1000 : 1;
+      this.ultimoTick = ahora;
+      if (v.seeking) return;
+      const actual = v.currentTime;
+      if (actual <= this.llegado) return;
+      // Avance normal: no más de lo que pasó en el reloj (+ margen). Si es más, fue un salto.
+      if (actual - this.llegado <= real + 1.5) this.guardarProgreso(actual);
+      else this.regresar(v);
+    },
+    videoBusca(e) {
+      if (!this.controla()) return;
+      // Puede retroceder, pero no adelantarse más allá de lo que ya vio
+      if (e.target.currentTime > this.llegado + 1) this.regresar(e.target);
+    },
+    videoVelocidad(e) {
+      if (!this.controla()) return;
+      const v = e.target;
+      if (v.playbackRate > 1) v.playbackRate = 1;
+      if (v.defaultPlaybackRate > 1) v.defaultPlaybackRate = 1;
+    },
+    videoTermino(e) {
+      if (!this.controlarAvance) return;
+      // Si "terminó" por un salto que no se alcanzó a corregir, no cuenta
+      if (!this.yaVisto && e.target.duration && this.llegado < e.target.duration - 3) {
+        // play() en un video terminado lo manda al inicio: primero play y luego regresar
+        const v = e.target;
+        const p = v.play();
+        if (p && p.then) p.then(() => this.regresar(v)).catch(() => this.regresar(v));
+        else this.regresar(v);
+        return;
+      }
+      this.$emit('visto');
     }
   }
 };
@@ -154,6 +288,7 @@ export default {
   background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.95));
   z-index: 10;
   border-radius: 12px;
+  pointer-events: none;
 }
 
 .spinner {

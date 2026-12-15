@@ -38,6 +38,8 @@
             <vs-button line-position="top" color="#da3cf9" type="line"            @click="estadoMenu(4);"  v-if="groupFacturador && !usarComponenteNuevo" class="btnPedidoMenu                    pedidomenu4">PERSEO</vs-button>
             <!-- <vs-button line-position="top" color="dark" type="line"               @click="estadoMenu(5);"   v-if="groupFacturador" class="btnPedidoMenu                   pedidomenu5">Información General</vs-button> -->
             <vs-button line-position="top" color="success" type="line"            @click="estadoMenu(6);"   v-if="(userRoot || AdminFacturador || groupFacturador )" class="btnPedidoMenu       pedidomenu6">Cobranzas</vs-button>
+            <vs-button line-position="top" color="success" type="line"            @click="estadoMenu(11);"  v-if="(userRoot || AdminFacturador || groupFacturador )" class="btnPedidoMenu       pedidomenu11">Cobranzas Unificadas</vs-button>
+
             <vs-button line-position="top" color="rgb(41, 184, 255)" type="line"  @click="estadoMenu(7);"  v-if="AdminFacturador || userRoot" class="btnPedidoMenu        pedidomenu7">Cupos puntos de venta</vs-button>
             <vs-button line-position="top" color="#737272" type="line"            @click="estadoMenu(9);"  v-if="groupFacturador || userRoot " class="btnPedidoMenu        pedidomenu9">Reportes</vs-button>
             <vs-button line-position="top" color="#9c9516" type="line"            @click="estadoMenu(10);" v-if="userRoot" class="btnPedidoMenu        pedidomenu10">Guias</vs-button>
@@ -88,13 +90,11 @@
         </div>
         <!--cobranzas-->
         <div v-if="menu == 6">
-            <SeleccionarSistemaCobranzaModal :visible.sync="popupSistemaCobranza" @seleccionar="(s) => { sistemaCobranza = s; popupSistemaCobranza = false }" />
-            <cobranzas v-if="sistemaCobranza === 'perseo'" :periodoSelect="periodoSelect" :usarComponenteNuevo="usarComponenteNuevo"/>
-            <CobranzasContifico v-else-if="sistemaCobranza === 'contifico'" :periodoSelect="periodoSelect" @cambiar-sistema="popupSistemaCobranza = true" />
-            <vx-card v-else class="mt-5 text-center">
-                <p class="mb-4">Elija con qué sistema desea trabajar las cobranzas.</p>
-                <vs-button color="success" @click="popupSistemaCobranza = true">Elegir sistema</vs-button>
-            </vx-card>
+            <cobranzas :periodoSelect="periodoSelect" :usarComponenteNuevo="usarComponenteNuevo"/>
+        </div>
+        <!--cobranzas unificadas (playground: copia de la pantalla de Perseo, sin selector; aqui se integra Contifico)-->
+        <div v-if="menu == 11">
+            <CobranzasUnificadas :periodoSelect="periodoSelect" :usarComponenteNuevo="usarComponenteNuevo"/>
         </div>
         <!-- Formulario-->
         <div v-if="menu == 7">
@@ -183,8 +183,7 @@
     const listadoPreFacturas            = () => import('./proforma/menuPrefacturas.vue')
     const ScreenAgrupadosVue          = () => import('../agrupados/ScreenAgrupados.vue')
     const cobranzas                   = () => import('../pedidos/cobranzas/cobranzas.vue')
-    const SeleccionarSistemaCobranzaModal = () => import('./cobranzas/contifico/SeleccionarSistemaCobranzaModal.vue')
-    const CobranzasContifico          = () => import('./cobranzas/contifico/CobranzasContifico.vue')
+    const CobranzasUnificadas         = () => import('./cobranzas/CobranzasUnificadas.vue')
     const FormularioProforma          = () => import('@/views/pedidos2/pedidos/formulario/lista_fromulario.vue')
     const ScreenPerseoVue             = () => import('./perseo/ScreenPerseo.vue')
     const ReporteVentaDirectaListaVue = () => import('../../pedidos/gerencia/reportes/ReporteVentaDirectaLista.vue')
@@ -209,8 +208,7 @@
             listadoProformas,
             ScreenAgrupadosVue,
             cobranzas,
-            SeleccionarSistemaCobranzaModal,
-            CobranzasContifico,
+            CobranzasUnificadas,
             FormularioProforma,
             ScreenPerseoVue,
             ReporteVentaDirectaListaVue,
@@ -227,8 +225,6 @@
         data() {
             return {
                 menu: 0,
-                sistemaCobranza: null, // 'perseo' | 'contifico' | null (se pregunta al entrar a Cobranzas)
-                popupSistemaCobranza: false,
                 usuario: [],
                 periodoSelect: '',
                 changePeriodo: false,
@@ -451,11 +447,6 @@
             setTimeout(() => {
               container.classList.add("activeBtnPedido");
             }, 100)
-            // Al entrar a Cobranzas siempre se pregunta con que sistema se va a trabajar
-            if (numMenu == 6) {
-              me.sistemaCobranza = null
-              me.popupSistemaCobranza = true
-            }
             me.menu = numMenu
           },
           setNumeroMenu(m,smenu) {

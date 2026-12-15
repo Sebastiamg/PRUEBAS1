@@ -255,7 +255,7 @@ export default {
         },
         resolverSubtipo(tipo, subtipo) {
             if (tipo === '1') return 'Vacación';
-            const map = { '0': 'Calamidad Doméstica', '1': 'Citas Médicas', '2': 'Cargo a vacaciones', '3': 'Permiso Institucional', '4': 'Asuntos Personales', '5': 'Otro' };
+            const map = { '0': 'Calamidad Doméstica', '1': 'Citas Médicas', '2': 'Cargo a vacaciones', '3': 'Permiso Institucional', '4': 'Asuntos Personales', '5': 'Otro', '6': 'Maternidad / Paternidad' };
             return map[subtipo] || subtipo || '-';
         },
         // ---- Abrir popups ----

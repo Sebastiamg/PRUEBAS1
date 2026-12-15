@@ -72,6 +72,19 @@
           <label class="checkbox-label">
             <input
               type="checkbox"
+              v-model="form.sin_calificacion"
+            />
+            <span class="checkbox-text">
+              <Icon name="list" /> Sin calificación (solo recoger respuestas)
+            </span>
+          </label>
+          <small class="form-hint">Las preguntas no tienen correcta ni incorrecta: todo el que termina la evaluación aprueba y recibe su certificado. En Analytics se ve cuántos eligieron cada opción.</small>
+        </div>
+
+        <div class="form-group" v-if="!form.sin_calificacion">
+          <label class="checkbox-label">
+            <input
+              type="checkbox"
               v-model="form.mostrar_respuestas_correctas"
             />
             <span class="checkbox-text">
@@ -133,14 +146,21 @@
           </div>
           <div class="form-group col-small">
             <label>Tipo</label>
-            <select v-model="recurso.tipo_recurso" required>
-              <option value="video"><Icon name="video" /> Video (URL)</option>
-              <option value="pdf"><Icon name="pdf" /> Documento PDF</option>
+            <select :value="tipoVisible(recurso)" @change="cambiarTipo(recurso, $event.target.value)" required>
+              <option value="video">Video (enlace)</option>
+              <option value="video_archivo">Video (subir archivo)</option>
+              <option value="pdf">Documento PDF</option>
             </select>
           </div>
           <div class="form-group col-large">
-            <label>Enlace / URL del Recurso</label>
-            <input type="url" v-model="recurso.url_recurso" placeholder="https://example.com/recurso" required />
+            <template v-if="recurso.origen === 'archivo'">
+              <label>Video del Recurso</label>
+              <CampoVideoSeccion v-model="recurso.url_recurso" carpeta="capacitaciones" url-completa @subiendo="marcarSubida" />
+            </template>
+            <template v-else>
+              <label>Enlace / URL del Recurso</label>
+              <input type="url" v-model="recurso.url_recurso" placeholder="https://example.com/recurso" required />
+            </template>
           </div>
           <button type="button" @click="removerRecurso(index)" class="btn-remove" v-if="form.recursos.length > 1">
             ✕
@@ -189,23 +209,27 @@
               <option value="simple">Selección Simple (Una sola respuesta)</option>
               <option value="multiple">Selección Múltiple (Varias respuestas permitidas)</option>
               <option value="vf">Verdadero / Falso</option>
+              <option value="abierta">Respuesta abierta (no se califica)</option>
             </select>
           </div>
 
-          <div class="opciones-container">
+          <p v-if="pregunta.tipo_pregunta === 'abierta'" class="nota-abierta">
+            El colaborador escribe su respuesta. No lleva alternativas y no cuenta para la nota; las respuestas se ven en Analytics.
+          </p>
+          <div v-else class="opciones-container">
             <label class="opciones-label">
-              Alternativas de Respuesta (Marca la o las respuestas correctas)
+              {{ form.sin_calificacion ? 'Alternativas de Respuesta' : 'Alternativas de Respuesta (Marca la o las respuestas correctas)' }}
             </label>
 
             <div v-for="(opcion, oIndex) in pregunta.opciones" :key="'opcion-' + pIndex + '-' + oIndex" class="opcion-row">
               <input
-                v-if="pregunta.tipo_pregunta === 'multiple'"
+                v-if="!form.sin_calificacion && pregunta.tipo_pregunta === 'multiple'"
                 type="checkbox"
                 v-model="opcion.es_correcta"
               />
 
               <input
-                v-else
+                v-else-if="!form.sin_calificacion"
                 type="radio"
                 :name="'correcta-' + pIndex"
                 :checked="opcion.es_correcta"
@@ -248,7 +272,7 @@
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn-submit" :disabled="guardando">
+        <button type="submit" class="btn-submit" :disabled="guardando || videosSubiendo > 0">
           <template v-if="guardando">Guardando Capacitación...</template>
           <template v-else><Icon name="rocket" />  Guardar capacitación</template>
         </button>
@@ -259,11 +283,13 @@
 
 <script>
 import Icon from './Icon.vue';
+import CampoVideoSeccion from './CampoVideoSeccion.vue';
 
 export default {
   name: 'FormularioCapacitacion',
   components: {
-    Icon
+    Icon,
+    CampoVideoSeccion
   },
   props: {
     idusuario: {
@@ -274,6 +300,7 @@ export default {
   data() {
     return {
       guardando: false,
+      videosSubiendo: 0,
       cargandoDepartamentos: true,
       departamentos: [],
       form: {
@@ -281,11 +308,12 @@ export default {
         descripcion: '',
         es_para_todos: true,
         mostrar_respuestas_correctas: true,
+        sin_calificacion: false,
         departamentos_ids: [],
         fecha_inicio: null,
         fecha_fin: null,
         recursos: [
-          { nombre_recurso: '', tipo_recurso: 'video', url_recurso: '' }
+          { nombre_recurso: '', tipo_recurso: 'video', url_recurso: '', origen: 'enlace' }
         ],
         preguntas: [
           {
@@ -329,10 +357,23 @@ export default {
 
     // MÉTODOS PARA RECURSOS
     agregarRecurso() {
-      this.form.recursos.push({ nombre_recurso: '', tipo_recurso: 'video', url_recurso: '' });
+      this.form.recursos.push({ nombre_recurso: '', tipo_recurso: 'video', url_recurso: '', origen: 'enlace' });
     },
     removerRecurso(index) {
       this.form.recursos.splice(index, 1);
+    },
+    // "Video (subir archivo)" se guarda como tipo video con la URL del files; origen solo vive en el front
+    tipoVisible(recurso) {
+      return recurso.tipo_recurso === 'video' && recurso.origen === 'archivo' ? 'video_archivo' : recurso.tipo_recurso;
+    },
+    cambiarTipo(recurso, valor) {
+      const origen = valor === 'video_archivo' ? 'archivo' : 'enlace';
+      if ((recurso.origen || 'enlace') !== origen) recurso.url_recurso = '';
+      this.$set(recurso, 'origen', origen);
+      recurso.tipo_recurso = valor === 'video_archivo' ? 'video' : valor;
+    },
+    marcarSubida(subiendo) {
+      this.videosSubiendo = Math.max(0, this.videosSubiendo + (subiendo ? 1 : -1));
     },
 
     // MÉTODOS PARA PREGUNTAS
@@ -352,6 +393,10 @@ export default {
     },
     ajustarOpcionesPorTipo(pIndex) {
       const pregunta = this.form.preguntas[pIndex];
+      if (pregunta.tipo_pregunta === 'abierta') {
+        pregunta.opciones = [];
+        return;
+      }
       if (pregunta.tipo_pregunta === 'vf') {
         pregunta.opciones = [
           { texto_opcion: 'Verdadero', es_correcta: true },
@@ -401,6 +446,16 @@ export default {
         return;
       }
 
+      if (this.videosSubiendo > 0) {
+        this.showToast("Espera a que termine de subir el video", "error");
+        return;
+      }
+      const sinVideo = this.form.recursos.find(r => r.origen === 'archivo' && !r.url_recurso);
+      if (sinVideo) {
+        this.showToast(`Sube el video del recurso «${sinVideo.nombre_recurso || 'sin nombre'}»`, "error");
+        return;
+      }
+
       this.guardando = true;
 
       const payload = {
@@ -412,7 +467,12 @@ export default {
         fecha_inicio: this.form.fecha_inicio || null,
         fecha_fin: this.form.fecha_fin || null,
         mostrar_respuestas_correctas: this.form.mostrar_respuestas_correctas,
-        recursos: this.form.recursos,
+        sin_calificacion: this.form.sin_calificacion,
+        recursos: this.form.recursos.map(r => ({
+          nombre_recurso: r.nombre_recurso,
+          tipo_recurso: r.tipo_recurso,
+          url_recurso: r.url_recurso
+        })),
         preguntas: this.form.preguntas
       };
 
@@ -434,10 +494,11 @@ export default {
         descripcion: '',
         es_para_todos: true,
         mostrar_respuestas_correctas: true,
+        sin_calificacion: false,
         departamentos_ids: [],
         fecha_inicio: null,
         fecha_fin: null,
-        recursos: [{ nombre_recurso: '', tipo_recurso: 'video', url_recurso: '' }],
+        recursos: [{ nombre_recurso: '', tipo_recurso: 'video', url_recurso: '', origen: 'enlace' }],
         preguntas: [{
           enunciado: '',
           imagen_url: '',
@@ -742,4 +803,5 @@ input[type="datetime-local"].input-datetime:focus {
   align-items: center;
   gap: 6px;
 }
+.nota-abierta { margin-top: 14px; padding: 12px; border-radius: 8px; border: 1px dashed #cbd5e1; background: #f8fafc; color: #475569; font-size: 0.85rem; }
 </style>

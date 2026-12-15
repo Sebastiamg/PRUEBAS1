@@ -1,34 +1,45 @@
 <template>
-<div>
-    <vx-card>
-        <div class="vx-col w-full mb-6 text-center">
-            <!-- <vs-button color="primary" type="border" class="m-1 mr-4" style="display: flex; margin-left: auto; padding: 10px 15px 10px 15px;" @click="$router.go(-1)"><b>← Volver</b></vs-button> -->
-            <h2><b>{{nombre_curso}}</b></h2>
+<div class="ac">
+    <EncabezadoCurso titulo="Actividades" :subtitulo="nombre_curso" icono="ActivityIcon" color="ambar" regresarA="/docente/desglose_curso" />
+
+    <!-- Unidad -->
+    <section class="ac-tarjeta">
+        <label class="ac-label" for="ac-unidad">Seleccione una unidad</label>
+        <v-select inputId="ac-unidad" class="ac-select" :options="unidades" @input="getActividades()" :reduce="unidades => unidades.id_unidad_libro" label="label_unidad" v-model="unidadSelected" :clearable="false" placeholder="Seleccione una unidad"></v-select>
+
+        <div class="ac-aviso">
+            <feather-icon icon="InfoIcon" svgClasses="w-4 h-4" />
+            <span>Puede compartir el link de las actividades a sus estudiantes para que las resuelvan.</span>
         </div>
+    </section>
 
-        Seleccione una unidad:
-        <v-select :options="unidades" @input="getActividades()" :reduce="unidades => unidades.id_unidad_libro" label="label_unidad" v-model="unidadSelected" class="mb-4"></v-select>
+    <!-- Actividades -->
+    <section class="ac-seccion">
+        <h2 class="ac-seccion-titulo">Actividades <span class="ac-cuenta">{{ actividades.length }}</span></h2>
 
-        <div style="color: #0D60E4;">Puede compartir el link de las actividades a sus estudiantes para que las resuelvan.</div>
-
-        <vs-list>
-            <vs-list-header title="Actividades" color="warning"></vs-list-header>
-            <vs-list-item v-for="(item,$index) in actividades" :key="$index" v-bind:title="item.nombre_tema +' - pág. '+ item.page">
-                <template slot="avatar">
-                    <vs-avatar color="warning" icon-pack="feather" icon="icon-file" />
-                </template>
-                <vs-button color="primary" class="btn_ver" @click="copiarLink(item)">Link</vs-button>
-            </vs-list-item>
-        </vs-list>
-    </vx-card>
-
+        <ul v-if="actividades.length" class="ac-lista">
+            <li v-for="(item,$index) in actividades" :key="$index" class="ac-fila">
+                <span class="ac-fila-icono"><feather-icon icon="FileTextIcon" svgClasses="w-5 h-5" /></span>
+                <span class="ac-fila-texto">
+                    <span class="ac-fila-titulo">{{ item.nombre_tema }}</span>
+                    <span class="ac-fila-sub">pág. {{ item.page }}</span>
+                </span>
+                <button type="button" class="ac-btn ac-btn-pri" @click="copiarLink(item)">
+                    <feather-icon icon="LinkIcon" svgClasses="w-4 h-4" /> Link
+                </button>
+            </li>
+        </ul>
+        <div v-else-if="cargado" class="ac-vacio">No hay actividades en esta unidad.</div>
+    </section>
 </div>
 </template>
+
 
 <script>
 import Vue from 'vue'
 import axios from 'axios'
 import vSelect from 'vue-select'
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
 Vue.use(axios)
 
 export default {
@@ -42,6 +53,7 @@ export default {
             unidadSelected: '',
             carpeta: '',
             nombre_curso: '',
+            cargado: false,
         }
     },
     created() {
@@ -65,6 +77,7 @@ export default {
                 })
                 .catch(function (error) {
                     me.$vs.loading.close()
+                    me.cargado = true
                 })
         },
         getActividades() {
@@ -73,9 +86,10 @@ export default {
             this.$http.get(this.$server_url+'actividades_libros_unidad/' + me.unidadSelected)
                 .then(function (response) {
                     me.actividades = response.data
+                    me.cargado = true
                     me.$vs.loading.close()
                 })
-                .catch(function (error) {})
+                .catch(function (error) { me.cargado = true })
         },
         copiarLink(item) {
             let me = this
@@ -113,7 +127,8 @@ export default {
         }
     },
     components: {
-        'v-select': vSelect
+        'v-select': vSelect,
+        EncabezadoCurso
     },
     mounted() {
 
@@ -121,9 +136,31 @@ export default {
 }
 </script>
 
+<style scoped>
+.ac-tarjeta { padding: 16px; margin-bottom: 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.ac-label { display: block; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; color: #475569; }
+.ac-aviso { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; padding: 10px 12px; font-size: 0.82rem; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; }
+.ac-aviso > span:first-child { flex-shrink: 0; margin-top: 1px; }
+
+.ac-seccion-titulo { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1rem; font-weight: 600; color: #0f172a; }
+.ac-cuenta { padding: 1px 8px; font-size: 0.72rem; font-weight: 600; color: #64748b; background: #f1f5f9; border-radius: 999px; }
+.ac-lista { margin: 0; padding: 0; list-style: none; overflow: hidden; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.ac-fila { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.ac-fila + .ac-fila { border-top: 1px solid #f1f5f9; }
+.ac-fila:hover { background: #f8fafc; }
+.ac-fila-icono { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; color: #b45309; background: #fffbeb; border-radius: 10px; }
+.ac-fila-texto { flex: 1; min-width: 0; }
+.ac-fila-titulo { display: block; font-size: 0.875rem; font-weight: 500; color: #0f172a; }
+.ac-fila-sub { display: block; margin-top: 1px; font-size: 0.75rem; color: #64748b; }
+.ac-btn { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 6px 12px; font-family: inherit; font-size: 0.8rem; font-weight: 500; color: #334155; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.ac-btn-pri { color: #fff; background: #0284c7; border-color: #0284c7; }
+.ac-btn-pri:hover { background: #0369a1; border-color: #0369a1; }
+.ac-vacio { padding: 28px 16px; font-size: 0.875rem; color: #64748b; text-align: center; border: 1px dashed #cbd5e1; border-radius: 14px; }
+</style>
+
 <style>
-.btn_ver {
-    font-size: 14px;
-    padding: 5px 25px 5px 25px !important;
-}
+/* vue-select dentro de la tarjeta de actividades */
+.ac .ac-select .vs__dropdown-toggle { min-height: 40px; padding: 0 4px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; }
+.ac .ac-select.vs--open .vs__dropdown-toggle { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.ac .ac-select .vs__selected, .ac .ac-select .vs__search { font-size: 0.9rem; color: #0f172a; }
 </style>

@@ -1,18 +1,19 @@
 <template>
   <div>
     <div class="gema-toolbar">
-      <div class="gema-btn-group">
-        <button class="gema-btn is-sm" :class="{ 'is-active': vista === 'resumen' }" type="button" @click="vista = 'resumen'">
-          Resumen
+      <!-- Sin permiso de actividades no hay nada que registrar: se oculta el selector. -->
+      <div v-if="puedeActividades" class="gema-btn-group">
+        <button class="gema-btn" :class="{ 'is-active': vista === 'resumen' }" type="button" @click="vista = 'resumen'">
+          Cómo voy
         </button>
-        <button class="gema-btn is-sm" :class="{ 'is-active': vista === 'registro' }" type="button" @click="vista = 'registro'">
-          Registro
+        <button class="gema-btn" :class="{ 'is-active': vista === 'registro' }" type="button" @click="vista = 'registro'">
+          Mis actividades
         </button>
       </div>
       <span class="gema-faint gema-trabajo-nota">
         {{ vista === 'resumen'
-          ? 'Como va su plan de hoy y sus actividades de este rango.'
-          : 'Registre aqui su jornada: si fue produccion, vinculela al libro/etapa.' }}
+          ? 'Cómo va su plan de hoy y sus actividades de este rango.'
+          : 'Registre aquí su jornada: si fue producción, vincúlela al libro y etapa.' }}
       </span>
     </div>
 
@@ -61,7 +62,9 @@ export default {
 
   data () {
     return {
-      vista: 'resumen'
+      // El paso se llama «Registrar lo que hice hoy»: si puede registrar, se abre
+      // directo en sus actividades; «Cómo voy» queda a un clic.
+      vista: sesion.puede('actividades_registro', 'ver') ? 'registro' : 'resumen'
     }
   },
 

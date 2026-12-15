@@ -7,13 +7,13 @@
         <circle cx="12" cy="12" r="2.6" />
       </svg>
       <span>
-        Viendo el modulo como <strong>{{ nombreUsuario }}</strong>
+        Viendo el módulo como <strong>{{ nombreUsuario }}</strong>
         <template v-if="sesion.state.actorReal">
-          &mdash; sesion real de {{ sesion.state.actorReal.nombre_completo }}
+          &mdash; sesión real de {{ sesion.state.actorReal.nombre_completo }}
         </template>
       </span>
       <button class="gema-btn is-sm gema-imp-btn" type="button" :disabled="saliendo" @click="salirImpersonacion">
-        Volver a mi sesion
+        Volver a mi sesión
       </button>
     </div>
 
@@ -21,11 +21,15 @@
       <!-- =============================== MENU =============================== -->
       <aside class="gema-side" :class="{ 'is-min': menuMinimo }">
         <div class="gema-side-marca">
-          <span class="gema-side-sigla">Gestion Estrategica</span>
+          <span class="gema-side-marca-logo" aria-hidden="true">G</span>
+          <span class="gema-side-sigla">
+            <strong>Gestión Estratégica</strong>
+            <small>Prolipa</small>
+          </span>
           <button
             class="gema-btn is-quiet is-icon gema-side-toggle"
             type="button"
-            :title="menuMinimo ? 'Expandir menu' : 'Contraer menu'"
+            :title="menuMinimo ? 'Expandir menú' : 'Contraer menú'"
             @click="alternarMenu"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -60,6 +64,7 @@
                 :key="item.codigo"
                 :to="{ name: item.ruta }"
                 class="gema-side-item"
+                :class="{ 'router-link-exact-active': esItemActivo(item) }"
                 :title="tituloItem(item)"
               >
                 <!-- El numero es el mismo del asistente del inicio -->
@@ -73,7 +78,7 @@
                 <span
                   v-if="!menuMinimo && item.estado === 'pendiente'"
                   class="gema-side-alerta"
-                  title="Tiene algo pendiente aqui"
+                  title="Tiene algo pendiente aquí"
                 ></span>
               </router-link>
             </template>
@@ -84,8 +89,12 @@
       <!-- ============================== CONTENIDO ============================== -->
       <div class="gema-main">
         <header class="gema-top">
-          <div class="gema-top-titulo">
-            <span class="gema-h1">{{ tituloActual }}</span>
+          <div class="gema-top-migas">
+            <span>Gestión Estratégica</span>
+            <template v-if="faseActual">
+              <span class="gema-top-miga-sep">›</span>
+              <span>{{ faseActual }}</span>
+            </template>
           </div>
 
           <div class="gema-spacer"></div>
@@ -121,11 +130,12 @@
           <div class="gema-top-sep"></div>
 
           <div class="gema-top-user">
+            <span class="gema-top-avatar" aria-hidden="true">{{ iniciales }}</span>
             <div class="gema-top-user-txt">
               <span class="gema-top-user-nombre">{{ nombreUsuario }}</span>
               <span class="gema-top-user-rol">{{ perfilYUnidad }}</span>
             </div>
-            <button class="gema-btn is-quiet is-icon" type="button" title="Cerrar sesion" @click="cerrarSesion">
+            <button class="gema-btn is-quiet is-icon" type="button" title="Cerrar sesión" @click="cerrarSesion">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
               </svg>
@@ -134,30 +144,35 @@
         </header>
 
         <main class="gema-body">
+          <div class="gema-pagina-cab">
+            <h1 class="gema-pagina-titulo">{{ tituloActual }}</h1>
+            <p v-if="ayudaActual" class="gema-pagina-ayuda">{{ ayudaActual }}</p>
+          </div>
+
           <router-view />
         </main>
       </div>
     </div>
 
     <!-- ========================= PANEL: VER COMO ========================= -->
-    <gema-panel :abierto="panelImp" titulo="Ver el modulo como otro colaborador" @cerrar="panelImp = false">
+    <gema-panel :abierto="panelImp" titulo="Ver el módulo como otro colaborador" @cerrar="panelImp = false">
       <div class="gema-alert">
-        Se abrira una sesion con la vista y los permisos de esa persona. Todo lo que
-        haga queda registrado en auditoria con su nombre y el de usted.
+        Se abrirá una sesión con la vista y los permisos de esa persona. Todo lo que
+        haga queda registrado en auditoría con su nombre y el de usted.
       </div>
 
       <div class="gema-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
         </svg>
-        <input v-model="busquedaImp" class="gema-input" type="text" placeholder="Nombre o cedula..." @input="buscarImpersonables" />
+        <input v-model="busquedaImp" class="gema-input" type="text" placeholder="Nombre o cédula..." @input="buscarImpersonables" />
       </div>
 
       <div v-if="cargandoImp" class="gema-empty">Buscando...</div>
 
       <div v-else-if="!impersonables.length" class="gema-empty">
         <div class="gema-empty-title">Sin resultados</div>
-        Solo aparecen colaboradores con perfil asignado en Gestion Estrategica.
+        Solo aparecen colaboradores con perfil asignado en Gestión Estratégica.
       </div>
 
       <ul v-else class="gema-imp-lista">
@@ -189,7 +204,45 @@ export default {
       sesion,
       menuMinimo: localStorage.getItem('gema_menu_min') === '1',
       // Lo que no es parte del proceso se guarda plegado al final del menu.
-      GRUPO_EXTRA: 'Mas opciones',
+      GRUPO_EXTRA: 'Más opciones',
+      GRUPO_CONFIG: 'Configuración',
+      // Nombres del menu con tilde (el back los manda sin ella).
+      NOMBRES: {
+        tablero_n3: 'Tablero de gerencia',
+        actividades_validacion: 'Validar actividades',
+        plan_seguimiento: 'Seguimiento del equipo',
+        kpi_captura: 'Capturar indicadores',
+        kpi_validacion: 'Validar indicadores',
+        plan_produccion: 'Plan de producción',
+        param_libros: 'Libros y unidades',
+        param_procesos: 'Etapas del proceso',
+        param_categorias: 'Categorías de trabajo',
+        param_catalogos: 'Frecuencias y medidas',
+        auditoria: 'Auditoría'
+      },
+      AYUDAS: {
+        'gema-dashboard': 'Lo que tiene pendiente hoy y cómo va su área.',
+        'gema-tablero-gerencia': 'Cómo van los indicadores de la empresa, agrupados por pilar.',
+        'gema-plan-produccion': 'Arme el calendario de producción de los libros y asigne las etapas a su equipo.',
+        'gema-plan-avance': 'Registre lo que hizo hoy y vea cuánto debía avanzar según el plan.',
+        'gema-plan-seguimiento': 'Vea si el equipo va al día con las páginas que debía terminar.',
+        'gema-mis-kpis': 'Una gráfica por indicador a su cargo: lo real frente a la meta.',
+        'gema-kpis-captura': 'Escriba el resultado de cada indicador del periodo y envíelo a validar.',
+        'gema-kpis-validacion': 'Revise los resultados que envió su equipo: apruébelos o devuélvalos con un comentario.',
+        'gema-actividades': 'Registre lo que hizo hoy: qué actividad, cuánto produjo y cuántas horas.',
+        'gema-actividades-validacion': 'Apruebe o devuelva las actividades que registró su equipo.',
+        'gema-param-pilares': 'Los grandes ejes de la estrategia y sus objetivos.',
+        'gema-param-metas': 'Las metas que miden cada pilar.',
+        'gema-param-catalogos': 'Listas de apoyo de los indicadores: frecuencias, unidades de medida y operadores.',
+        'gema-param-kpis': 'Los indicadores que se miden, con su meta, frecuencia y responsable.',
+        'gema-param-categorias': 'Los tipos de actividad que su equipo puede registrar cada día.',
+        'gema-param-libros': 'Los libros que se producen y sus unidades.',
+        'gema-param-procesos': 'Las etapas que sigue cada libro hasta terminarse.',
+        'gema-param-feriados': 'Los días en que no se trabaja: el plan los salta al calcular las fechas.',
+        'gema-admin-perfiles': 'Qué puede ver y hacer cada tipo de usuario.',
+        'gema-admin-usuarios': 'Quién tiene acceso al módulo y con qué perfil.',
+        'gema-admin-auditoria': 'Historial de quién hizo qué y cuándo.'
+      },
       gruposAbiertos: JSON.parse(localStorage.getItem('gema_grupos_abiertos') || '[]'),
       panelImp: false,
       busquedaImp: '',
@@ -202,76 +255,123 @@ export default {
 
   computed: {
     /**
-     * El menu ES el proceso.
+     * Menu simple: pocas entradas, agrupadas por lo que la persona HACE.
      *
-     * Se arma desde las fases que calcula el backend, en el mismo orden y con el
-     * mismo numero que el asistente del inicio, para que el 1 este arriba y el
-     * ultimo abajo. Antes el menu iba agrupado por categoria y los numeros
-     * quedaban salteados (10, 5, 6, 4, 3, 1...), que confunde mas que ayudar.
-     *
-     * Inicio va siempre primero, sin numero. Lo que la persona puede ver pero no
-     * forma parte de su proceso (catalogos, perfiles, consultas de apoyo) cae en
-     * un grupo plegado al final, tambien sin numero.
+     * Se arma desde `secciones` (los permisos del perfil; siempre llegan), asi que
+     * cada rol ve solo lo suyo: el colaborador queda con Inicio y Mi dia; el jefe suma
+     * lo de su equipo y sus indicadores; la configuracion va plegada al final.
+     * El proceso guiado (flujo) solo decora: punto de pendiente y descripcion.
+     * Ya no hay numeros de paso en el menu (siguen en el asistente del Inicio).
      */
     menu () {
       const porCodigo = {}
       sesion.state.secciones.forEach((s) => { porCodigo[s.codigo] = s })
 
+      const pasos = sesion.pasos()
+      const pasoDe = (codigo) => pasos.find((p) => p.seccion === codigo || (p.secciones || []).includes(codigo)) || null
+
+      const crear = (codigo, extra = {}) => {
+        const seccion = porCodigo[codigo]
+        if (!seccion) return null
+
+        const paso = pasoDe(codigo)
+
+        return {
+          ...seccion,
+          nombre: this.NOMBRES[codigo] || seccion.nombre,
+          estado: paso ? paso.estado : undefined,
+          detalle: paso ? paso.detalle : undefined,
+          descripcion: paso ? paso.descripcion : undefined,
+          ...extra
+        }
+      }
+
+      const esGerencia = !!(sesion.state.usuario && sesion.state.usuario.perfil && sesion.state.usuario.perfil.codigo === 'gerencia')
       const grupos = []
+      const lleno = (nombre, items, plegable = false) => {
+        const lista = items.filter(Boolean)
+        if (lista.length) grupos.push({ nombre, plegable, items: lista })
+      }
+
+      // Inicio. Gerencia abre en el tablero; su resumen personal sigue a un clic.
+      if (esGerencia && porCodigo.tablero_n3) {
+        lleno('Inicio', [
+          crear('tablero_n3', { nombre: 'Inicio' }),
+          crear('dashboard', { nombre: 'Mi resumen' })
+        ])
+      } else {
+        lleno('Inicio', [crear('dashboard')])
+      }
+
+      // Mi dia: produccion y otras actividades son una sola pantalla.
+      let miDia = null
+      if (porCodigo.actividades_registro || porCodigo.plan_avance) {
+        const paso = pasoDe('actividades_registro') || pasoDe('plan_avance')
+        miDia = crear(porCodigo.actividades_registro ? 'actividades_registro' : 'plan_avance', {
+          codigo: 'mi_trabajo',
+          nombre: porCodigo.actividades_registro ? 'Mi día' : 'Mi avance',
+          ruta: porCodigo.plan_avance ? 'gema-plan-avance' : 'gema-actividades',
+          estado: paso ? paso.estado : undefined,
+          detalle: paso ? paso.detalle : undefined,
+          descripcion: paso ? paso.descripcion : undefined
+        })
+      }
+      lleno('Mi trabajo', [miDia])
+
+      // Lo que no es de su unidad (el paso viene como "informativo") pasa a Configuracion.
+      const aplica = (it) => it && it.estado !== 'informativo'
+      const suyos = (codigos) => codigos.map((c) => crear(c)).filter(aplica)
+
+      lleno('Mi equipo', suyos(['actividades_validacion', 'plan_seguimiento']))
+      // Las graficas de mis KPIs viven en su propia pantalla (mismo permiso que el Inicio).
+      const misKpis = porCodigo.dashboard
+        ? crear('dashboard', {
+          codigo: 'mis_kpis',
+          nombre: 'Cómo van mis KPIs',
+          ruta: 'gema-mis-kpis',
+          icono: 'BarChart2Icon',
+          estado: undefined,
+          detalle: undefined,
+          descripcion: undefined
+        })
+        : null
+
+      lleno('Indicadores', [
+        misKpis,
+        ...suyos(['kpi_captura', 'kpi_validacion']),
+        ...(esGerencia ? [] : [crear('tablero_n3')])
+      ])
+
       const usados = {}
+      grupos.forEach((g) => g.items.forEach((i) => { usados[i.codigo] = true }))
+      if (miDia) { usados.actividades_registro = true; usados.plan_avance = true }
 
-      // 1) Inicio, siempre visible y sin numerar: es el punto de partida.
-      if (porCodigo.dashboard) {
-        grupos.push({ nombre: 'Inicio', plegable: false, items: [{ ...porCodigo.dashboard }] })
-        usados.dashboard = true
-      }
+      const resto = (codigos) => codigos.map((c) => crear(c)).filter((it) => it && !usados[it.codigo])
 
-      // 2) Una fase del proceso = un grupo del menu, en orden.
-      sesion.state.flujo.fases.forEach((fase) => {
-        const items = []
+      lleno(this.GRUPO_CONFIG, resto([
+        'actividades_validacion', 'plan_seguimiento', 'kpi_captura', 'kpi_validacion',
+        'plan_produccion', 'param_libros', 'param_procesos', 'param_feriados',
+        'param_categorias', 'param_kpis', 'param_pilares', 'param_metas', 'param_catalogos'
+      ]), true)
+      lleno('Administración', resto(['admin_usuarios', 'admin_perfiles', 'auditoria']), true)
 
-        fase.pasos.forEach((paso) => {
-          const seccion = porCodigo[paso.seccion]
-          if (!seccion || usados[paso.seccion]) return
-
-          // Marca TODAS las secciones que este paso representa (normalmente
-          // solo la suya) — si un paso fusiona mas de una (ej. "mi_trabajo"),
-          // ninguna de las dos debe reaparecer suelta en "Mas opciones".
-          const cubiertas = paso.secciones || [paso.seccion]
-          cubiertas.forEach((codigo) => { usados[codigo] = true })
-
-          items.push({
-            ...seccion,
-            // El paso puede traer su propio nombre/ruta (ej. cuando junta mas
-            // de una seccion en un solo paso del dia a dia) — si no trae, se
-            // queda con los de la seccion, como siempre.
-            nombre: paso.nombre || seccion.nombre,
-            ruta: paso.ruta || seccion.ruta,
-            numero: paso.numero,
-            estado: paso.estado,
-            detalle: paso.detalle
-          })
-        })
-
-        if (items.length) grupos.push({ nombre: fase.nombre, plegable: false, items })
-      })
-
-      // 3) El resto, plegado. Sin flujo cargado todavia, cae aqui todo el menu.
-      const resto = sesion.state.secciones.filter((s) => !usados[s.codigo])
-
-      if (resto.length) {
-        grupos.push({
-          nombre: this.GRUPO_EXTRA,
-          plegable: grupos.length > 1,
-          items: resto.map((s) => ({ ...s }))
-        })
-      }
+      // Cualquier seccion nueva del back que no este arriba no se pierde.
+      grupos.forEach((g) => g.items.forEach((i) => { usados[i.codigo] = true }))
+      const sueltas = sesion.state.secciones.filter((s) => !usados[s.codigo]).map((s) => crear(s.codigo))
+      lleno(this.GRUPO_EXTRA, sueltas, true)
 
       return grupos
     },
 
     nombreUsuario () {
       return sesion.state.usuario ? sesion.state.usuario.nombre_completo : ''
+    },
+
+    iniciales () {
+      const n = (this.nombreUsuario || '').trim().split(/\s+/).filter(Boolean)
+      if (!n.length) return '·'
+
+      return ((n[0][0] || '') + (n.length > 1 ? n[1][0] : '')).toUpperCase()
     },
 
     perfilYUnidad () {
@@ -285,10 +385,37 @@ export default {
       return partes.join(' · ')
     },
 
+    /** El paso del proceso (o seccion) que corresponde a la pantalla abierta. */
+    itemActual () {
+      for (const grupo of this.menu) {
+        const item = grupo.items.find((i) => this.esItemActivo(i))
+        if (item) return { item, grupo }
+      }
+
+      return null
+    },
+
+    faseActual () {
+      const g = this.itemActual && this.itemActual.grupo
+
+      return g && g.nombre !== 'Inicio' ? g.nombre : ''
+    },
+
+    // El titulo es el mismo nombre que se ve en el menu, para no perderse.
     tituloActual () {
+      if (this.itemActual) return this.itemActual.item.nombre
+
       const seccion = sesion.state.secciones.find((s) => s.ruta === this.$route.name)
 
-      return seccion ? seccion.nombre : (this.$route.meta && this.$route.meta.titulo) || 'Gestion Estrategica'
+      return seccion ? seccion.nombre : (this.$route.meta && this.$route.meta.titulo) || 'Gestión Estratégica'
+    },
+
+    // Una frase que explica para que sirve la pantalla: la del paso si el proceso
+    // la trae, si no una propia de esta lista.
+    ayudaActual () {
+      const paso = this.itemActual && this.itemActual.item.descripcion
+
+      return paso || this.AYUDAS[this.$route.name] || ''
     }
   },
 
@@ -305,6 +432,22 @@ export default {
   },
 
   methods: {
+    /**
+     * "Mi avance" y "Mis actividades" son la misma pantalla (MiTrabajo) y el
+     * proceso las junta en un solo paso: el item queda activo en cualquiera de las dos.
+     */
+    esItemActivo (item) {
+      const aqui = this.$route.name
+      if (item.ruta === aqui) return true
+
+      // El alias solo vale si el menu NO trae un item propio para esta ruta
+      // (si trae los dos por separado, cada uno se ilumina solo con la suya).
+      const juntas = ['gema-plan-avance', 'gema-actividades']
+      const hayExacto = this.menu.some((g) => g.items.some((i) => i.ruta === aqui))
+
+      return !hayExacto && juntas.includes(aqui) && juntas.includes(item.ruta)
+    },
+
     alternarMenu () {
       this.menuMinimo = !this.menuMinimo
       localStorage.setItem('gema_menu_min', this.menuMinimo ? '1' : '0')
@@ -319,7 +462,7 @@ export default {
       if (!grupo.plegable || this.menuMinimo) return true
       if (this.grupoAbierto(grupo.nombre)) return true
 
-      return grupo.items.some((i) => i.ruta === this.$route.name)
+      return grupo.items.some((i) => this.esItemActivo(i))
     },
 
     alternarGrupo (nombre) {
@@ -335,9 +478,7 @@ export default {
     },
 
     tituloItem (item) {
-      if (!item.numero) return item.nombre
-
-      return `Paso ${item.numero} · ${item.nombre}` + (item.detalle ? ` — ${item.detalle}` : '')
+      return item.nombre + (item.detalle ? ` — ${item.detalle}` : '')
     },
 
     async cerrarSesion () {
@@ -348,6 +489,15 @@ export default {
       }
 
       sesion.limpiar()
+
+      // Sin esta marca, el login volveria a entrar solo por SSO con la sesion de
+      // la Plataforma (que sigue viva) y el cierre parecería no hacer nada.
+      try {
+        sessionStorage.setItem('gema_sin_sso', '1')
+      } catch (e) {
+        // Sin sessionStorage: se cae al comportamiento anterior.
+      }
+
       this.$router.replace({ name: 'gema-login' }).catch(() => {})
     },
 
@@ -459,6 +609,12 @@ export default {
   background: var(--gema-surface);
   border-right: 1px solid var(--gema-border);
   transition: width 0.14s ease;
+  // Fijo a la altura de la ventana: al hacer scroll en la pagina el menu se queda
+  // a la vista (antes subia con el contenido y la barra quedaba en blanco).
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
 
   &.is-min { width: var(--gema-sidebar-w-min); }
 }
@@ -474,31 +630,51 @@ export default {
   overflow: hidden;
 }
 
-.gema-side-sigla {
-  font-size: 12px;
+.gema-side-marca { gap: var(--gema-u2); }
+
+.gema-side-marca-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  font-size: var(--gema-fs-md);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--gema-accent-text);
+  color: #fff;
+  background: var(--gema-accent);
+  border-radius: var(--gema-radius);
+}
+
+.gema-side-sigla {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 150px;
+
+  strong { font-size: var(--gema-fs); font-weight: 600; color: var(--gema-text); overflow: hidden; text-overflow: ellipsis; }
+  small { font-size: var(--gema-fs-xs); color: var(--gema-text-3); }
 }
 
 .gema-side.is-min .gema-side-sigla { display: none; }
-.gema-side.is-min .gema-side-toggle { margin: 0 auto; }
+.gema-side.is-min .gema-side-marca { flex-direction: column; justify-content: center; gap: 2px; padding: 0; }
+.gema-side.is-min .gema-side-marca-logo { width: 22px; height: 22px; font-size: var(--gema-fs-sm); }
+.gema-side.is-min .gema-side-toggle { margin: 0 auto; height: 18px; }
 
 .gema-side-nav {
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: var(--gema-u2) 0;
+  padding: var(--gema-u3) 0;
 }
 
-.gema-side-grupo { margin-bottom: var(--gema-u2); }
+.gema-side-grupo { margin-bottom: var(--gema-u3); }
 
 .gema-side-grupo-tit {
   display: block;
-  padding: var(--gema-u) var(--gema-u3) 3px;
+  padding: var(--gema-u) var(--gema-u4) var(--gema-u);
 }
 
 // Cabecera de un grupo plegable
@@ -507,7 +683,7 @@ export default {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: var(--gema-u) var(--gema-u3) 3px;
+  padding: var(--gema-u) var(--gema-u4) var(--gema-u);
   background: none;
   border: none;
   cursor: pointer;
@@ -557,28 +733,45 @@ export default {
 .gema-side-item {
   display: flex;
   align-items: center;
-  gap: var(--gema-u2);
-  height: 30px;
-  padding: 0 var(--gema-u3);
+  gap: 10px;
+  min-height: 36px;
+  margin: 1px var(--gema-u2);
+  padding: 6px var(--gema-u2);
   font-size: var(--gema-fs);
+  line-height: 1.3;
   color: var(--gema-text-2);
   text-decoration: none;
-  border-left: 2px solid transparent;
+  border-radius: var(--gema-radius);
 
   &:hover { background: var(--gema-surface-3); color: var(--gema-text); }
 
-  // El activo se marca con una barra de 2px, no con un fondo de color fuerte.
+  // El activo se marca con fondo suave del acento, sin sombras ni degradados.
   &.router-link-exact-active {
     color: var(--gema-accent-text);
     background: var(--gema-accent-soft);
-    border-left-color: var(--gema-accent);
-    font-weight: 500;
+    font-weight: 600;
+  }
+
+  // Los iconos de feather-icon llegan a 24px; en un menu de 13px se ven enormes.
+  // Van dentro de un componente hijo, por eso se llega con ::v-deep.
+  ::v-deep .feather-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    flex: none;
+  }
+
+  ::v-deep .gema-side-icono {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.8;
   }
 }
 
-.gema-side.is-min .gema-side-item { justify-content: center; padding: 0; }
+.gema-side.is-min .gema-side-item { justify-content: center; padding: 0; margin: 1px var(--gema-u2); }
 
-.gema-side-texto { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gema-side-texto { min-width: 0; overflow-wrap: anywhere; }
 
 // --- Cabecera --------------------------------------------------------------
 .gema-main {
@@ -593,10 +786,37 @@ export default {
   align-items: center;
   gap: var(--gema-u2);
   height: var(--gema-header-h);
-  padding: 0 var(--gema-u3);
+  padding: 0 var(--gema-u6);
   background: var(--gema-surface);
   border-bottom: 1px solid var(--gema-border);
   flex: none;
+}
+
+.gema-top-migas {
+  display: flex;
+  align-items: center;
+  gap: var(--gema-u2);
+  font-size: var(--gema-fs-sm);
+  color: var(--gema-text-3);
+}
+
+.gema-top-miga-sep { color: var(--gema-border-strong); }
+
+.gema-pagina-cab { margin-bottom: var(--gema-u4); }
+
+.gema-pagina-titulo {
+  margin: 0;
+  font-size: var(--gema-fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.gema-pagina-ayuda {
+  margin: 4px 0 0;
+  font-size: var(--gema-fs);
+  color: var(--gema-text-2);
+  max-width: 72ch;
 }
 
 .gema-top-sep {
@@ -607,6 +827,20 @@ export default {
 }
 
 .gema-top-user { display: flex; align-items: center; gap: var(--gema-u2); }
+
+.gema-top-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  font-size: var(--gema-fs-xs);
+  font-weight: 600;
+  color: var(--gema-accent-text);
+  background: var(--gema-accent-soft);
+  border-radius: 50%;
+}
 
 .gema-top-user-txt {
   display: flex;
@@ -621,7 +855,7 @@ export default {
 .gema-body {
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: var(--gema-u3);
+  padding: var(--gema-u4) var(--gema-u6);
 }
 
 // --- Lista de suplantables --------------------------------------------------
@@ -657,8 +891,17 @@ export default {
 
 @media (max-width: 720px) {
   .gema-side { width: var(--gema-sidebar-w-min); }
-  .gema-side-sigla, .gema-side-texto, .gema-side-grupo-tit { display: none; }
+  .gema-side-sigla, .gema-side-texto, .gema-side-grupo-tit, .gema-side-alerta { display: none; }
+  // En 52px el logo y el boton de contraer no caben en fila (el boton quedaba
+  // recortado) y contraer no hace nada aqui: se deja solo el logo.
+  .gema-side-marca { justify-content: center; padding: 0; }
+  .gema-side-toggle { display: none; }
+  // El encabezado plegable queda solo con el + / − (el nombre no cabe en 52px).
+  .gema-side-grupo-btn { justify-content: center; padding: var(--gema-u) 0; }
+  .gema-side-grupo-btn .gema-eyebrow { display: none; }
   .gema-side-item { justify-content: center; padding: 0; }
   .gema-top-user-txt { display: none; }
+  .gema-body { padding: var(--gema-u3); }
+  .gema-top { padding: 0 var(--gema-u3); }
 }
 </style>

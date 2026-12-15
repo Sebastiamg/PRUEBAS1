@@ -29,7 +29,7 @@
             <td class="gema-num gema-faint">{{ fecha(p.fecha_fin) }}</td>
             <td class="is-num">{{ p.tareas_count }}</td>
             <td>
-              <span class="gema-chip" :class="claseEstado(p.estado)">{{ p.estado }}</span>
+              <span class="gema-chip" :class="claseEstado(p.estado_visual)">{{ etiquetaEstado(p.estado_visual) }}</span>
             </td>
             <td class="is-actions">
               <div class="gema-row gema-row-actions">
@@ -61,7 +61,7 @@
         </button>
 
         <span class="gema-h2 gema-plan-titulo">{{ planActivo.nombre }}</span>
-        <span class="gema-chip" :class="claseEstado(planActivo.estado)">{{ planActivo.estado }}</span>
+        <span class="gema-chip" :class="claseEstado(planActivo.estado_visual)">{{ etiquetaEstado(planActivo.estado_visual) }}</span>
 
         <div class="gema-toolbar-sep"></div>
 
@@ -90,22 +90,14 @@
         >
           Configurar el plan
         </button>
-        <button v-if="puedeEditar && tareas.length" class="gema-btn" type="button" @click="abrirAsignar">
-          Asignar responsables
+        <button v-if="puedeEditar && tareas.length" class="gema-btn" type="button" @click="abrirEquipoArea">
+          Equipo por area
         </button>
-        <button
-          v-if="puedeEditar && planActivo.estado === 'borrador' && tareas.length"
-          class="gema-btn is-primary"
-          type="button"
-          @click="cambiarEstado('publicado')"
-        >
-          Publicar
-        </button>
-        <button v-if="puedeEditar && planActivo.estado === 'publicado'" class="gema-btn" type="button" @click="cambiarEstado('cerrado')">
+        <button v-if="puedeEditar && planActivo.estado !== 'cerrado' && tareas.length" class="gema-btn" type="button" @click="cambiarEstado('cerrado')">
           Cerrar
         </button>
-        <button v-if="puedeEditar && planActivo.estado !== 'borrador'" class="gema-btn is-quiet is-sm" type="button" @click="cambiarEstado('borrador')">
-          Volver a borrador
+        <button v-if="puedeEditar && planActivo.estado === 'cerrado'" class="gema-btn is-quiet is-sm" type="button" @click="cambiarEstado('borrador')">
+          Reabrir
         </button>
       </div>
 
@@ -141,14 +133,14 @@
           </div>
           <div class="gema-tile-note">contra el plan a la fecha</div>
         </div>
-        <div class="gema-tile" :class="{ 'is-alerta': resumen.sin_asignar > 0 }">
-          <div class="gema-tile-label">Sin responsable</div>
-          <div class="gema-tile-value">{{ resumen.sin_asignar }}</div>
-          <div class="gema-tile-note">de {{ resumen.tareas }} tareas</div>
+        <div class="gema-tile" :class="{ 'is-alerta': resumen.equipos_sin_asignar > 0 }">
+          <div class="gema-tile-label">Equipos sin responsable</div>
+          <div class="gema-tile-value">{{ resumen.equipos_sin_asignar || 0 }}</div>
+          <div class="gema-tile-note">de {{ resumen.equipos_total || 0 }} equipos</div>
         </div>
         <div v-if="planActivo.meta_fecha_fin" class="gema-tile" :class="{ 'is-alerta': metaPlanIncumplida }">
           <div class="gema-tile-label">Fin vs meta</div>
-          <div class="gema-tile-value">{{ fecha(planActivo.fecha_fin) }}</div>
+          <div class="gema-tile-value is-texto">{{ fecha(planActivo.fecha_fin) }}</div>
           <div class="gema-tile-note">meta {{ fecha(planActivo.meta_fecha_fin) }} — {{ metaPlanIncumplida ? 'no alcanza' : 'a tiempo' }}</div>
         </div>
       </div>
@@ -165,86 +157,155 @@
 
       <template v-else>
         <div class="gema-row gema-plan-matriz-selector">
-          <label class="gema-label">Libro</label>
-          <select v-model.number="libroSeleccionado" class="gema-select" @change="cargarMatrizLibro">
-            <option v-for="l in librosDelPlanOpciones" :key="l.libro_id" :value="l.libro_id">{{ l.nombre }}</option>
-          </select>
-          <span class="gema-faint">{{ librosDelPlanOpciones.length }} libro(s) en el plan</span>
+          <span class="gema-faint">{{ librosDelPlanOpciones.length }} libro(s) en el plan — el primero ya esta abierto; clic en el nombre de cualquier libro (▸) para ver, debajo, el reparto de paginas dia a dia de cada responsable</span>
         </div>
 
-        <div v-if="cargandoMatriz" class="gema-card gema-empty">Calculando el reparto...</div>
+        <div class="gema-row gema-plan-gantt-filtro">
+          <label class="gema-label" for="gema-plan-filtro-area">Area</label>
+          <select id="gema-plan-filtro-area" v-model="filtroAreaGantt" class="gema-input">
+            <option value="">Todas las areas</option>
+            <option v-for="a in areasGantt" :key="a" :value="a">{{ a }}</option>
+          </select>
+        </div>
 
-        <template v-else>
-          <div v-for="m in matricesDelLibro" :key="m.tarea.plan_tarea_id" class="gema-card gema-plan-matriz-etapa">
-            <div class="gema-card-head gema-plan-matriz-cabecera" @click="abrirTarea(m.tarea)">
-              <span class="gema-h2">
-                <span class="gema-chip" :class="m.tarea.area === 'diseno' ? '' : 'is-accent'">{{ m.tarea.etapa }}</span>
-                {{ m.tarea.etapa_nombre }}
-              </span>
-              <span class="gema-faint">
-                {{ fecha(m.tarea.fecha_inicio) }} — {{ fecha(m.tarea.fecha_fin) }} ({{ m.tarea.dias_plan }} dias) ·
-                paginas 1–{{ num(m.tarea.paginas_plan) }} ·
-                {{ m.tarea.responsables && m.tarea.responsables.length ? m.tarea.responsables.map((r) => r.nombre_completo).join(', ') : 'Sin asignar' }}
-              </span>
-            </div>
-            <div class="gema-table-wrap gema-table-scroll">
-              <table class="gema-table">
-                <thead>
-                  <tr>
-                    <th v-for="d in m.lineas[0].dias" :key="d.fecha" class="is-num" style="width: 74px">
-                      {{ fecha(d.fecha) }}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td v-for="d in m.lineas[0].dias" :key="d.fecha" class="is-num gema-faint">
-                      <template v-if="d.paginas">
-                        <span class="gema-plan-desglose-rango">{{ d.desde }}–{{ d.hasta }}</span>
-                        <span class="gema-plan-desglose-cant">{{ d.paginas }}</span>
-                      </template>
-                      <span v-else>—</span>
+        <!-- Calendario dia a dia, igual al Excel de referencia: una columna
+             por dia. La fila del libro (resumen, coloreada por ciclo) se
+             puede abrir para ver debajo, EN LA MISMA tabla, una fila por cada
+             linea/responsable con su rango de paginas de cada dia — como
+             "Red L1/L2/L3" en el Excel, no tarjetas sueltas aparte. -->
+        <div class="gema-table-wrap gema-table-scroll gema-plan-gantt">
+          <table class="gema-table gema-plan-gantt-tabla">
+            <thead>
+              <tr>
+                <th class="gema-plan-gantt-col-libro">Libro</th>
+                <th v-for="d in diasDelPlan" :key="d" class="is-num gema-plan-gantt-col-dia">{{ fechaCorta(d) }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template v-for="grupo in librosPorAreaFiltrado">
+                <tr :key="'area-' + (grupo.area || 'sin-area')" class="gema-plan-gantt-area-fila">
+                  <td :colspan="1 + diasDelPlan.length">{{ grupo.area || 'Sin area' }}</td>
+                </tr>
+
+                <template v-for="l in grupo.libros">
+                  <tr
+                    :key="l.libro_id"
+                    class="gema-plan-gantt-libro-fila"
+                    :class="{ 'is-abierto': libroSeleccionado === l.libro_id }"
+                    @click="seleccionarLibro(l.libro_id)"
+                  >
+                    <td
+                      class="is-wrap gema-plan-gantt-col-libro"
+                      :title="l.avance_pct + '% · ' + (l.responsables.length ? l.responsables.join(', ') : 'Sin asignar')"
+                    >
+                      <svg
+                        class="gema-plan-gantt-flecha"
+                        :class="{ 'is-abierto': libroSeleccionado === l.libro_id }"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      >
+                        <path d="M9 6l6 6-6 6" />
+                      </svg>
+                      {{ l.nombre }}
                     </td>
+                    <td
+                      v-for="d in diasDelPlan"
+                      :key="d"
+                      class="gema-plan-gantt-celda"
+                      :style="{ background: colorCicloDelDia(l, d) }"
+                      :title="tituloCeldaGantt(l, d)"
+                    ></td>
                   </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
 
-          <p v-if="!matricesDelLibro.length" class="gema-faint">Elija un libro para ver su avance dia a dia.</p>
-        </template>
+                  <template v-if="libroSeleccionado === l.libro_id">
+                    <tr :key="l.libro_id + '-cargando'" v-if="cargandoMatriz">
+                      <td :colspan="1 + diasDelPlan.length" class="gema-faint gema-plan-gantt-cargando">Calculando el reparto...</td>
+                    </tr>
+                    <template v-else>
+                      <tr
+                        v-for="fila in filasDetalleLibro"
+                        :key="l.libro_id + '-' + fila.clave"
+                        class="gema-plan-gantt-linea-fila"
+                        @click.stop="abrirTarea(fila.tarea)"
+                      >
+                        <td class="is-wrap gema-plan-gantt-col-libro gema-plan-gantt-col-linea">
+                          <span class="gema-chip is-sm" :class="fila.area === 'redaccion' ? 'is-accent' : ''">{{ fila.etapa }}</span>
+                          {{ fila.nombre }}
+                        </td>
+                        <td
+                          v-for="d in diasDelPlan"
+                          :key="d"
+                          class="is-num gema-plan-gantt-celda-detalle"
+                          :style="{ background: colorCicloSuave(fila.ciclo) }"
+                          :title="fila.porDia[d] ? fila.porDia[d].unidad : ''"
+                        >
+                          <template v-if="fila.porDia[d]">
+                            {{ fila.porDia[d].rango }}
+                            <span v-if="fila.porDia[d].unidad" class="gema-plan-gantt-celda-unidad">{{ abreviarUnidad(fila.porDia[d].unidad) }}</span>
+                          </template>
+                        </td>
+                      </tr>
+                      <tr v-if="!filasDetalleLibro.length" :key="l.libro_id + '-vacio'">
+                        <td :colspan="1 + diasDelPlan.length" class="gema-faint gema-plan-gantt-cargando">Este libro todavia no tiene etapas generadas.</td>
+                      </tr>
+                    </template>
+                  </template>
+                </template>
+              </template>
+            </tbody>
+          </table>
+        </div>
+
+        <p v-if="!librosPorAreaFiltrado.length" class="gema-faint">{{ filtroAreaGantt ? 'Esta area no tiene libros en este plan.' : 'Este plan todavia no tiene libros.' }}</p>
       </template>
 
       <!-- Carga por persona -->
       <section v-if="carga.length" class="gema-card gema-plan-carga">
         <div class="gema-card-head">
           <span class="gema-h2">Carga por colaborador</span>
-          <span class="gema-faint">Para detectar sobreasignacion antes de publicar</span>
+          <span class="gema-faint">Cuanto tiene que sacar cada equipo en total, y cuanto le toca a cada uno</span>
         </div>
         <div class="gema-table-scroll">
           <table class="gema-table">
             <thead>
               <tr>
                 <th>Colaborador</th>
-                <th class="is-num" style="width: 80px">Tareas</th>
-                <th class="is-num" style="width: 90px">Dias plan</th>
-                <th class="is-num" style="width: 100px">Pag. plan</th>
-                <th class="is-num" style="width: 100px">Pag. real</th>
+                <th class="is-num" style="width: 70px" title="Cuantas personas comparten estos mismos libros (el tamaño de su equipo)">Equipo</th>
+                <th class="is-num" style="width: 80px" title="Cuantas tareas (libro x etapa) tiene el equipo completo en esta area/departamento">Tareas equipo</th>
+                <th class="is-num" style="width: 90px" title="Dias de plan sumados de todas las tareas del equipo">Dias plan</th>
+                <th class="is-num" style="width: 110px" title="Total de paginas que debe sacar el equipo completo">Pag. plan equipo</th>
+                <th class="is-num" style="width: 100px" title="La parte de esas paginas que le toca a esta persona (total del equipo / cuantos son)">Pag. plan c/u</th>
+                <th class="is-num" style="width: 100px" title="Lo que esta persona ya registro de avance">Pag. real c/u</th>
                 <th style="width: 200px">Ventana</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="c in carga" :key="c.idusuario">
-                <td>{{ c.nombre_completo }}</td>
-                <td class="is-num">{{ c.tareas }}</td>
-                <td class="is-num">{{ num(c.dias_plan) }}</td>
-                <td class="is-num">{{ num(c.paginas_plan) }}</td>
-                <td class="is-num">{{ num(c.paginas_real) }}</td>
-                <td class="gema-faint gema-num">{{ fecha(c.desde) }} — {{ fecha(c.hasta) }}</td>
-              </tr>
+              <template v-for="grupo in cargaPorArea">
+                <tr :key="'carga-area-' + grupo.area" class="gema-plan-gantt-area-fila">
+                  <td colspan="8">{{ grupo.area }}</td>
+                </tr>
+                <tr v-for="c in grupo.filas" :key="c.idusuario">
+                  <td>
+                    <span class="gema-chip is-sm" :class="c.area_responsable === 'redaccion' ? 'is-accent' : ''">{{ c.departamento_etiqueta }}</span>
+                    {{ c.nombre_completo }}
+                  </td>
+                  <td class="is-num gema-faint">{{ c.tamano_equipo }}</td>
+                  <td class="is-num">{{ c.tareas }}</td>
+                  <td class="is-num">{{ num(c.dias_plan) }}</td>
+                  <td class="is-num gema-faint">{{ num(c.paginas_plan_equipo) }}</td>
+                  <td class="is-num"><b>{{ num(c.paginas_plan_propia) }}</b></td>
+                  <td class="is-num"><b>{{ num(c.paginas_real_propia) }}</b></td>
+                  <td class="gema-faint gema-num">{{ fecha(c.desde) }} — {{ fecha(c.hasta) }}</td>
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>
+        <p class="gema-faint gema-plan-carga-pista">
+          "Equipo" son cuantas personas comparten el dia a dia de esos libros —
+          "c/u" es la parte que de verdad le toca a esta persona (el total del
+          equipo dividido entre todos), que es lo que sirve para detectar
+          sobreasignacion de un colaborador puntual.
+        </p>
       </section>
     </template>
 
@@ -308,136 +369,103 @@
       @configurado="alConfigurar"
     />
 
-    <!-- ===================== PANEL: ASIGNAR ===================== -->
-    <gema-panel :abierto="panelAsignar" titulo="Asignar responsables" modo="modal" tamano="xl" @cerrar="panelAsignar = false">
+    <!-- ===================== PANEL: EQUIPO POR AREA ===================== -->
+    <gema-panel :abierto="panelAsignar" titulo="Equipo por area" modo="modal" tamano="lg" @cerrar="panelAsignar = false">
       <p class="gema-alert">
-        Un libro puede tener mas de un responsable — cada jefe asigna solo las
-        columnas de su area. Haga clic en una casilla para elegir de su
-        equipo completo.
+        El equipo se asigna una vez por area — aplica automaticamente a todos
+        los libros de esa area, en el orden en que el plan los procesa. Con 2
+        responsables, el sistema reparte las paginas de cada dia entre los 2
+        (el primero es R1/D1, el segundo R2/D2, y asi con un 3ro o mas). Si el
+        area ya tiene paginas registradas, su equipo queda bloqueado para no
+        perder ese registro.
       </p>
 
-      <div class="gema-table-wrap gema-plan-asignar">
-        <table class="gema-table gema-plan-asignar-matriz">
-          <thead>
-            <tr>
-              <th class="gema-plan-asignar-libro-th">Libro</th>
-              <th v-for="e in libroEtapaMatriz.etapas" :key="e.etapa_id" style="width: 190px">
-                <div class="gema-plan-asignar-col-head">
-                  <div>
-                    <span class="gema-chip" :class="e.area === 'diseno' ? '' : 'is-accent'">{{ e.etapa }}</span>
-                    <span class="gema-faint">{{ e.etapa_nombre }}</span>
-                  </div>
-                  <button class="gema-plan-asignar-col-btn" type="button" @click="abrirColumnaAsignar(e)">
-                    Asignar a todos
-                  </button>
-                </div>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-for="g in libroEtapaMatriz.grupos">
-              <tr :key="'g-' + g.materia" class="gema-plan-asignar-grupo-fila" @click="alternarGrupoAsignar(g.materia)">
-                <td :colspan="1 + libroEtapaMatriz.etapas.length" class="gema-plan-asignar-grupo-cabecera">
-                  <svg
-                    class="gema-plan-asignar-grupo-flecha"
-                    :class="{ 'is-colapsado': grupoAsignarColapsado(g.materia) }"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  >
-                    <path d="M9 6l6 6-6 6" />
-                  </svg>
-                  <strong>{{ g.materia }}</strong>
-                  <span class="gema-faint">({{ g.filas.length }})</span>
-                </td>
-              </tr>
-              <tr :key="'gb-' + g.materia" class="gema-plan-asignar-grupo-bulk">
-                <td class="gema-faint is-wrap">Asignar a todo el grupo</td>
-                <td v-for="e in libroEtapaMatriz.etapas" :key="e.etapa_id">
-                  <button class="gema-plan-asignar-col-btn" type="button" @click="abrirGrupoAsignar(g, e)">
-                    + Asignar a todos
-                  </button>
-                </td>
-              </tr>
-              <tr v-for="f in (grupoAsignarColapsado(g.materia) ? [] : g.filas)" :key="f.libro_id">
-                <td class="is-wrap gema-plan-asignar-libro">{{ f.libro }}</td>
-                <td v-for="e in libroEtapaMatriz.etapas" :key="e.etapa_id">
-                  <button
-                    v-if="f.celdas[e.etapa_id]"
-                    class="gema-plan-asignar-celda"
-                    type="button"
-                    :title="nombresAsignados(f.celdas[e.etapa_id].plan_tarea_id).join(', ') || 'Sin asignar — clic para elegir'"
-                    @click="abrirCeldaAsignar(f, e)"
-                  >
-                    <span v-if="nombresAsignados(f.celdas[e.etapa_id].plan_tarea_id).length">
-                      {{ nombresAsignados(f.celdas[e.etapa_id].plan_tarea_id).join(', ') }}
-                    </span>
-                    <span v-else class="gema-faint">+ Asignar</span>
-                  </button>
-                  <span v-else class="gema-faint">— no aplica —</span>
-                </td>
-              </tr>
-            </template>
-          </tbody>
-        </table>
+      <p v-if="!areasParaEquipos.length" class="gema-faint">Este plan todavia no tiene libros.</p>
+
+      <div v-for="grupo in areasParaEquipos" :key="grupo.area" class="gema-plan-equipo-area">
+        <div class="gema-plan-equipo-area-titulo">{{ grupo.area }}</div>
+
+        <div v-for="depto in grupo.deptos" :key="depto.area_responsable" class="gema-plan-equipo-depto">
+          <div class="gema-plan-equipo-depto-head">
+            <span class="gema-chip" :class="depto.area_responsable === 'redaccion' ? 'is-accent' : ''">
+              {{ depto.area_etiqueta }}
+            </span>
+            <span
+              v-if="depto.bloqueado"
+              class="gema-faint"
+              title="Ya hay paginas registradas con este equipo: no se puede cambiar sin perder ese registro."
+            >
+              Bloqueado — ya hay registro
+            </span>
+          </div>
+
+          <ol class="gema-plan-equipo-lista">
+            <li v-for="(r, i) in depto.responsables" :key="r.idusuario" class="gema-plan-equipo-integrante">
+              <span class="gema-plan-equipo-orden">{{ prefijoLinea(depto) + (i + 1) }}</span>
+              <span class="gema-plan-equipo-nombre">{{ r.nombre_completo }}</span>
+              <div class="gema-row gema-plan-equipo-acciones">
+                <button
+                  class="gema-btn is-sm is-icon is-quiet"
+                  type="button"
+                  title="Subir"
+                  :disabled="depto.bloqueado || i === 0 || guardandoEquipo === claveEquipo(depto)"
+                  @click="moverEnEquipo(depto, r.idusuario, -1)"
+                >↑</button>
+                <button
+                  class="gema-btn is-sm is-icon is-quiet"
+                  type="button"
+                  title="Bajar"
+                  :disabled="depto.bloqueado || i === depto.responsables.length - 1 || guardandoEquipo === claveEquipo(depto)"
+                  @click="moverEnEquipo(depto, r.idusuario, 1)"
+                >↓</button>
+                <button
+                  class="gema-btn is-sm is-icon is-danger"
+                  type="button"
+                  title="Quitar del equipo"
+                  :disabled="depto.bloqueado || guardandoEquipo === claveEquipo(depto)"
+                  @click="quitarDelEquipo(depto, r.idusuario)"
+                >✕</button>
+              </div>
+            </li>
+            <li v-if="!depto.responsables.length" class="gema-faint">Sin nadie asignado todavia.</li>
+          </ol>
+
+          <div v-if="!depto.bloqueado" class="gema-plan-equipo-agregar">
+            <button
+              v-if="agregarAbierto !== claveEquipo(depto)"
+              class="gema-btn is-sm is-quiet"
+              type="button"
+              :disabled="guardandoEquipo === claveEquipo(depto)"
+              @click="abrirAgregarEquipo(depto)"
+            >+ Agregar al equipo...</button>
+
+            <div v-else class="gema-plan-equipo-buscar">
+              <div class="gema-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
+                </svg>
+                <input v-model="agregarBusqueda" class="gema-input" type="text" placeholder="Buscar por nombre..." />
+              </div>
+
+              <div class="gema-plan-equipo-candidatos">
+                <button
+                  v-for="p in candidatosFiltrados(depto)"
+                  :key="p.idusuario"
+                  class="gema-plan-equipo-candidato"
+                  type="button"
+                  @click="agregarAlEquipo(depto, p.idusuario); agregarAbierto = null"
+                >{{ p.nombre_completo }}</button>
+                <p v-if="!candidatosFiltrados(depto).length" class="gema-faint">Nadie coincide.</p>
+              </div>
+
+              <button class="gema-btn is-sm is-quiet" type="button" @click="agregarAbierto = null">Cerrar</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <template #pie>
-        <button class="gema-btn" type="button" @click="panelAsignar = false">Cancelar</button>
-        <button class="gema-btn is-primary" type="button" :disabled="guardando" @click="guardarAsignaciones">
-          {{ guardando ? 'Guardando...' : 'Guardar asignaciones' }}
-        </button>
-      </template>
-    </gema-panel>
-
-    <!-- ===================== PANEL: ASIGNAR UNA CASILLA, UN GRUPO O UNA COLUMNA ===================== -->
-    <gema-panel
-      :abierto="!!celdaAsignar"
-      :titulo="celdaAsignarInfo.titulo"
-      :subtitulo="celdaAsignarInfo.subtitulo"
-      tamano="md"
-      @cerrar="celdaAsignar = null"
-    >
-      <template v-if="celdaAsignar">
-        <p v-if="celdaAsignar.modo === 'columna'" class="gema-alert is-warn">
-          Esto reemplaza el responsable de <strong>{{ etapaColumnaLibrosCount }} libro(s)</strong> en
-          {{ celdaAsignar.etapa_nombre }}. Con una persona marcada, va en los
-          {{ etapaColumnaLibrosCount }}; con varias, los libros se
-          <strong>reparten entre ellas</strong> (uno por persona, en orden) —
-          no se mete a todas juntas en cada libro. Si un libro puntual necesita
-          dos personas trabajando juntas, ajústelo despues clic por clic.
-        </p>
-        <p v-else-if="celdaAsignar.modo === 'grupo'" class="gema-alert is-warn">
-          Esto reemplaza el responsable de los <strong>{{ etapaGrupoLibrosCount }} libro(s) de {{ celdaAsignar.materia }}</strong>
-          en {{ celdaAsignar.etapa_nombre }} — no toca otras materias. Con una
-          persona marcada, va en todos esos libros; con varias, se
-          <strong>reparten entre ellas</strong> (uno por persona, en orden). Si
-          un libro puntual necesita dos personas trabajando juntas, ajústelo
-          despues clic por clic.
-        </p>
-
-        <div class="gema-search gema-plan-asignar-buscar">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
-          </svg>
-          <input v-model="celdaAsignarBusqueda" class="gema-input" type="text" placeholder="Buscar por nombre..." />
-        </div>
-
-        <label v-for="p in personasFiltradasParaCelda" :key="p.idusuario" class="gema-row gema-plan-asignar-opcion">
-          <input v-model="celdaAsignarSeleccion" type="checkbox" :value="p.idusuario" />
-          <span>{{ p.nombre_completo }}</span>
-        </label>
-        <p v-if="!personasPara(celdaAsignar.area).length" class="gema-faint">
-          No hay colaboradores disponibles para esta area.
-        </p>
-        <p v-else-if="!personasFiltradasParaCelda.length" class="gema-faint">
-          Nadie coincide con "{{ celdaAsignarBusqueda }}".
-        </p>
-      </template>
-
-      <template #pie>
-        <button class="gema-btn" type="button" @click="celdaAsignar = null">Cancelar</button>
-        <button class="gema-btn is-primary" type="button" @click="aplicarCeldaAsignar">
-          {{ celdaAsignar && celdaAsignar.modo === 'columna' ? 'Aplicar a toda la columna' : 'Aplicar' }}
-        </button>
+        <button class="gema-btn is-primary" type="button" @click="panelAsignar = false">Listo</button>
       </template>
     </gema-panel>
 
@@ -455,8 +483,8 @@
             <dt>Area</dt><dd>{{ tareaSel.area }} · ciclo {{ tareaSel.ciclo }}</dd>
             <dt>Responsable(s)</dt>
             <dd>
-              {{ tareaSel.responsables && tareaSel.responsables.length
-                ? tareaSel.responsables.map((r) => r.nombre_completo).join(', ')
+              {{ equipoParaClave(tareaSel.materia, tareaSel.area).length
+                ? equipoParaClave(tareaSel.materia, tareaSel.area).map((r) => r.nombre_completo).join(', ')
                 : 'Sin asignar' }}
             </dd>
             <dt>Personas</dt><dd class="gema-num">{{ tareaSel.personas_asignadas || '—' }}</dd>
@@ -506,9 +534,10 @@
               <label class="gema-label">Personas</label>
               <input v-model.number="formTarea.personas_asignadas" class="gema-input" type="number" min="1" step="1" />
               <span class="gema-faint gema-plan-pista">
-                Solo afecta el calculo de horas hombre — esta tarea sigue
-                siendo un libro completo de principio a fin, no cambia el
-                reparto de dias ni las fechas.
+                Cuantos responsables reales trabajan este libro en paralelo —
+                el dia se reparte entre ellos (ej. 3 personas a 10 pag/dia c/u
+                = 30 pag/dia entre las 3). Cambiar esto aqui no reordena las
+                fechas ya generadas; para eso, regenere el plan.
               </span>
             </div>
           </div>
@@ -525,19 +554,25 @@
           <p class="gema-faint gema-plan-pista">
             Como se reparten las {{ num(tareaSel.paginas_plan) }} paginas del
             libro en los dias de esta etapa, al ritmo configurado.
+            <template v-if="desglose.length > 1">
+              Con {{ desglose.length }} responsables, cada dia se reparte entre
+              los {{ desglose.length }} por igual — cada fila es de una persona.
+            </template>
           </p>
           <div class="gema-table-wrap gema-table-scroll gema-plan-desglose">
             <table class="gema-table">
               <thead>
                 <tr>
+                  <th v-if="desglose.length > 1" style="width: 130px">Responsable</th>
                   <th v-for="d in desglose[0].dias" :key="d.fecha" class="is-num" style="width: 74px">
                     {{ fecha(d.fecha) }}
                   </th>
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td v-for="d in desglose[0].dias" :key="d.fecha" class="is-num gema-faint">
+                <tr v-for="linea in desglose" :key="linea.idusuario || 'unica'">
+                  <td v-if="desglose.length > 1" class="is-wrap">{{ nombrePersona(linea.idusuario) }}</td>
+                  <td v-for="d in linea.dias" :key="d.fecha" class="is-num gema-faint">
                     <template v-if="d.paginas">
                       <span class="gema-plan-desglose-rango">{{ d.desde }}–{{ d.hasta }}</span>
                       <span class="gema-plan-desglose-cant">{{ d.paginas }}</span>
@@ -645,11 +680,21 @@ import GemaTabla from './componentes/GemaTabla.vue'
 import GemaPanel from './componentes/GemaPanel.vue'
 import GemaSiguiente from './componentes/GemaSiguiente.vue'
 import GemaConfigurarPlan from './componentes/GemaConfigurarPlan.vue'
+import { hoyISO, sumarDias, diaSemana } from '@/services/gema/fechas'
 
+// Estado visual (calculado en el backend, ver GemaPlan::getEstadoVisualAttribute):
+// creado = nada asignado todavia, en_marcha = ya hay equipo trabajando,
+// finalizado = todas las tareas al 100% o el plan se cerro a mano.
 const ESTADOS = {
-  borrador:  'is-gris',
-  publicado: 'is-verde',
-  cerrado:   ''
+  creado:     'is-gris',
+  en_marcha:  'is-ambar',
+  finalizado: 'is-verde'
+}
+
+const ETIQUETAS_ESTADO = {
+  creado:     'Creado',
+  en_marcha:  'En marcha',
+  finalizado: 'Finalizado'
 }
 
 export default {
@@ -668,8 +713,9 @@ export default {
       resumen: null,
       carga: [],
       opciones: { procesos: [], libros: [], personas: [], motivos: [], mi_alcance_tdp: null },
-      fechaCorte: new Date().toISOString().slice(0, 10),
+      fechaCorte: hoyISO(),
       libroSeleccionado: null,
+      filtroAreaGantt: '',
       matricesDelLibro: [],
       cargandoMatriz: false,
       // Un colaborador raso arranca (y se queda) en el plan motivador — el
@@ -680,11 +726,10 @@ export default {
       panelPlan: false,
       panelGenerar: false,
       panelAsignar: false,
-      borradorAsignacion: {},
-      celdaAsignar: null,
-      celdaAsignarSeleccion: [],
-      celdaAsignarBusqueda: '',
-      gruposAsignarColapsados: {},
+      equiposArea: [],
+      guardandoEquipo: null,
+      agregarAbierto: null,
+      agregarBusqueda: '',
       tareaSel: null,
       avances: [],
       ajustes: [],
@@ -717,16 +762,40 @@ export default {
       return !!(u && u.perfil && u.perfil.codigo === 'colaborador')
     },
 
-    /** El equipo de la casilla que se esta asignando, filtrado por lo que se escriba en el buscador. */
-    personasFiltradasParaCelda () {
-      if (!this.celdaAsignar) return []
+    /**
+     * Todas las combinaciones area(materia) + departamento (redaccion/diseno)
+     * que tiene el plan (segun sus tareas), agrupadas por area, cruzadas con
+     * el equipo ya asignado a cada una (si alguien ya lo asigno). Una
+     * combinacion sin nadie asignado todavia SI aparece (con responsables
+     * vacio) para poder asignarla por primera vez.
+     */
+    areasParaEquipos () {
+      const combos = new Map()
 
-      const texto = this.celdaAsignarBusqueda.trim().toLowerCase()
-      const personas = this.personasPara(this.celdaAsignar.area)
+      this.tareas.forEach((t) => {
+        const area = t.materia || 'Sin area'
+        const depto = t.area
+        if (!depto) return
 
-      if (!texto) return personas
+        const clave = area + '|' + depto
+        if (!combos.has(clave)) {
+          combos.set(clave, { area, area_responsable: depto, area_etiqueta: t.area_etiqueta || depto, responsables: [], bloqueado: false })
+        }
+      })
 
-      return personas.filter((p) => p.nombre_completo.toLowerCase().includes(texto))
+      this.equiposArea.forEach((e) => {
+        combos.set(e.area + '|' + e.area_responsable, e)
+      })
+
+      const porArea = new Map()
+      Array.from(combos.values()).forEach((c) => {
+        if (!porArea.has(c.area)) porArea.set(c.area, [])
+        porArea.get(c.area).push(c)
+      })
+
+      return Array.from(porArea.entries())
+        .map(([area, deptos]) => ({ area, deptos: deptos.sort((a, b) => a.area_responsable.localeCompare(b.area_responsable)) }))
+        .sort((a, b) => a.area.localeCompare(b.area))
     },
 
     librosDelPlan () {
@@ -744,6 +813,199 @@ export default {
       return Array.from(vistos.values()).sort((a, b) => a.nombre.localeCompare(b.nombre))
     },
 
+    /**
+     * Los libros del plan agrupados por area (Lengua, Matematicas...), cada
+     * uno con sus ciclos resumidos (rango de fechas, semaforo, responsables)
+     * para pintar la linea de tiempo tipo Gantt del Excel de referencia.
+     */
+    librosPorArea () {
+      const porLibro = new Map()
+
+      this.tareas.forEach((t) => {
+        if (!porLibro.has(t.libro_id)) {
+          porLibro.set(t.libro_id, {
+            libro_id: t.libro_id,
+            nombre: t.libro,
+            area: t.materia,
+            ciclos: new Map(),
+            responsables: new Map()
+          })
+        }
+
+        const libro = porLibro.get(t.libro_id)
+
+        if (!libro.ciclos.has(t.ciclo)) {
+          libro.ciclos.set(t.ciclo, {
+            ciclo: t.ciclo,
+            fecha_inicio: t.fecha_inicio,
+            fecha_fin: t.fecha_fin,
+            paginas_plan: 0,
+            paginas_real: 0,
+            semaforo: t.semaforo,
+            responsables: new Map()
+          })
+        }
+
+        const c = libro.ciclos.get(t.ciclo)
+        if (t.fecha_inicio < c.fecha_inicio) c.fecha_inicio = t.fecha_inicio
+        if (t.fecha_fin > c.fecha_fin) c.fecha_fin = t.fecha_fin
+        c.paginas_plan += t.paginas_plan
+        c.paginas_real += t.paginas_real
+        c.semaforo = this.peorSemaforo(c.semaforo, t.semaforo)
+
+        // El equipo ya no es por tarea: es el equipo de esta area+departamento
+        // completo (ver "Equipo por area"), el mismo para todos los ciclos.
+        this.equipoParaClave(t.materia, t.area).forEach((r) => {
+          c.responsables.set(r.idusuario, r.nombre_completo)
+          libro.responsables.set(r.idusuario, r.nombre_completo)
+        })
+      })
+
+      const grupos = new Map()
+
+      porLibro.forEach((libro) => {
+        const ciclos = Array.from(libro.ciclos.values())
+          .map((c) => ({ ...c, responsables: Array.from(c.responsables.values()) }))
+          .sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio))
+
+        const paginasPlan = ciclos.reduce((s, c) => s + c.paginas_plan, 0)
+        const paginasReal = ciclos.reduce((s, c) => s + c.paginas_real, 0)
+
+        const item = {
+          libro_id: libro.libro_id,
+          nombre: libro.nombre,
+          area: libro.area,
+          ciclos,
+          // El inicio real del libro (su primer ciclo) — para ordenar la
+          // lista por cuando arranca cada uno, no por nombre. Con nombre,
+          // "Lengua 10mo año" quedaba ANTES que "Lengua 2do año" (por texto,
+          // "1" es menor que "2"), y encima no mostraba quien arranca primero.
+          fecha_inicio: ciclos.length ? ciclos[0].fecha_inicio : null,
+          responsables: Array.from(libro.responsables.values()),
+          avance_pct: paginasPlan > 0 ? Math.round((paginasReal / paginasPlan) * 100) : 0
+        }
+
+        const clave = libro.area || 'Sin area'
+        if (!grupos.has(clave)) grupos.set(clave, [])
+        grupos.get(clave).push(item)
+      })
+
+      return Array.from(grupos.entries())
+        .map(([area, libros]) => ({
+          area: area === 'Sin area' ? null : area,
+          libros: libros.sort((a, b) => {
+            if (a.fecha_inicio && b.fecha_inicio && a.fecha_inicio !== b.fecha_inicio) {
+              return a.fecha_inicio.localeCompare(b.fecha_inicio)
+            }
+            return a.nombre.localeCompare(b.nombre)
+          })
+        }))
+        .sort((a, b) => (a.area || '').localeCompare(b.area || ''))
+    },
+
+    /** Areas presentes en el plan, para el filtro de encima del Gantt. */
+    areasGantt () {
+      return this.librosPorArea.map((g) => g.area || 'Sin area')
+    },
+
+    /**
+     * "Carga por colaborador" agrupada por area (Lengua, Matematica...) —
+     * el backend ya la entrega ordenada por area/departamento/nombre, asi
+     * que aqui solo se agrupan filas consecutivas, sin volver a ordenar.
+     */
+    cargaPorArea () {
+      const grupos = []
+      let actual = null
+
+      this.carga.forEach((c) => {
+        const area = c.area || 'Sin area'
+        if (!actual || actual.area !== area) {
+          actual = { area, filas: [] }
+          grupos.push(actual)
+        }
+        actual.filas.push(c)
+      })
+
+      return grupos
+    },
+
+    /** `librosPorArea`, restringido al area elegida en el filtro (todas si no hay ninguna elegida). */
+    librosPorAreaFiltrado () {
+      if (!this.filtroAreaGantt) return this.librosPorArea
+      return this.librosPorArea.filter((g) => (g.area || 'Sin area') === this.filtroAreaGantt)
+    },
+
+    /** Fecha minima/maxima de todo el plan, para saber cuantas columnas de dia hacen falta. */
+    rangoPlanTotal () {
+      if (!this.tareas.length) return null
+
+      let desde = this.tareas[0].fecha_inicio
+      let hasta = this.tareas[0].fecha_fin
+
+      this.tareas.forEach((t) => {
+        if (t.fecha_inicio < desde) desde = t.fecha_inicio
+        if (t.fecha_fin > hasta) hasta = t.fecha_fin
+      })
+
+      return { desde, hasta }
+    },
+
+    /**
+     * Una columna por cada dia laborable del plan completo (salta fin de
+     * semana salvo que el plan los cuente) — el calendario del Excel de
+     * referencia, dia por dia, no marcas repartidas.
+     */
+    diasDelPlan () {
+      if (!this.rangoPlanTotal) return []
+
+      const incluyeFinDeSemana = !!(this.planActivo && this.planActivo.incluye_fines_semana)
+      let cursor = sumarDias(this.rangoPlanTotal.desde, 0)
+      const hasta = sumarDias(this.rangoPlanTotal.hasta, 0)
+      const dias = []
+
+      while (cursor && cursor <= hasta) {
+        const dia = diaSemana(cursor)
+        if (incluyeFinDeSemana || (dia !== 0 && dia !== 6)) {
+          dias.push(cursor)
+        }
+        cursor = sumarDias(cursor, 1)
+      }
+
+      return dias
+    },
+
+    /**
+     * Detalle del libro abierto, una fila por cada linea/responsable de cada
+     * una de sus etapas — "Red L1/L2/L3" del Excel, pero en la misma tabla de
+     * arriba (nada de tarjetas sueltas por etapa: eso era el desperdicio de
+     * espacio que se estaba viendo).
+     */
+    filasDetalleLibro () {
+      const filas = []
+
+      this.matricesDelLibro.forEach((m) => {
+        m.lineas.forEach((linea, i) => {
+          const porDia = {}
+
+          ;(linea.dias || []).forEach((d) => {
+            if (d.paginas > 0) porDia[d.fecha] = { rango: `${d.desde}-${d.hasta}`, unidad: d.unidad || '' }
+          })
+
+          filas.push({
+            clave: m.tarea.plan_tarea_id + '-' + (linea.idusuario != null ? linea.idusuario : i),
+            tarea: m.tarea,
+            etapa: m.tarea.etapa,
+            area: m.tarea.area,
+            ciclo: m.tarea.ciclo,
+            nombre: linea.idusuario != null ? this.nombrePersona(linea.idusuario) : ('Linea ' + (i + 1)),
+            porDia
+          })
+        })
+      })
+
+      return filas
+    },
+
     metaPlanIncumplida () {
       if (!this.planActivo || !this.planActivo.meta_fecha_fin || !this.planActivo.fecha_fin) return false
       return String(this.planActivo.fecha_fin).slice(0, 10) > String(this.planActivo.meta_fecha_fin).slice(0, 10)
@@ -754,100 +1016,6 @@ export default {
       return this.opciones.procesos.find((p) => p.proceso_id === this.planActivo.proceso_id) || null
     },
 
-    tareasAsignables () {
-      return this.tareas
-    },
-
-    /** Las tareas asignables, agrupadas por etapa — solo para sacar las
-     * columnas de la matriz de abajo (una columna por etapa que el plan
-     * tenga), en el orden en que ya vienen las tareas. */
-    gruposEtapa () {
-      const mapa = new Map()
-
-      this.tareasAsignables.forEach((t) => {
-        if (!mapa.has(t.etapa_id)) {
-          mapa.set(t.etapa_id, {
-            etapa_id: t.etapa_id,
-            etapa: t.etapa,
-            etapa_nombre: t.etapa_nombre,
-            area: t.area,
-            tdp_id: t.etapa_tdp_id,
-            tareas: []
-          })
-        }
-        mapa.get(t.etapa_id).tareas.push(t)
-      })
-
-      return Array.from(mapa.values())
-    },
-
-    /**
-     * Matriz de asignacion: filas = libros, columnas = etapas. El plan es
-     * para TODOS los libros a la vez — cada libro puede necesitar gente
-     * distinta en cada etapa, por eso se elige libro por libro (nunca "toda
-     * la etapa de una sola vez"), con el equipo completo de esa area siempre
-     * disponible para elegir.
-     */
-    libroEtapaMatriz () {
-      const etapas = this.gruposEtapa.map((g) => ({
-        etapa_id: g.etapa_id, etapa: g.etapa, etapa_nombre: g.etapa_nombre, area: g.area, tdp_id: g.tdp_id
-      }))
-
-      const libros = new Map()
-      this.tareasAsignables.forEach((t) => {
-        if (!libros.has(t.libro_id)) {
-          libros.set(t.libro_id, { libro_id: t.libro_id, libro: t.libro, materia: t.materia || 'Sin materia', celdas: {} })
-        }
-        libros.get(t.libro_id).celdas[t.etapa_id] = t
-      })
-
-      const filas = Array.from(libros.values()).sort((a, b) => a.libro.localeCompare(b.libro))
-
-      // Agrupadas por materia (Lengua, Matematica...) — 36 libros en una sola
-      // lista sin separar no es manejable; asi se puede colapsar lo que no
-      // se esta usando, igual que ya se hace en "Libros a producir".
-      const porMateria = new Map()
-      filas.forEach((f) => {
-        if (!porMateria.has(f.materia)) porMateria.set(f.materia, [])
-        porMateria.get(f.materia).push(f)
-      })
-      const grupos = Array.from(porMateria.entries())
-        .map(([materia, filasGrupo]) => ({ materia, filas: filasGrupo }))
-        .sort((a, b) => a.materia.localeCompare(b.materia))
-
-      return { etapas, filas, grupos }
-    },
-
-    /** Cuantos libros tienen esa etapa — para el aviso del panel "asignar a toda la columna". */
-    etapaColumnaLibrosCount () {
-      if (!this.celdaAsignar || this.celdaAsignar.modo !== 'columna') return 0
-
-      return this.libroEtapaMatriz.filas.filter((f) => !!f.celdas[this.celdaAsignar.etapa_id]).length
-    },
-
-    /** Cuantos libros de ESA materia tienen esa etapa — para el aviso del panel "asignar a todo el grupo". */
-    etapaGrupoLibrosCount () {
-      if (!this.celdaAsignar || this.celdaAsignar.modo !== 'grupo') return 0
-
-      const grupo = this.libroEtapaMatriz.grupos.find((g) => g.materia === this.celdaAsignar.materia)
-
-      return grupo ? grupo.filas.filter((f) => !!f.celdas[this.celdaAsignar.etapa_id]).length : 0
-    },
-
-    /** Titulo/subtitulo del panel de asignar, segun si es una casilla, un grupo (materia) o una columna entera. */
-    celdaAsignarInfo () {
-      if (!this.celdaAsignar) return { titulo: '', subtitulo: '' }
-
-      if (this.celdaAsignar.modo === 'columna') {
-        return { titulo: 'Asignar a toda la columna', subtitulo: this.celdaAsignar.etapa + ' — todos los libros' }
-      }
-
-      if (this.celdaAsignar.modo === 'grupo') {
-        return { titulo: 'Asignar a todo el grupo', subtitulo: this.celdaAsignar.etapa + ' — ' + this.celdaAsignar.materia }
-      }
-
-      return { titulo: 'Asignar responsable(s)', subtitulo: this.celdaAsignar.libro + ' · ' + this.celdaAsignar.etapa }
-    }
   },
 
   created () {
@@ -858,7 +1026,7 @@ export default {
     planVacio () {
       return {
         nombre: '',
-        fecha_inicio: new Date().toISOString().slice(0, 10),
+        fecha_inicio: hoyISO(),
         meta_fecha_fin: '',
         incluye_fines_semana: false,
         observaciones: ''
@@ -875,8 +1043,26 @@ export default {
       return String(v).slice(0, 10).split('-').reverse().join('/')
     },
 
+    nombrePersona (idusuario) {
+      const persona = this.opciones.personas.find((p) => p.idusuario === idusuario)
+
+      return persona ? persona.nombre_completo : '—'
+    },
+
+    /** Version corta del tramo (Iniciales/Unidad N/Cierre) para que quepa en la celda del dia. */
+    abreviarUnidad (texto) {
+      return texto
+        .split(' → ')
+        .map((t) => t.replace('Unidad ', 'U').replace('Iniciales', 'Ini'))
+        .join('→')
+    },
+
     claseEstado (estado) {
       return ESTADOS[estado] || ''
+    },
+
+    etiquetaEstado (estado) {
+      return ETIQUETAS_ESTADO[estado] || estado
     },
 
     /**
@@ -894,6 +1080,12 @@ export default {
       const delArea = this.opciones.personas.filter((p) => p.tdp_id === tdp)
 
       return delArea.length ? delArea : this.opciones.personas
+    },
+
+    /** El equipo (de "Equipo por area") de una materia+departamento — para pintar los responsables del libro/ciclo. */
+    equipoParaClave (materia, deptoArea) {
+      const grupo = this.equiposArea.find((e) => e.area === materia && e.area_responsable === deptoArea)
+      return grupo ? grupo.responsables : []
     },
 
     async cargar () {
@@ -974,7 +1166,19 @@ export default {
       this.tareas = []
       this.resumen = null
       this.carga = []
+      this.equiposArea = []
       this.cargar()
+    },
+
+    async cargarEquiposArea () {
+      if (!this.planActivo) { this.equiposArea = []; return }
+
+      try {
+        const r = await api.get(`planes/${this.planActivo.plan_id}/equipos-area`)
+        this.equiposArea = r.data
+      } catch (e) {
+        this.$vs.notify({ title: 'Error', text: e.message, color: 'danger' })
+      }
     },
 
     async cargarGantt () {
@@ -983,21 +1187,29 @@ export default {
       this.cargandoGantt = true
 
       try {
-        const r = await api.get(`planes/${this.planActivo.plan_id}/gantt`, {
-          fecha: this.fechaCorte,
-          vista: this.vistaPlan
-        })
+        const [r] = await Promise.all([
+          api.get(`planes/${this.planActivo.plan_id}/gantt`, {
+            fecha: this.fechaCorte,
+            vista: this.vistaPlan
+          }),
+          this.cargarEquiposArea()
+        ])
 
         this.tareas = r.data.tareas
         this.resumen = r.data.resumen
         this.carga = r.data.carga
         this.planActivo = r.data.plan
 
-        // Si el libro elegido ya no esta en el plan (o no habia ninguno), se
-        // arranca con el primero — asi la matriz siempre tiene algo que mostrar.
-        if (!this.libroSeleccionado || !this.tareas.some((t) => t.libro_id === this.libroSeleccionado)) {
-          const opciones = this.librosDelPlanOpciones
-          this.libroSeleccionado = opciones.length ? opciones[0].libro_id : null
+        // Si el libro elegido ya no esta en el plan, se cierra.
+        if (this.libroSeleccionado && !this.tareas.some((t) => t.libro_id === this.libroSeleccionado)) {
+          this.libroSeleccionado = null
+        }
+
+        // El primer libro a producir se abre solo: el reparto de paginas por
+        // responsable es justo lo que se quiere ver de entrada, no algo que
+        // haya que descubrir haciendo clic.
+        if (!this.libroSeleccionado && this.librosPorArea.length && this.librosPorArea[0].libros.length) {
+          this.libroSeleccionado = this.librosPorArea[0].libros[0].libro_id
         }
 
         await this.cargarMatrizLibro()
@@ -1008,23 +1220,87 @@ export default {
       }
     },
 
+    /** Clic en una fila de libro: abre su detalle, o lo cierra si ya estaba abierto. */
+    seleccionarLibro (libroId) {
+      this.libroSeleccionado = this.libroSeleccionado === libroId ? null : libroId
+      this.cargarMatrizLibro()
+    },
+
+    fechaCorta (d) {
+      const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+      const [, mes, dia] = String(d).split('-')
+
+      return `${dia}-${meses[Number(mes) - 1]}`
+    },
+
+    /** El ciclo de este libro que cubre ese dia especifico (o null si ninguno). */
+    cicloDelDia (libro, dia) {
+      return libro.ciclos.find((c) => dia >= c.fecha_inicio && dia <= c.fecha_fin) || null
+    },
+
+    colorCicloDelDia (libro, dia) {
+      const c = this.cicloDelDia(libro, dia)
+      return c ? this.colorCiclo(c.ciclo) : 'transparent'
+    },
+
+    tituloCeldaGantt (libro, dia) {
+      const c = this.cicloDelDia(libro, dia)
+      if (!c) return ''
+
+      return `Ciclo ${c.ciclo} · ${this.fecha(dia)} · ${c.responsables.length ? c.responsables.join(', ') : 'Sin asignar'}`
+    },
+
+    colorCiclo (ciclo) {
+      const num = String(ciclo || '').replace(/[^0-9]/g, '')
+      return `var(--gema-ciclo-${num === '1' || num === '2' || num === '3' ? num : 'x'})`
+    },
+
+    /** Version suave (fondo claro) para las celdas de detalle, donde va texto encima. */
+    colorCicloSuave (ciclo) {
+      const num = String(ciclo || '').replace(/[^0-9]/g, '')
+      return `var(--gema-ciclo-${num === '1' || num === '2' || num === '3' ? num : 'x'}-soft)`
+    },
+
+    /** El semaforo mas urgente entre dos: rojo > ambar > verde > gris. */
+    peorSemaforo (a, b) {
+      const orden = { rojo: 3, ambar: 2, verde: 1, gris: 0 }
+      return (orden[b] || 0) > (orden[a] || 0) ? b : a
+    },
+
     /** Reparto dia a dia por linea del libro elegido: una llamada por etapa que tenga. */
     async cargarMatrizLibro () {
       if (!this.libroSeleccionado) {
         this.matricesDelLibro = []
+        this.cargandoMatriz = false
         return
       }
+
+      // Primero TODO redaccion, despues TODO diseno (y cualquier paso extra
+      // al final) — no por fecha: aunque diseno arranque a mitad de un ciclo
+      // de redaccion, mezclar los departamentos por fecha hacia el jefe
+      // dificil de leer "el flujo completo de redaccion" de un vistazo.
+      // Dentro de cada departamento, por ciclo (C1, C2, C3...).
+      const ordenDepto = (area) => (area === 'redaccion' ? 0 : (area === 'diseno' ? 1 : 2))
+      const numeroCiclo = (ciclo) => parseInt(String(ciclo).replace(/\D/g, ''), 10) || 0
 
       const tareasLibro = this.tareas
         .filter((t) => t.libro_id === this.libroSeleccionado)
         .slice()
-        .sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio))
+        .sort((a, b) => {
+          const depto = ordenDepto(a.area) - ordenDepto(b.area)
+          if (depto !== 0) return depto
+
+          const ciclo = numeroCiclo(a.ciclo) - numeroCiclo(b.ciclo)
+          if (ciclo !== 0) return ciclo
+
+          return a.fecha_inicio.localeCompare(b.fecha_inicio)
+        })
 
       this.cargandoMatriz = true
 
       try {
         const resultados = await Promise.all(
-          tareasLibro.map((t) => api.get(`planes/tareas/${t.plan_tarea_id}/desglose`).then((r) => ({ tarea: t, lineas: r.data })))
+          tareasLibro.map((t) => api.get(`planes/tareas/${t.plan_tarea_id}/desglose`, { vista: this.vistaPlan }).then((r) => ({ tarea: t, lineas: r.data })))
         )
         this.matricesDelLibro = resultados.filter((m) => m.lineas && m.lineas.length)
       } catch (e) {
@@ -1039,30 +1315,13 @@ export default {
       this.cargarGantt()
     },
 
-    async cambiarEstado (estado, confirmarIncompleto) {
+    async cambiarEstado (estado) {
       try {
-        const r = await api.post(`planes/${this.planActivo.plan_id}/estado`, {
-          estado,
-          confirmar_incompleto: confirmarIncompleto || false
-        })
+        const r = await api.post(`planes/${this.planActivo.plan_id}/estado`, { estado })
         this.$vs.notify({ title: 'Listo', text: r.message, color: 'success' })
         this.cargarGantt()
       } catch (e) {
-        // 409 = hay tareas sin responsable; se avisa pero se deja publicar
-        // igual, para no frenar a la unidad que ya esta lista por la que no.
-        if (e.status === 409) {
-          this.$vs.dialog({
-            type: 'confirm',
-            color: 'warning',
-            title: 'Hay tareas sin responsable',
-            text: e.message,
-            acceptText: 'Publicar de todos modos',
-            cancelText: 'Cancelar',
-            accept: () => this.cambiarEstado(estado, true)
-          })
-        } else {
-          this.$vs.notify({ title: 'No se pudo cambiar', text: e.message, color: 'danger' })
-        }
+        this.$vs.notify({ title: 'No se pudo cambiar', text: e.message, color: 'danger' })
       }
     },
 
@@ -1073,141 +1332,97 @@ export default {
       await this.cargarGantt()
     },
 
-    // -------------------------------------------------------------- asignar
-    abrirAsignar () {
-      const borrador = {}
-      this.tareas.forEach((t) => {
-        // idusuarios (nuevo, varios) si vino; si no, el idusuario suelto de siempre.
-        borrador[t.plan_tarea_id] = t.idusuarios && t.idusuarios.length
-          ? [...t.idusuarios]
-          : (t.idusuario ? [t.idusuario] : [])
-      })
-      this.borradorAsignacion = borrador
+    // -------------------------------------------------------------- equipo por area
+    abrirEquipoArea () {
+      this.agregarAbierto = null
+      this.agregarBusqueda = ''
       this.panelAsignar = true
     },
 
-    /** Nombres cortos (solo el primero) de los responsables ya elegidos para una tarea, para la casilla compacta. */
-    nombresAsignados (tareaId) {
-      const idusuarios = this.borradorAsignacion[tareaId] || []
-
-      return idusuarios
-        .map((id) => {
-          const p = this.opciones.personas.find((x) => x.idusuario === id)
-          return p ? p.nombre_completo.split(' ')[0] : null
-        })
-        .filter(Boolean)
+    claveEquipo (grupo) {
+      return grupo.area + '|' + grupo.area_responsable
     },
 
-    grupoAsignarColapsado (materia) {
-      return !!this.gruposAsignarColapsados[materia]
+    /** R para redaccion, D para diseno, o la inicial del nombre del paso extra (ej. "Control de Calidad" -> C). */
+    prefijoLinea (depto) {
+      if (depto.area_responsable === 'redaccion') return 'R'
+      if (depto.area_responsable === 'diseno') return 'D'
+
+      const etiqueta = (depto.area_etiqueta || depto.area_responsable || 'L').trim()
+      return (etiqueta.charAt(0) || 'L').toUpperCase()
     },
 
-    alternarGrupoAsignar (materia) {
-      this.$set(this.gruposAsignarColapsados, materia, !this.gruposAsignarColapsados[materia])
+    /** El equipo completo de esa area+departamento, menos quienes ya estan dentro. */
+    candidatosParaEquipo (grupo) {
+      const yaAsignados = new Set(grupo.responsables.map((r) => r.idusuario))
+      return this.personasPara(grupo.area_responsable).filter((p) => !yaAsignados.has(p.idusuario))
     },
 
-    /** Abre el selector de UNA sola casilla (libro x etapa) — nada de listas siempre abiertas. */
-    abrirCeldaAsignar (fila, etapa) {
-      const tarea = fila.celdas[etapa.etapa_id]
-      if (!tarea) return
+    /** Los candidatos de esa area+departamento, filtrados por lo que se escriba en el buscador. */
+    candidatosFiltrados (grupo) {
+      const texto = this.agregarBusqueda.trim().toLowerCase()
+      const candidatos = this.candidatosParaEquipo(grupo)
 
-      this.celdaAsignar = {
-        modo: 'celda',
-        plan_tarea_id: tarea.plan_tarea_id,
-        libro: fila.libro,
-        etapa: etapa.etapa,
-        area: etapa.area
-      }
-      this.celdaAsignarSeleccion = [...(this.borradorAsignacion[tarea.plan_tarea_id] || [])]
-      this.celdaAsignarBusqueda = ''
+      if (!texto) return candidatos
+
+      return candidatos.filter((p) => p.nombre_completo.toLowerCase().includes(texto))
     },
 
-    /** Abre el mismo selector pero para TODA la columna de una etapa — el mismo responsable en todos los libros a la vez. */
-    abrirColumnaAsignar (etapa) {
-      this.celdaAsignar = {
-        modo: 'columna',
-        etapa_id: etapa.etapa_id,
-        etapa: etapa.etapa,
-        etapa_nombre: etapa.etapa_nombre,
-        area: etapa.area
-      }
-      this.celdaAsignarSeleccion = []
-      this.celdaAsignarBusqueda = ''
+    abrirAgregarEquipo (grupo) {
+      this.agregarAbierto = this.claveEquipo(grupo)
+      this.agregarBusqueda = ''
     },
 
-    /** Igual que abrirColumnaAsignar, pero solo para los libros de UNA materia — no toca las demas. */
-    abrirGrupoAsignar (grupo, etapa) {
-      this.celdaAsignar = {
-        modo: 'grupo',
-        materia: grupo.materia,
-        etapa_id: etapa.etapa_id,
-        etapa: etapa.etapa,
-        etapa_nombre: etapa.etapa_nombre,
-        area: etapa.area
-      }
-      this.celdaAsignarSeleccion = []
-      this.celdaAsignarBusqueda = ''
-    },
-
-    /** Guarda la seleccion en el borrador (todavia sin mandar al servidor: eso lo hace "Guardar asignaciones"). */
-    aplicarCeldaAsignar () {
-      if (this.celdaAsignar.modo === 'columna' || this.celdaAsignar.modo === 'grupo') {
-        const nuevo = { ...this.borradorAsignacion }
-
-        // "columna" = todos los libros; "grupo" = solo los de esa materia.
-        const filasAAplicar = this.celdaAsignar.modo === 'grupo'
-          ? (this.libroEtapaMatriz.grupos.find((g) => g.materia === this.celdaAsignar.materia) || { filas: [] }).filas
-          : this.libroEtapaMatriz.filas
-
-        // Se REPARTEN los libros entre las personas marcadas (una por libro,
-        // en orden) — no se mete a todas juntas en cada libro, porque eso
-        // triplicaria la carga de cada una en "Carga por colaborador" en vez
-        // de repartirla de verdad. Para que dos personas trabajen JUNTAS un
-        // libro puntual, se ajusta esa casilla a mano despues.
-        const seleccion = this.celdaAsignarSeleccion
-        const tareasDeEtapa = filasAAplicar
-          .map((fila) => fila.celdas[this.celdaAsignar.etapa_id])
-          .filter(Boolean)
-
-        tareasDeEtapa.forEach((tarea, indice) => {
-          nuevo[tarea.plan_tarea_id] = seleccion.length ? [seleccion[indice % seleccion.length]] : []
-        })
-
-        this.borradorAsignacion = nuevo
-      } else {
-        this.borradorAsignacion = {
-          ...this.borradorAsignacion,
-          [this.celdaAsignar.plan_tarea_id]: [...this.celdaAsignarSeleccion]
-        }
-      }
-
-      this.celdaAsignar = null
-    },
-
-    async guardarAsignaciones () {
-      this.guardando = true
-
-      const asignaciones = Object.keys(this.borradorAsignacion).map((id) => ({
-        plan_tarea_id: Number(id),
-        idusuarios: this.borradorAsignacion[id] || []
-      }))
+    /** Reemplaza el equipo completo de una area+departamento y refresca todo lo que depende de el. */
+    async guardarEquipoArea (grupo, idusuarios) {
+      const clave = this.claveEquipo(grupo)
+      this.guardandoEquipo = clave
 
       try {
-        const r = await api.post(`planes/${this.planActivo.plan_id}/asignar`, { asignaciones })
-        this.panelAsignar = false
-        this.$vs.notify({ title: 'Listo', text: r.message, color: 'success', time: 6000 })
-        this.cargarGantt()
+        await api.post(`planes/${this.planActivo.plan_id}/equipos-area`, {
+          area: grupo.area,
+          area_responsable: grupo.area_responsable,
+          idusuarios
+        })
+        await this.cargarGantt()
       } catch (e) {
-        this.$vs.notify({ title: 'Error', text: e.message, color: 'danger' })
+        this.$vs.notify({ title: 'No se pudo actualizar el equipo', text: e.message, color: 'danger' })
       } finally {
-        this.guardando = false
+        this.guardandoEquipo = null
       }
+    },
+
+    agregarAlEquipo (grupo, idusuario) {
+      const idusuarios = [...grupo.responsables.map((r) => r.idusuario), idusuario]
+      this.guardarEquipoArea(grupo, idusuarios)
+    },
+
+    quitarDelEquipo (grupo, idusuario) {
+      if (grupo.bloqueado) return
+
+      const idusuarios = grupo.responsables.map((r) => r.idusuario).filter((id) => id !== idusuario)
+      this.guardarEquipoArea(grupo, idusuarios)
+    },
+
+    /** Sube o baja a alguien en el orden del equipo (define si es L1/L2/L3...). */
+    moverEnEquipo (grupo, idusuario, delta) {
+      if (grupo.bloqueado) return
+
+      const ids = grupo.responsables.map((r) => r.idusuario)
+      const i = ids.indexOf(idusuario)
+      const j = i + delta
+      if (i < 0 || j < 0 || j >= ids.length) return
+
+      const tmp = ids[i]
+      ids[i] = ids[j]
+      ids[j] = tmp
+      this.guardarEquipoArea(grupo, ids)
     },
 
     // ---------------------------------------------------------------- tarea
     diaPerdidoVacio () {
       return {
-        fecha: new Date().toISOString().slice(0, 10),
+        fecha: hoyISO(),
         dias_extendidos: 1,
         motivo_id: null,
         comentario: ''
@@ -1226,7 +1441,7 @@ export default {
         const [avances, ajustes, desglose] = await Promise.all([
           api.get(`planes/tareas/${t.plan_tarea_id}/avances`),
           api.get(`planes/tareas/${t.plan_tarea_id}/ajustes`),
-          api.get(`planes/tareas/${t.plan_tarea_id}/desglose`)
+          api.get(`planes/tareas/${t.plan_tarea_id}/desglose`, { vista: this.vistaPlan })
         ])
         this.avances = avances.data
         this.ajustes = ajustes.data
@@ -1290,72 +1505,53 @@ export default {
 .gema-plan-pista { font-size: var(--gema-fs-xs); line-height: 1.4; }
 .gema-plan-mini { min-height: 46px; width: 100%; }
 .gema-plan-carga { margin-top: var(--gema-u3); }
+.gema-plan-carga-pista { margin: var(--gema-u2) var(--gema-u3) 0; font-size: var(--gema-fs-xs); line-height: 1.4; }
 .gema-plan-vista-nota { margin: 0 0 var(--gema-u2); font-size: var(--gema-fs-xs); }
-.gema-plan-asignar { max-height: 500px; overflow-y: auto; }
-.gema-plan-asignar-libro { min-width: 200px; font-weight: 600; }
-.gema-plan-asignar-libro-th { min-width: 200px; }
-// Los <th> de GEMA son white-space:nowrap por defecto; aqui se necesita que
-// el nombre de la etapa (puede ser largo, ej. "Redaccion ciclo 2") y el boton
-// de abajo quiebren en su propia linea, no que se compriman en una sola.
-.gema-plan-asignar-col-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  white-space: normal;
+.gema-plan-equipo-area { padding: var(--gema-u3) 0; border-bottom: 1px solid var(--gema-border); }
+.gema-plan-equipo-area:last-child { border-bottom: none; }
+.gema-plan-equipo-area-titulo { font-weight: 700; margin-bottom: var(--gema-u2); }
+
+.gema-plan-equipo-depto { margin-bottom: var(--gema-u3); padding-left: var(--gema-u3); }
+.gema-plan-equipo-depto:last-child { margin-bottom: 0; }
+.gema-plan-equipo-depto-head { display: flex; align-items: center; gap: var(--gema-u2); margin-bottom: var(--gema-u2); }
+
+.gema-plan-equipo-lista { list-style: none; margin: 0 0 var(--gema-u2); padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.gema-plan-equipo-integrante { display: flex; align-items: center; gap: var(--gema-u2); padding: 4px 0; }
+.gema-plan-equipo-orden { font-weight: 700; font-size: var(--gema-fs-xs); color: var(--gema-accent); min-width: 22px; }
+.gema-plan-equipo-nombre { flex: 1; }
+.gema-plan-equipo-acciones { gap: 2px; flex: none; }
+
+.gema-plan-equipo-buscar { display: flex; flex-direction: column; gap: var(--gema-u2); align-items: flex-start; }
+
+// Lista de candidatos con su propio scroll interno (max-height fijo) — con 10+
+// colaboradores por unidad, esto evita depender del popup nativo de un
+// <select>, que dentro de un modal no siempre deja escribir ni hacer scroll.
+.gema-plan-equipo-candidatos {
+  max-height: 220px;
+  overflow-y: auto;
+  width: 100%;
+  border: 1px solid var(--gema-border);
+  border-radius: var(--gema-radius-sm, 4px);
 }
 
-.gema-plan-asignar-col-btn {
-  border: none;
-  background: none;
-  padding: 0;
-  font-family: inherit;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: none;
-  letter-spacing: normal;
-  color: var(--gema-accent);
-  cursor: pointer;
-}
-.gema-plan-asignar-col-btn:hover { text-decoration: underline; }
-
-.gema-plan-asignar-grupo-fila { cursor: pointer; background: var(--gema-surface-2); }
-.gema-plan-asignar-grupo-fila:hover td { background: var(--gema-surface-3); }
-.gema-plan-asignar-grupo-cabecera { display: flex; align-items: center; gap: var(--gema-u2); }
-.gema-plan-asignar-grupo-flecha {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  transition: transform 0.12s ease;
-}
-.gema-plan-asignar-grupo-flecha.is-colapsado { transform: rotate(0deg); }
-.gema-plan-asignar-grupo-flecha:not(.is-colapsado) { transform: rotate(90deg); }
-.gema-plan-asignar-grupo-bulk td { background: var(--gema-surface-2); border-bottom: 1px dashed var(--gema-border); padding-top: 4px; padding-bottom: 4px; }
-
-.gema-plan-asignar-celda {
+.gema-plan-equipo-candidato {
   display: block;
   width: 100%;
-  min-height: 32px;
-  padding: 5px 7px;
-  border: 1px dashed transparent;
-  border-radius: var(--gema-radius-sm, 4px);
+  padding: var(--gema-u2);
+  border: none;
+  border-bottom: 1px solid var(--gema-border);
   background: none;
   font: inherit;
   text-align: left;
   color: var(--gema-text);
   cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-.gema-plan-asignar-celda:hover,
-.gema-plan-asignar-celda:focus-visible {
-  border-color: var(--gema-border);
+.gema-plan-equipo-candidato:last-child { border-bottom: none; }
+.gema-plan-equipo-candidato:hover,
+.gema-plan-equipo-candidato:focus-visible {
   background: var(--gema-surface-2);
 }
 
-.gema-plan-asignar-opcion { padding: var(--gema-u) 0; cursor: pointer; }
-.gema-plan-asignar-buscar { margin-bottom: var(--gema-u2); }
 .gema-plan-avances { margin-top: 3px; }
 .gema-plan-desglose { margin-top: 3px; max-height: 260px; }
 .gema-plan-desglose-rango { display: block; font-size: 10px; }
@@ -1363,9 +1559,114 @@ export default {
 
 .gema-plan-matriz-selector { align-items: center; margin-bottom: var(--gema-u3); }
 .gema-plan-matriz-selector select { max-width: 360px; }
-.gema-plan-matriz-etapa { margin-bottom: var(--gema-u3); overflow: hidden; }
-.gema-plan-matriz-cabecera { cursor: pointer; flex-wrap: wrap; row-gap: 4px; }
-.gema-plan-matriz-cabecera:hover { background: var(--gema-surface-3); }
+.gema-plan-gantt-filtro { margin-bottom: var(--gema-u3); }
+.gema-plan-gantt-filtro select { max-width: 260px; }
+
+// --- Calendario de libros, dia a dia (estilo Excel de referencia) -----------
+.gema-plan-gantt { margin-bottom: var(--gema-u3); }
+
+.gema-plan-gantt-tabla {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.gema-plan-gantt-col-libro {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 220px;
+  min-width: 220px;
+  max-width: 220px;
+  background: var(--gema-surface);
+}
+
+// Las celdas de dia son angostas: con el espaciado general (16px por lado) cada
+// dia ocupaba el doble y el Gantt se volvia kilometrico.
+.gema-plan-gantt-tabla thead th:not(.gema-plan-gantt-col-libro),
+.gema-plan-gantt-tabla tbody td:not(.gema-plan-gantt-col-libro) { padding-left: 4px; padding-right: 4px; }
+
+.gema-plan-gantt-tabla thead .gema-plan-gantt-col-libro { z-index: 2; }
+
+.gema-plan-gantt-col-dia { width: 46px; }
+
+.gema-plan-gantt-flecha {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  vertical-align: -2px;
+  margin-right: 2px;
+  color: var(--gema-text-3);
+  transition: transform 0.12s ease;
+}
+.gema-plan-gantt-flecha.is-abierto { transform: rotate(90deg); color: var(--gema-accent); }
+
+.gema-plan-gantt-area-fila td {
+  padding: 3px var(--gema-u3);
+  font-size: var(--gema-fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gema-text-3);
+  background: var(--gema-surface-2);
+}
+
+.gema-plan-gantt-libro-fila {
+  cursor: pointer;
+
+  &:hover td { background: var(--gema-surface-3); }
+
+  &.is-abierto td {
+    background: var(--gema-accent-soft);
+  }
+
+  &.is-abierto .gema-plan-gantt-col-libro { background: var(--gema-accent-soft); }
+}
+
+.gema-plan-gantt-celda {
+  height: 30px;
+  padding: 0;
+  border-left: 1px solid var(--gema-surface);
+}
+
+// Filas de detalle (una por linea/responsable) del libro abierto — mismas
+// columnas de dia que la fila resumen de arriba, pero con el rango de
+// paginas escrito, no solo color (igual que "Red L1/L2/L3" en el Excel).
+.gema-plan-gantt-linea-fila {
+  cursor: pointer;
+
+  td { background: var(--gema-surface-2); }
+
+  &:hover td:first-child { background: var(--gema-surface-3); }
+}
+
+.gema-plan-gantt-col-linea {
+  padding-left: var(--gema-u4);
+  font-size: var(--gema-fs-xs);
+}
+
+.gema-plan-gantt-celda-detalle {
+  height: 36px;
+  padding: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--gema-text-2);
+  border-left: 1px solid var(--gema-border);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+// La unidad (Iniciales/U1/Cierre) del rango de paginas de ese dia — la
+// parametrizacion "por paginas" sola no dice nada del libro real.
+.gema-plan-gantt-celda-unidad {
+  display: block;
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--gema-text-3);
+}
+
+.gema-plan-gantt-cargando { padding: var(--gema-u3) !important; text-align: center; }
+
 .gema-plan-original { display: block; font-size: var(--gema-fs-xs); }
 .gema-plan-eyebrow { display: block; margin-top: var(--gema-u3); }
 

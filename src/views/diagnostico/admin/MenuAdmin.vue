@@ -4,6 +4,9 @@
             <vs-tab v-if="usuario.id_group == 1 || usuario.id_group == 11 " label="Banco de preguntas">
                 <PreguntasComponent/>
             </vs-tab>
+            <vs-tab v-if="puedeCargaMasiva" label="Carga masiva">
+                <CargaMasivaPreguntas/>
+            </vs-tab>
             <vs-tab v-if="usuario.id_group == 1" label="Exportar Banco de preguntas">
                 <ExportarPreguntasVue/>
             </vs-tab>
@@ -24,6 +27,7 @@
 </template>
 <script>
 import PreguntasComponent from '../../evaluaciones/PreguntasComponent.vue'
+import CargaMasivaPreguntas from '../../evaluaciones/CargaMasivaPreguntas.vue'
 import ListadoPreguntasVue from './ListadoPreguntas.vue';
 import ResultadoPreguntasVue from './ResultadoPreguntas.vue';
 import ExportarPreguntasVue from '../../evaluaciones/ExportarPreguntas.vue';
@@ -33,6 +37,7 @@ export default{
     components:{
         ListadoPreguntasVue,
         PreguntasComponent,
+        CargaMasivaPreguntas,
         ResultadoPreguntasVue,
         ExportarPreguntasVue,
         Preguntas_x_institucion,
@@ -41,6 +46,13 @@ export default{
     data(){
         return{
             usuario:[],
+        }
+    },
+    computed:{
+        // Administradores (1, Salle 12, contenido 29), asesores (11) o root
+        puedeCargaMasiva(){
+            let g = this.usuario && this.usuario.id_group
+            return [1, 11, 12, 29].includes(Number(g)) || this.$store.state.userRoot === true
         }
     },
     created(){

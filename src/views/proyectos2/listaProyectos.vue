@@ -1,159 +1,138 @@
 <template>
-<div class="vx-col md:w-full w-full mb-base">
-    <vx-card>
-        <!-- <vs-button @click="volver()" color="dark" type="border">Volver</vs-button> &nbsp; -->
-        <center>
-            <h4> {{nombre_curso}} </h4>
-        </center>
-        <div v-if="grupo_usuario == 6">
-            <vs-button @click="crearProyecto()" color="success">Agregar proyecto</vs-button>
+<div class="pr">
+    <encabezado-curso titulo="Proyectos integradores" :subtitulo="nombre_curso" icono="LayersIcon" color="violeta" :regresar-a="$route.path === '/docente/a_proyectos' ? '/docente/libro/desglose_asig_docente' : '/docente/desglose_curso'">
+        <button v-if="grupo_usuario == 6" type="button" class="pr-btn pr-btn-pri" @click="crearProyecto()">
+            <feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Nuevo proyecto
+        </button>
+    </encabezado-curso>
+
+    <!-- Pestañas -->
+    <div class="pr-tabs" role="tablist">
+        <button v-for="t in pestanas" :key="t.id" type="button" role="tab" class="pr-tab" :class="{ 'pr-tab-activa': tab === t.id }" :aria-selected="String(tab === t.id)" @click="tab = t.id">
+            <feather-icon :icon="t.icono" svgClasses="w-4 h-4" /> {{ t.nombre }}
+            <span class="pr-tab-n">{{ t.cantidad }}</span>
+        </button>
+    </div>
+
+    <!-- Buscador y orden -->
+    <div class="pr-barra">
+        <span class="pr-cantidad">{{ listaActual.length }} {{ listaActual.length === 1 ? 'proyecto' : 'proyectos' }}</span>
+        <div class="pr-barra-der">
+            <select v-model="orden" class="pr-select" aria-label="Ordenar proyectos">
+                <option value="reciente">Más recientes</option>
+                <option value="nombre">Nombre (A-Z)</option>
+            </select>
+            <div class="pr-buscar">
+                <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="pr-buscar-icono" />
+                <input v-model="busqueda" type="search" class="pr-buscar-input" placeholder="Buscar proyecto…" aria-label="Buscar proyecto">
+            </div>
         </div>
-        <div class="mt-5">
-            <vs-tabs alignment="fixed">
-                <vs-tab :label="'Mis proyectos ( '+proyectos_docente.length+' )' ">
-                    <vs-table max-items="20" search pagination :data="proyectos_docente">
-                        <template slot="thead">
-                            <vs-th sort-key="nombre">Nombre</vs-th>
-                            <vs-th>Asignatura</vs-th>
-                            <vs-th sort-key="updatedAt">Fecha</vs-th>
-                            <vs-th>Acciones</vs-th>
-                        </template>
-                        <template slot-scope="{data}">
-                            <!-- mostrar solo los proyectos creados por el docente -->
-                            <!-- <vs-tr :key="indextr" v-for="(tr, indextr) in data" v-if="data[indextr].asignatura.idasignatura == asignaturaDocente && data[indextr].idusuario== miusuario.idusuario"> -->
-                            <vs-tr :key="indextr" v-for="(tr, indextr) in data">
-                                <vs-td>
-                                    {{data[indextr].nombre}} <br>
-                                    <small class="descripcion">{{data[indextr].descripcion}}</small>
-                                </vs-td>
-                                <vs-td width="25%">
-                                    <span v-if="data[indextr].asignaturas.length > 0">
-                                        <vs-chip transparent color="success" v-for="(pr, indexpr) in data[indextr].asignaturas" :key="indexpr">
-                                            {{pr.nombreasignatura}}
-                                        </vs-chip>
-                                    </span>
-                                    <span v-else class="text-danger"> Sin asignaturas </span>
-                                </vs-td>
-                                <vs-td width="25%">
-                                    <small>
-                                        Creado: {{data[indextr].created_at | fecha}}<br>
-                                        Actualizado: {{data[indextr].updated_at | fecha}}
-                                    </small>
-                                </vs-td>
-                                <vs-td width="15%">    
-                                    <vx-tooltip style="display: inline-block;" text="editar proyecto" position="top" color="success">
-                                        <vs-button @click="editaWebQ(data[indextr])" size="small" radius icon-pack="feather" icon="icon-edit" color="success" type="gradient"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip style="display: inline-block;" text="visualizar proyecto" position="top" color="primary">
-                                        <vs-button @click="verWebQ(data[indextr],tipoProy='docente')" size="small" radius icon-pack="feather" icon="icon-eye" color="primary" type="gradient"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip style="display: inline-block;" text="asignar proyecto" position="top" color="warning">
-                                        <vs-button @click="confirmarAsignar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-link" color="warning" type="gradient"></vs-button>
-                                    </vx-tooltip>
+    </div>
 
-                                    <vx-tooltip style="display: inline-block;" text="eliminar proyecto" position="top" color="danger" v-if="data[indextr].idusuario == miusuario.idusuario">
-                                        <vs-button @click="openConfirmEliminar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-trash" color="danger" type="gradient"></vs-button>
-                                    </vx-tooltip>
-                                </vs-td>
-                            </vs-tr>
-                        </template>
-                    </vs-table>
-                </vs-tab>
-                <vs-tab :label="'Proyectos Prolipa ( '+ proyectos_prolipa.length + ' )'" v-if="tipo_asignatura  == 'prolipa'">
-                    <vs-table max-items="20" search pagination :data="proyectos_prolipa">
-                        <template slot="thead">
-                            <vs-th sort-key="nombre">Nombre</vs-th>
-                            <!-- <vs-th>Asignatura</vs-th> -->
-                            <vs-th sort-key="updatedAt">Fecha</vs-th>
-                            <vs-th>Acciones</vs-th>
-                        </template>
-                        <template slot-scope="{data}">
-                            <vs-tr :key="indextr" v-for="(tr, indextr) in data">
-                                <vs-td>
-                                    {{data[indextr].nombre}} <br>
-                                    <small>{{data[indextr].descripcion}}</small>
-                                </vs-td>
-                                <!-- <vs-td width="25%">
-                                    <div v-for="(pr, indexpr) in data[indextr].proyectos_asignaturas" :key="indexpr">
-                                        <li>
-                                            <small>{{pr.datos.nombreasignatura}}</small>
-                                        </li>
-                                    </div>
-                                </vs-td> -->
-                                <vs-td width="25%">
-                                    <small>
-                                        <span v-if="grupo_usuario == '1' || grupo_usuario ==10"> Responsable: {{data[indextr].asignatura.user_nombre}} {{data[indextr].asignatura.user_apellido}}<br> </span>
-                                        Creado: {{data[indextr].created_at | fecha}}<br>
-                                        Actualizado: {{data[indextr].updated_at | fecha}}
-                                    </small>
-                                </vs-td>
-                                <vs-td width="15%">
-                                    <vx-tooltip style="display: inline-block;" text="visualizar proyecto" position="top" color="primary">
-                                        <vs-button @click="verWebQ(data[indextr], tipoProy='prolipa')" size="small" radius icon-pack="feather" icon="icon-eye" color="primary" type="line"></vs-button>
-                                    </vx-tooltip>
-                                    <vx-tooltip style="display: inline-block;" text="asignar proyecto" position="top" color="warning">
-                                        <vs-button @click="confirmarAsignar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-link" color="warning" type="gradient"></vs-button>
-                                    </vx-tooltip>
-
-                                    <label v-if="grupo_usuario == 1">
-                                        <vx-tooltip style="display: inline-block;" text="editar proyecto" position="top" color="success" v-if="data[indextr].idusuario == miusuario.idusuario">
-                                            <vs-button @click="editaWebQ(data[indextr])" size="small" radius icon-pack="feather" icon="icon-edit" color="success" type="gradient"></vs-button>
-                                        </vx-tooltip>
-
-                                        <vx-tooltip style="display: inline-block;" text="eliminar proyecto" position="top" color="danger" v-if="data[indextr].idusuario == miusuario.idusuario">
-                                            <vs-button @click="openConfirmEliminar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-trash" color="danger" type="gradient"></vs-button>
-                                        </vx-tooltip>
-                                    </label>
-                                </vs-td>
-                            </vs-tr>
-                        </template>
-                    </vs-table>
-                </vs-tab>
-
-                <vs-tab :label="'Asignados a este curso ( '+ proyectos_asignados.length + ' )' ">
-                    <div v-if="proyectos_asignados.length >0">
-                        <p class="m-3">
-                        </p>
-                        <vs-table max-items="20" search pagination :data="proyectos_asignados" style="margin-top:-20px">
-                            <template slot="thead">
-                                <vs-th sort-key="nombre">Nombre</vs-th>
-                                <vs-th sort-key="updatedAt">Fecha</vs-th>
-                                <vs-th>Estado</vs-th>
-                                <vs-th>Respuestas</vs-th>
-                            </template>
-                            <template slot-scope="{data}">
-                                <vs-tr :key="indextr" v-for="(tr, indextr) in data">
-                                    <vs-td>
-                                        {{data[indextr].nombre}}<br>
-                                        <small>{{data[indextr].descripcion}}</small>
-                                    </vs-td>
-                                    <vs-td width="30%">
-                                        <b>Asignado:</b> {{ fechaLarga(data[indextr].created_at)}}<br>
-                                        <b>Actualizado:</b> {{ fechaLarga(data[indextr].updated_at)}}
-                                    </vs-td>
-                                    <vs-td width="20%">
-                                        <vs-switch class="" vs-icon-on="check" color="success" v-model="data[indextr].estado" @click="cambiarEstado(tr)" style="width: 100px;">
-                                            <span slot="on">Activo</span>
-                                            <span slot="off">Inactivo </span>
-                                        </vs-switch>
-                                        <small v-if="data[indextr].estado == 0" class="text-danger" style="font-size:10px">Los estudiantes no podrán visualizar este proyecto</small>
-                                    </vs-td>
-                                    <vs-td width="10%">
-                                        <vs-button class="m-1" color="primary" type="gradient" icon-pack="feather" icon="icon-eye" size="small" @click="verRespuestas(data[indextr])">Respuestas</vs-button>
-                                        <vs-button class="m-1" color="danger" type="gradient" icon-pack="feather" icon="icon-trash" size="small" @click="confirmarQuitarAsignacion(tr)">Quitar</vs-button>
-                                    </vs-td>
-
-                                </vs-tr>
-                            </template>
-                        </vs-table>
+    <!-- MIS PROYECTOS -->
+    <section v-if="tab === 'docente'" role="tabpanel">
+        <p v-if="!proyectos_docente.length" class="pr-vacio">Aún no tienes proyectos creados para esta asignatura.</p>
+        <p v-else-if="!listaActual.length" class="pr-vacio">No hay proyectos que coincidan con la búsqueda.</p>
+        <ul v-else class="pr-lista">
+            <li v-for="item in visibles" :key="item.id" class="pr-tarjeta">
+                <div class="pr-cab">
+                    <span class="pr-icono pr-icono-azul"><feather-icon icon="LayersIcon" svgClasses="w-5 h-5" /></span>
+                    <div class="pr-texto">
+                        <h3 class="pr-nombre">{{ item.nombre }}</h3>
+                        <p v-if="item.descripcion" class="pr-desc">{{ item.descripcion }}</p>
                     </div>
-                    <div v-else>
-                        <p class="m-3"> No tiene proyectos asignados a este curso</p>
+                </div>
+                <div class="pr-chips">
+                    <template v-if="item.asignaturas && item.asignaturas.length > 0">
+                        <span v-for="(pr, indexpr) in item.asignaturas" :key="indexpr" class="pr-chip pr-chip-verde">{{ pr.nombreasignatura }}</span>
+                    </template>
+                    <span v-else class="pr-chip pr-chip-rojo">Sin asignaturas</span>
+                </div>
+                <p class="pr-fechas">
+                    <span>Creado: {{ item.created_at | fecha }}</span>
+                    <span>Actualizado: {{ item.updated_at | fecha }}</span>
+                </p>
+                <div class="pr-acciones">
+                    <button type="button" class="pr-btn pr-btn-sec" title="Visualizar proyecto" @click="verWebQ(item)"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Ver</button>
+                    <button type="button" class="pr-btn pr-btn-sec" title="Editar proyecto" @click="editaWebQ(item)"><feather-icon icon="EditIcon" svgClasses="w-4 h-4" /> Editar</button>
+                    <button type="button" class="pr-btn pr-btn-pri" title="Asignar proyecto a este curso" @click="confirmarAsignar(item)"><feather-icon icon="LinkIcon" svgClasses="w-4 h-4" /> Asignar al curso</button>
+                    <span class="pr-espacio"></span>
+                    <button v-if="item.idusuario == miusuario.idusuario" type="button" class="pr-icono-btn pr-icono-btn-peligro" title="Eliminar proyecto" aria-label="Eliminar proyecto" @click="openConfirmEliminar(item)"><feather-icon icon="Trash2Icon" svgClasses="w-4 h-4" /></button>
+                </div>
+            </li>
+        </ul>
+    </section>
+
+    <!-- PROYECTOS PROLIPA -->
+    <section v-if="tab === 'prolipa' && tipo_asignatura == 'prolipa'" role="tabpanel">
+        <p v-if="!proyectos_prolipa.length" class="pr-vacio">Prolipa todavía no tiene proyectos para esta asignatura.</p>
+        <p v-else-if="!listaActual.length" class="pr-vacio">No hay proyectos que coincidan con la búsqueda.</p>
+        <ul v-else class="pr-lista">
+            <li v-for="item in visibles" :key="item.id" class="pr-tarjeta">
+                <div class="pr-cab">
+                    <span class="pr-icono pr-icono-violeta"><feather-icon icon="AwardIcon" svgClasses="w-5 h-5" /></span>
+                    <div class="pr-texto">
+                        <h3 class="pr-nombre">{{ item.nombre }}</h3>
+                        <p v-if="item.descripcion" class="pr-desc">{{ item.descripcion }}</p>
                     </div>
-                </vs-tab>
-            </vs-tabs>
-        </div>
-    </vx-card>
+                </div>
+                <p class="pr-fechas">
+                    <span v-if="grupo_usuario == '1' || grupo_usuario == 10">Responsable: {{ item.asignatura && item.asignatura.user_nombre }} {{ item.asignatura && item.asignatura.user_apellido }}</span>
+                    <span>Creado: {{ item.created_at | fecha }}</span>
+                    <span>Actualizado: {{ item.updated_at | fecha }}</span>
+                </p>
+                <div class="pr-acciones">
+                    <button type="button" class="pr-btn pr-btn-sec" title="Visualizar proyecto" @click="verWebQ(item)"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Ver</button>
+                    <button type="button" class="pr-btn pr-btn-pri" title="Asignar proyecto a este curso" @click="confirmarAsignar(item)"><feather-icon icon="LinkIcon" svgClasses="w-4 h-4" /> Asignar al curso</button>
+                    <template v-if="grupo_usuario == 1 && item.idusuario == miusuario.idusuario">
+                        <button type="button" class="pr-btn pr-btn-sec" title="Editar proyecto" @click="editaWebQ(item)"><feather-icon icon="EditIcon" svgClasses="w-4 h-4" /> Editar</button>
+                        <span class="pr-espacio"></span>
+                        <button type="button" class="pr-icono-btn pr-icono-btn-peligro" title="Eliminar proyecto" aria-label="Eliminar proyecto" @click="openConfirmEliminar(item)"><feather-icon icon="Trash2Icon" svgClasses="w-4 h-4" /></button>
+                    </template>
+                </div>
+            </li>
+        </ul>
+    </section>
+
+    <!-- ASIGNADOS A ESTE CURSO -->
+    <section v-if="tab === 'asignados'" role="tabpanel">
+        <p v-if="!proyectos_asignados.length" class="pr-vacio">No tiene proyectos asignados a este curso.</p>
+        <p v-else-if="!listaActual.length" class="pr-vacio">No hay proyectos que coincidan con la búsqueda.</p>
+        <ul v-else class="pr-lista">
+            <li v-for="item in visibles" :key="item.id" class="pr-tarjeta">
+                <div class="pr-cab">
+                    <span class="pr-icono pr-icono-verde"><feather-icon icon="CheckCircleIcon" svgClasses="w-5 h-5" /></span>
+                    <div class="pr-texto">
+                        <h3 class="pr-nombre">{{ item.nombre }}</h3>
+                        <p v-if="item.descripcion" class="pr-desc">{{ item.descripcion }}</p>
+                    </div>
+                </div>
+                <p class="pr-fechas">
+                    <span><b>Asignado:</b> {{ fechaLarga(item.created_at) }}</span>
+                    <span><b>Actualizado:</b> {{ fechaLarga(item.updated_at) }}</span>
+                </p>
+                <div class="pr-estado">
+                    <vs-switch class="pr-switch" vs-icon-on="check" color="success" v-model="item.estado" @click="cambiarEstado(item)">
+                        <span slot="on">Activo</span>
+                        <span slot="off">Inactivo </span>
+                    </vs-switch>
+                    <small v-if="item.estado == 0" class="pr-aviso">Los estudiantes no podrán visualizar este proyecto</small>
+                </div>
+                <div class="pr-acciones">
+                    <button type="button" class="pr-btn pr-btn-pri" @click="verRespuestas(item)"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Respuestas</button>
+                    <span class="pr-espacio"></span>
+                    <button type="button" class="pr-btn pr-btn-peligro" @click="confirmarQuitarAsignacion(item)"><feather-icon icon="Trash2Icon" svgClasses="w-4 h-4" /> Quitar</button>
+                </div>
+            </li>
+        </ul>
+    </section>
+
+    <!-- Paginación -->
+    <div v-if="totalPaginas > 1" class="pr-paginas">
+        <button type="button" class="pr-pag" :disabled="pagina === 1" aria-label="Página anterior" @click="pagina--"><feather-icon icon="ChevronLeftIcon" svgClasses="w-4 h-4" /></button>
+        <button v-for="p in totalPaginas" :key="p" type="button" class="pr-pag" :class="{ 'pr-pag-activa': p === pagina }" @click="pagina = p">{{ p }}</button>
+        <button type="button" class="pr-pag" :disabled="pagina === totalPaginas" aria-label="Página siguiente" @click="pagina++"><feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" /></button>
+    </div>
 </div>
 </template>
 
@@ -163,6 +142,7 @@ import Vue from 'vue'
 import axios from 'axios'
 import vSelect from 'vue-select'
 import moment from "moment";
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
 Vue.filter('fecha', function (value) {
     if (value) {
         return moment(String(value)).format('YYYY-MM-DD HH:mm')
@@ -171,6 +151,7 @@ Vue.filter('fecha', function (value) {
 export default {
     components: {
         'v-select': vSelect,
+        EncabezadoCurso,
     },
     mixins: [historicoMixin],
     data() {
@@ -200,8 +181,42 @@ export default {
             idusuario: '',
             grupo_usuario: '',
             filesEstudiantes:[],
-
+            // Diseño: pestaña activa, búsqueda, orden y paginación de las tarjetas
+            tab: 'docente',
+            busqueda: '',
+            orden: 'reciente',
+            pagina: 1,
+            porPagina: 12,
         }
+    },
+    computed: {
+        pestanas() {
+            const l = [{ id: 'docente', nombre: 'Mis proyectos', icono: 'FolderIcon', cantidad: this.proyectos_docente.length }]
+            if (this.tipo_asignatura == 'prolipa') l.push({ id: 'prolipa', nombre: 'Proyectos Prolipa', icono: 'AwardIcon', cantidad: this.proyectos_prolipa.length })
+            l.push({ id: 'asignados', nombre: 'Asignados a este curso', icono: 'CheckCircleIcon', cantidad: this.proyectos_asignados.length })
+            return l
+        },
+        listaActual() {
+            const fuente = this.tab === 'prolipa' ? this.proyectos_prolipa : (this.tab === 'asignados' ? this.proyectos_asignados : this.proyectos_docente)
+            const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+            const q = norm(this.busqueda).trim()
+            let l = fuente.filter(p => !q || norm(p.nombre + ' ' + p.descripcion + ' ' + (p.asignaturas || []).map(a => a.nombreasignatura).join(' ')).indexOf(q) >= 0)
+            l = l.slice()
+            if (this.orden === 'nombre') l.sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')))
+            else l.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))
+            return l
+        },
+        totalPaginas() {
+            return Math.max(1, Math.ceil(this.listaActual.length / this.porPagina))
+        },
+        visibles() {
+            return this.listaActual.slice((this.pagina - 1) * this.porPagina, this.pagina * this.porPagina)
+        },
+    },
+    watch: {
+        busqueda() { this.pagina = 1 },
+        orden() { this.pagina = 1 },
+        tab() { this.pagina = 1; this.busqueda = '' },
     },
     mounted() {
         localStorage.removeItem('webq')
@@ -772,8 +787,68 @@ export default {
 }
 </script>
 
-<style lang="css">
-.descripcion {
-    color: rgb(123, 159, 160);
-}
+<style scoped>
+.pr { color: #0f172a; }
+/* Pestañas */
+.pr-tabs { display: flex; gap: 4px; margin-bottom: 18px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; }
+/* sin barra de desplazamiento visible (se sigue pudiendo deslizar) */
+.pr-tabs { scrollbar-width: none; -ms-overflow-style: none; }
+.pr-tabs::-webkit-scrollbar { display: none; }
+.pr-tab { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 16px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
+.pr-tab:hover { color: #0f172a; }
+.pr-tab-activa { color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
+.pr-tab-n { padding: 1px 8px; font-size: 0.72rem; font-weight: 600; color: #475569; background: #f1f5f9; border-radius: 999px; }
+.pr-tab-activa .pr-tab-n { color: #0369a1; background: #e0f2fe; }
+/* Barra */
+.pr-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.pr-barra-der { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pr-cantidad { font-size: 0.85rem; font-weight: 600; color: #64748b; }
+.pr-select { height: 36px; padding: 0 28px 0 12px; font-family: inherit; font-size: 0.875rem; color: #334155; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; outline: none; cursor: pointer; }
+.pr-select:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.pr-buscar { position: relative; }
+.pr-buscar .pr-buscar-icono { position: absolute !important; left: 12px; top: 50%; display: flex; color: #94a3b8; pointer-events: none; transform: translateY(-50%); }
+.pr-buscar-input { width: 260px; max-width: 100%; height: 36px; padding: 6px 12px 6px 34px; font-family: inherit; font-size: 0.875rem; color: #0f172a; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; outline: none; }
+.pr-buscar-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.pr-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
+/* Tarjetas */
+.pr-lista { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.pr-tarjeta { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.pr-cab { display: flex; align-items: flex-start; gap: 12px; }
+.pr-icono { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; }
+.pr-icono-azul { color: #0369a1; background: #f0f9ff; }
+.pr-icono-violeta { color: #6d28d9; background: #f5f3ff; }
+.pr-icono-verde { color: #047857; background: #ecfdf5; }
+.pr-texto { flex: 1; min-width: 0; }
+.pr-nombre { margin: 0; font-size: 1rem; font-weight: 600; color: #0f172a; word-break: break-word; }
+.pr-desc { display: -webkit-box; margin: 4px 0 0; overflow: hidden; font-size: 0.85rem; line-height: 1.45; color: #64748b; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-word; }
+.pr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-chip { padding: 2px 10px; font-size: 0.72rem; font-weight: 600; border-radius: 999px; }
+.pr-chip-verde { color: #047857; background: #ecfdf5; }
+.pr-chip-rojo { color: #dc2626; background: #fef2f2; }
+.pr-fechas { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; font-size: 0.75rem; color: #94a3b8; }
+.pr-fechas b { color: #64748b; font-weight: 600; }
+.pr-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pr-switch { width: 100px; }
+.pr-aviso { font-size: 0.72rem; color: #dc2626; }
+.pr-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid #f1f5f9; }
+.pr-espacio { flex: 1; }
+/* Botones */
+.pr-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-family: inherit; font-size: 0.82rem; font-weight: 500; border: 1px solid transparent; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+.pr-btn-pri { color: #fff; background: #0284c7; }
+.pr-btn-pri:hover { background: #0369a1; }
+.pr-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
+.pr-btn-sec:hover { color: #0369a1; border-color: #7dd3fc; background: #f0f9ff; }
+.pr-btn-peligro { color: #dc2626; background: #fff; border-color: #fecaca; }
+.pr-btn-peligro:hover { background: #fef2f2; border-color: #fca5a5; }
+.pr-icono-btn { display: grid; place-items: center; width: 34px; height: 34px; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; }
+.pr-icono-btn-peligro:hover { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+/* Paginación */
+.pr-paginas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 18px; }
+.pr-pag { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; font-size: 0.85rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; cursor: pointer; }
+.pr-pag:hover:not(:disabled) { border-color: #7dd3fc; color: #0369a1; }
+.pr-pag:disabled { opacity: 0.4; cursor: not-allowed; }
+.pr-pag-activa, .pr-pag-activa:hover { color: #fff !important; background: #0284c7; border-color: #0284c7 !important; }
+@media (min-width: 768px) { .pr-lista { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1536px) { .pr-lista { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px) { .pr-buscar, .pr-buscar-input, .pr-barra-der { width: 100%; } .pr-select { flex: 0 0 auto; } }
 </style>

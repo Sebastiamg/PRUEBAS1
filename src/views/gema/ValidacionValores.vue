@@ -60,6 +60,9 @@
       :subtitulo="rechazando ? rechazando.kpi.nombre : ''"
       @cerrar="rechazando = null"
     >
+      <!-- Contexto: como viene el KPI antes de devolver su valor -->
+      <gema-kpi-grafica v-if="rechazando" :kpi-id="rechazando.kpi.kpi_id" />
+
       <p class="gema-alert is-warn">
         El valor vuelve a quien lo capturo. Cuando lo corrija y lo guarde, pasara de
         nuevo a borrador y podra reenviarlo.
@@ -94,11 +97,13 @@ import GemaTabla from './componentes/GemaTabla.vue'
 import GemaPanel from './componentes/GemaPanel.vue'
 import GemaIndicador from './componentes/GemaIndicador.vue'
 import GemaSiguiente from './componentes/GemaSiguiente.vue'
+import GemaKpiGrafica from './componentes/GemaKpiGrafica.vue'
+import { olvidarSeries } from '@/services/gema/seriesKpi'
 
 export default {
   name: 'GemaValidacionValores',
 
-  components: { GemaTabla, GemaPanel, GemaIndicador, GemaSiguiente },
+  components: { GemaTabla, GemaPanel, GemaIndicador, GemaSiguiente, GemaKpiGrafica },
 
   data () {
     return {
@@ -137,6 +142,7 @@ export default {
 
   methods: {
     async cargar () {
+      olvidarSeries()
       this.cargando = true
 
       try {

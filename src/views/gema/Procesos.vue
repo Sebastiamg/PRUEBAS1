@@ -61,7 +61,7 @@
         <p v-if="p.descripcion" class="gema-pro-desc">{{ p.descripcion }}</p>
 
         <div class="gema-table-scroll">
-          <table class="gema-table">
+          <table class="gema-table gema-pro-tabla">
             <thead>
               <tr>
                 <th style="width: 44px">#</th>
@@ -716,4 +716,8 @@ export default {
   &:hover:not(:disabled) { color: var(--gema-accent-text); }
   &:disabled { opacity: 0.3; cursor: not-allowed; }
 }
+
+// Tabla de 11 columnas: con el relleno general (16px por lado) se salia del cuadro.
+.gema-root .gema-pro-tabla thead th,
+.gema-root .gema-pro-tabla tbody td { padding-left: 10px; padding-right: 10px; }
 </style>

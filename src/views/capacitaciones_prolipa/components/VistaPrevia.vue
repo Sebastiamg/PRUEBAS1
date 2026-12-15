@@ -3,9 +3,14 @@
     <div class="modal-inner">
       <div class="preview-header">
         <h2><Icon name="eye" /> Vista Previa de la Capacitación</h2>
-        <button @click="cerrarModal" class="btn-cerrar">
-          <Icon name="close" /> Cerrar
-        </button>
+        <div class="header-acciones">
+          <button @click="verCertificado" class="btn-certificado" :disabled="cargando">
+            <Icon name="certificate" /> Ver certificado
+          </button>
+          <button @click="cerrarModal" class="btn-cerrar">
+            <Icon name="close" /> Cerrar
+          </button>
+        </div>
       </div>
 
     <div v-if="cargando" class="loading">
@@ -32,7 +37,7 @@
           </div>
           <div class="info-item">
             <span class="info-label">Puntaje Mínimo:</span>
-            <span class="info-value">{{ capacitacion.puntaje_minimo_aprobacion }}%</span>
+            <span class="info-value">{{ capacitacion.sin_calificacion ? 'Sin calificación' : capacitacion.puntaje_minimo_aprobacion + '%' }}</span>
           </div>
           <div class="info-item">
             <span class="info-label">Intentos Permitidos:</span>
@@ -60,6 +65,119 @@
           <Icon name="question" /> Evaluación
           <span class="tab-count">({{ capacitacion.preguntas ? capacitacion.preguntas.length : 0 }})</span>
         </button>
+        <button
+          @click="cambiarTab('probar')"
+          class="tab-btn tab-probar"
+          :class="{ active: tabActual === 'probar' }"
+        >
+          <Icon name="play" /> Probar como colaborador
+        </button>
+      </div>
+
+      <!-- TAB: Probar como colaborador (simulación: no guarda nada) -->
+      <div v-if="tabActual === 'probar'" class="tab-content animate-fade-in">
+        <div class="preview-section probar">
+          <div class="probar-aviso">
+            <Icon name="info" /> Simulación: así recorre la capacitación el colaborador. No se guarda nada ni cuenta como intento.
+          </div>
+
+          <!-- Paso 1: material -->
+          <div v-if="prueba.paso === 'material'">
+            <h3><Icon name="book" /> Material de estudio</h3>
+            <div v-for="(recurso, index) in (capacitacion.recursos || [])" :key="'pr' + (recurso.id || index)" class="recurso-preview">
+              <div class="recurso-header">
+                <div class="recurso-numero">#{{ index + 1 }}</div>
+                <div class="recurso-info">
+                  <h4>{{ recurso.nombre_recurso }}</h4>
+                  <p v-if="recurso.descripcion" class="recurso-desc">{{ recurso.descripcion }}</p>
+                </div>
+              </div>
+              <div v-if="recurso.tipo_recurso === 'video'" class="recurso-contenido">
+                <VideoPlayer :url="recurso.url_recurso" />
+              </div>
+              <div v-else class="recurso-link">
+                <a :href="recurso.url_recurso" target="_blank" class="btn-ver">
+                  <Icon name="external-link" /> Ver Recurso
+                </a>
+              </div>
+            </div>
+            <div class="probar-acciones">
+              <button class="btn-probar" :disabled="!preguntasPrueba.length" @click="iniciarPrueba">
+                <Icon name="play" /> Iniciar evaluación
+              </button>
+            </div>
+          </div>
+
+          <!-- Paso 2: evaluación, una pregunta a la vez -->
+          <div v-else-if="prueba.paso === 'evaluacion' && preguntaActual" class="probar-evaluacion">
+            <div class="probar-progreso">
+              Pregunta {{ prueba.indice + 1 }} de {{ preguntasPrueba.length }}
+              <div class="probar-barra"><div :style="{ width: ((prueba.indice + 1) / preguntasPrueba.length * 100) + '%' }"></div></div>
+            </div>
+            <p class="probar-enunciado">{{ preguntaActual.enunciado }}</p>
+            <div v-if="preguntaActual.imagen_url" class="pregunta-imagen">
+              <img :src="preguntaActual.imagen_url" alt="Imagen de apoyo" />
+            </div>
+
+            <textarea
+              v-if="preguntaActual.tipo_pregunta === 'abierta'"
+              v-model="prueba.respuestas[preguntaActual.id]"
+              :key="'pt' + preguntaActual.id"
+              class="probar-textarea"
+              rows="4"
+              maxlength="3000"
+              placeholder="Escribe tu respuesta..."
+            ></textarea>
+            <div v-else :key="'pq' + preguntaActual.id" class="probar-opciones">
+              <p v-if="preguntaActual.tipo_pregunta === 'multiple'" class="probar-ayuda">Puedes marcar varias opciones.</p>
+              <label
+                v-for="opcion in preguntaActual.opciones"
+                :key="'po' + opcion.id"
+                class="probar-opcion"
+                :class="{ marcada: estaMarcada(opcion.id) }"
+              >
+                <input
+                  :type="preguntaActual.tipo_pregunta === 'multiple' ? 'checkbox' : 'radio'"
+                  :name="'probar-' + preguntaActual.id"
+                  :checked="estaMarcada(opcion.id)"
+                  @change="marcar(opcion.id)"
+                />
+                <span>{{ opcion.texto_opcion }}</span>
+              </label>
+            </div>
+
+            <div class="probar-acciones">
+              <button class="btn-probar secundario" :disabled="prueba.indice === 0" @click="prueba.indice--">
+                <Icon name="arrow-left" /> Anterior
+              </button>
+              <button v-if="prueba.indice < preguntasPrueba.length - 1" class="btn-probar" @click="prueba.indice++">
+                Siguiente <Icon name="arrow-right" />
+              </button>
+              <button v-else class="btn-probar" @click="finalizarPrueba">
+                <Icon name="check" /> Finalizar evaluación
+              </button>
+            </div>
+          </div>
+
+          <!-- Paso 3: resultado -->
+          <div v-else-if="prueba.paso === 'resultado'" class="probar-resultado" :class="resultadoPrueba.aprobado ? 'ok' : 'mal'">
+            <h3 v-if="capacitacion.sin_calificacion">¡Gracias! Tus respuestas se registraron</h3>
+            <template v-else>
+              <h3>{{ resultadoPrueba.aprobado ? '¡Felicitaciones! Has aprobado' : 'No aprobaste esta vez' }}</h3>
+              <p class="probar-puntaje">{{ resultadoPrueba.puntaje }}%</p>
+              <p>Puntaje mínimo: {{ capacitacion.puntaje_minimo_aprobacion }}% · {{ resultadoPrueba.correctas }} de {{ resultadoPrueba.calificables }} correctas</p>
+            </template>
+            <p v-if="resultadoPrueba.sinResponder" class="probar-ayuda">Quedaron {{ resultadoPrueba.sinResponder }} pregunta(s) sin responder (el colaborador no puede finalizar así).</p>
+            <div class="probar-acciones">
+              <button v-if="resultadoPrueba.aprobado" class="btn-probar" @click="verCertificado">
+                <Icon name="certificate" /> Ver certificado
+              </button>
+              <button class="btn-probar secundario" @click="reiniciarPrueba">
+                <Icon name="refresh" /> Volver a probar
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- TAB: Material de Apoyo -->
@@ -122,14 +240,17 @@
                 </div>
               </div>
 
-              <div class="pregunta-opciones">
-                <div v-for="(opcion, oIndex) in pregunta.opciones" :key="opcion.id || oIndex" class="opcion-item" :class="{ correcta: opcion.es_correcta }">
+              <p v-if="pregunta.tipo_pregunta === 'abierta'" class="nota-abierta">
+                El colaborador escribe su respuesta; no se califica.
+              </p>
+              <div v-else class="pregunta-opciones">
+                <div v-for="(opcion, oIndex) in pregunta.opciones" :key="opcion.id || oIndex" class="opcion-item" :class="{ correcta: opcion.es_correcta && !capacitacion.sin_calificacion }">
                   <div class="opcion-indicador">
-                    <Icon v-if="pregunta.tipo_pregunta === 'multiple'" :name="opcion.es_correcta ? 'check-square' : 'square'" />
-                    <Icon v-else :name="opcion.es_correcta ? 'check-circle' : 'circle'" />
+                    <Icon v-if="pregunta.tipo_pregunta === 'multiple'" :name="opcion.es_correcta && !capacitacion.sin_calificacion ? 'check-square' : 'square'" />
+                    <Icon v-else :name="opcion.es_correcta && !capacitacion.sin_calificacion ? 'check-circle' : 'circle'" />
                   </div>
                   <span class="opcion-texto">{{ opcion.texto_opcion }}</span>
-                  <span v-if="opcion.es_correcta" class="badge-correcta">
+                  <span v-if="opcion.es_correcta && !capacitacion.sin_calificacion" class="badge-correcta">
                     <Icon name="check" /> Correcta
                   </span>
                 </div>
@@ -177,10 +298,16 @@ export default {
     return {
       cargando: true,
       capacitacion: null,
-      tabActual: 'material'
+      tabActual: 'material',
+      // Simulación "Probar como colaborador" (solo en memoria)
+      prueba: { paso: 'material', indice: 0, respuestas: {} }
     };
   },
   mounted() {
+    // Se muda al body: dentro del panel admin algún contenedor rompe el position: fixed
+    // y la vista quedaba encerrada en la tarjeta, sin ocupar la pantalla ni dejar scrollear
+    document.body.appendChild(this.$el);
+
     // Bloquear scroll del body
     document.body.style.overflow = 'hidden';
     
@@ -197,8 +324,75 @@ export default {
   beforeDestroy() {
     // Restaurar scroll del body al cerrar
     document.body.style.overflow = '';
+    if (this.$el && this.$el.parentNode) {
+      this.$el.parentNode.removeChild(this.$el);
+    }
+  },
+  computed: {
+    preguntasPrueba() {
+      return ((this.capacitacion && this.capacitacion.preguntas) || []).filter(p => p.activa !== false && p.activa !== 0);
+    },
+    preguntaActual() {
+      return this.preguntasPrueba[this.prueba.indice] || null;
+    },
+    // Misma regla que el back: abiertas no cuentan; sin calificación siempre aprueba
+    resultadoPrueba() {
+      const r = this.prueba.respuestas;
+      let correctas = 0, calificables = 0, sinResponder = 0;
+      this.preguntasPrueba.forEach(p => {
+        const resp = r[p.id];
+        const vacia = p.tipo_pregunta === 'multiple' ? !(resp && resp.length) : !(resp || resp === 0) || (typeof resp === 'string' && !resp.trim());
+        if (vacia) sinResponder++;
+        if (p.tipo_pregunta === 'abierta') return;
+        calificables++;
+        const buenas = (p.opciones || []).filter(o => o.es_correcta).map(o => o.id).sort();
+        if (p.tipo_pregunta === 'multiple') {
+          const marcadas = (resp || []).slice().sort();
+          if (buenas.length && buenas.join(',') === marcadas.join(',')) correctas++;
+        } else if (buenas.includes(resp)) {
+          correctas++;
+        }
+      });
+      const sinCal = !!(this.capacitacion && this.capacitacion.sin_calificacion);
+      const puntaje = sinCal ? 100 : (calificables ? Math.round(correctas / calificables * 10000) / 100 : 100);
+      const minimo = Number(this.capacitacion ? this.capacitacion.puntaje_minimo_aprobacion : 0) || 0;
+      return { correctas, calificables, sinResponder, puntaje, aprobado: sinCal || puntaje >= minimo };
+    }
   },
   methods: {
+    iniciarPrueba() {
+      this.prueba = { paso: 'evaluacion', indice: 0, respuestas: {} };
+      this.subirScroll();
+    },
+    estaMarcada(opcionId) {
+      const resp = this.prueba.respuestas[this.preguntaActual.id];
+      return this.preguntaActual.tipo_pregunta === 'multiple' ? (resp || []).includes(opcionId) : resp === opcionId;
+    },
+    marcar(opcionId) {
+      const id = this.preguntaActual.id;
+      if (this.preguntaActual.tipo_pregunta === 'multiple') {
+        const actual = (this.prueba.respuestas[id] || []).slice();
+        const i = actual.indexOf(opcionId);
+        if (i >= 0) actual.splice(i, 1); else actual.push(opcionId);
+        this.$set(this.prueba.respuestas, id, actual);
+      } else {
+        this.$set(this.prueba.respuestas, id, opcionId);
+      }
+    },
+    finalizarPrueba() {
+      this.prueba.paso = 'resultado';
+      this.subirScroll();
+    },
+    reiniciarPrueba() {
+      this.prueba = { paso: 'material', indice: 0, respuestas: {} };
+      this.subirScroll();
+    },
+    subirScroll() {
+      this.$nextTick(() => {
+        if (this.$refs.modalContainer) this.$refs.modalContainer.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    },
+
     async cargarCapacitacion() {
       this.cargando = true;
       
@@ -232,7 +426,8 @@ export default {
       const labels = {
         simple: 'Selección Simple',
         multiple: 'Selección Múltiple',
-        vf: 'Verdadero/Falso'
+        vf: 'Verdadero/Falso',
+        abierta: 'Respuesta abierta'
       };
       return labels[tipo] || tipo;
     },
@@ -254,6 +449,14 @@ export default {
       });
     },
 
+    // Certificado de ejemplo (estándar o personalizado, según el formato elegido) en otra pestaña
+    verCertificado() {
+      window.open(
+        `${this.$server_url}capacitaciones_prolipa/admin/capacitaciones/${this.capacitacionId}/certificado-ejemplo`,
+        '_blank'
+      );
+    },
+
     cerrarModal() {
       this.$emit('cerrar');
     }
@@ -269,7 +472,8 @@ export default {
   right: 0;
   bottom: 0;
   background-color: rgba(11, 15, 25, 0.95);
-  z-index: 10000;
+  /* Encima del menú lateral y la barra superior de la plataforma (llegan a ~52000) */
+  z-index: 100000;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 0;
@@ -314,6 +518,39 @@ export default {
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
+}
+
+.header-acciones {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-certificado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background-color: rgba(96, 165, 250, 0.12);
+  color: #60a5fa;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-certificado:hover {
+  background-color: rgba(96, 165, 250, 0.22);
+}
+
+.nota-abierta {
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  border: 1px dashed rgba(148, 163, 184, 0.4);
+  border-radius: 8px;
+  color: #94a3b8;
+  font-style: italic;
 }
 
 .btn-cerrar:hover {
@@ -450,6 +687,156 @@ export default {
 .tab-btn.active {
   color: #60a5fa;
   border-bottom-color: #3b82f6;
+}
+
+.tab-probar.active,
+.tab-probar:hover {
+  color: #34d399;
+}
+
+.probar-aviso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(52, 211, 153, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  color: #6ee7b7;
+  font-size: 0.9rem;
+}
+
+.probar-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.btn-probar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-probar.secundario {
+  background: transparent;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  color: #cbd5e1;
+}
+
+.btn-probar:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.probar-progreso {
+  color: #94a3b8;
+  font-size: 0.9rem;
+  margin-bottom: 16px;
+}
+
+.probar-barra {
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+
+.probar-barra div {
+  height: 100%;
+  background: #3b82f6;
+  transition: width 0.3s;
+}
+
+.probar-enunciado {
+  color: #f1f5f9;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+
+.probar-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.probar-opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(255, 255, 255, 0.03);
+  color: #e2e8f0;
+  cursor: pointer;
+}
+
+.probar-opcion.marcada {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.15);
+}
+
+.probar-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f1f5f9;
+  font: inherit;
+  resize: vertical;
+}
+
+.probar-ayuda {
+  color: #94a3b8;
+  font-size: 0.85rem;
+  margin: 0 0 6px;
+}
+
+.probar-resultado {
+  text-align: center;
+  padding: 24px;
+  border-radius: 12px;
+  color: #e2e8f0;
+}
+
+.probar-resultado.ok {
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.probar-resultado.mal {
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.probar-resultado h3 {
+  color: #f1f5f9;
+}
+
+.probar-puntaje {
+  font-size: 2.5rem;
+  font-weight: 800;
+  margin: 8px 0;
+}
+
+.probar-resultado .probar-acciones {
+  justify-content: center;
 }
 
 .tab-count {

@@ -1,5 +1,5 @@
 <template>
-<!-- Equivale a cobranzas/screenFacturasNotas.vue de Perseo: nombre del cliente, indicadores, «Nuevo Abono» / «Ver Abonos», panel de resumen y popups -->
+<!-- Equivale a cobranzas/screenFacturasNotas.vue de Perseo: nombre del cliente, indicadores, cobros y panel de resumen. Solo lectura: las facturas y sus cobros se registran en Contífico -->
 <div class="cc-resumen">
     <!-- Nombre del cliente -->
     <div class="cc-cliente-titulo">
@@ -13,49 +13,55 @@
     <!-- Indicadores -->
     <div class="cc-kpis">
         <div class="cc-kpi cc-kpi-morado">
-            <span class="cc-kpi-t">Total pre-facturas</span>
-            <b>$ {{ fmt(totalDocs) }}</b>
-            <small>{{ docsPre.length }} doc.</small>
+            <span class="cc-kpi-t">{{ cobroEnPlataforma ? 'Total pre-facturas' : 'Facturado' }}</span>
+            <b>$ {{ fmt(cobroEnPlataforma ? totalDocs : totalFacturado) }}</b>
+            <small>{{ cobroEnPlataforma ? docsPre.length + ' doc.' : docsConFactura.length + ' factura(s) de ' + docsPre.length + ' pre-factura(s)' }}</small>
         </div>
         <div class="cc-kpi cc-kpi-naranja">
-            <span class="cc-kpi-t">Gestionado</span>
-            <b>$ {{ fmt(totalAbonado) }}</b>
-            <small>Abonos y cheques</small>
+            <span class="cc-kpi-t">{{ cobroEnPlataforma ? 'Gestionado' : 'Cobrado en Contífico' }}</span>
+            <b>$ {{ fmt(cobroEnPlataforma ? totalAbonado : totalCobrado) }}</b>
+            <small>{{ cobroEnPlataforma ? 'Abonos y cheques' : 'Según las facturas' }}</small>
         </div>
         <div class="cc-kpi cc-kpi-azul">
             <span class="cc-kpi-t">Saldo pendiente</span>
-            <b>$ {{ fmt(saldoPendiente) }}</b>
+            <b>$ {{ fmt(cobroEnPlataforma ? saldoPendiente : saldoFacturas) }}</b>
             <small>Por cobrar</small>
         </div>
         <div class="cc-kpi cc-kpi-verde">
             <span class="cc-kpi-t">Avance</span>
-            <b>{{ avance.toFixed(1) }}%</b>
-            <div class="cc-barra"><div class="cc-barra-relleno" :style="{ width: Math.min(avance, 100) + '%' }"></div></div>
+            <b>{{ avanceMostrado.toFixed(1) }}%</b>
+            <div class="cc-barra"><div class="cc-barra-relleno" :style="{ width: Math.min(avanceMostrado, 100) + '%' }"></div></div>
         </div>
     </div>
 
     <!-- Acciones -->
     <div class="cc-barra-acciones">
-        <button type="button" class="cc-btn cc-btn-ok" @click="abrirAbono"><i class="fas fa-plus"></i> Nuevo Abono</button>
+        <button v-if="cobroEnPlataforma" type="button" class="cc-btn cc-btn-ok" @click="abrirAbono"><i class="fas fa-plus"></i> Nuevo Abono</button>
         <button type="button" class="cc-btn cc-btn-borde" @click="popupAbonos = true" :disabled="abonosActivos.length === 0">
-            <i class="fas fa-list"></i> Ver Abonos ({{ abonosActivos.length }})
+            <i class="fas fa-list"></i> {{ cobroEnPlataforma ? 'Ver Abonos' : 'Ver Cobros' }} ({{ abonosActivos.length }})
+        </button>
+        <button v-if="!cobroEnPlataforma" type="button" class="cc-btn cc-btn-borde" @click="$emit('sincronizar')" :disabled="sincronizando">
+            <i class="fas fa-sync" :class="{ 'fa-spin': sincronizando }"></i> {{ sincronizando ? 'Consultando Contífico…' : 'Actualizar desde Contífico' }}
         </button>
     </div>
 
-    <div v-if="noCobrables > 0" class="cc-aviso cc-aviso-warn">
-        <i class="fas fa-info-circle"></i>
-        Hay {{ noCobrables }} documento(s) de este cliente que no se muestran: son de Perseo, actas/notas enviadas como egreso o documentos sin enviar a Contífico. Los cobros de Contífico solo se registran sobre pre-facturas ya enviadas.
-    </div>
 
     <!-- Resumen (equivale al panel «Notas» de Perseo) -->
     <div class="cc-card cc-panel-resumen">
-        <div class="cc-card-titulo">Pre-facturas</div>
-        <div class="cc-contadores">
+        <div class="cc-card-titulo">Pre-facturas y facturas</div>
+        <div class="cc-contadores" v-if="cobroEnPlataforma">
             <div class="cc-contador"><span>Pre-facturas</span><b>{{ docsPre.length }}</b><em>$ {{ fmt(totalDocs) }}</em></div>
             <div class="cc-contador"><span>Abonos</span><b>{{ abonosActivos.length }}</b><em>$ {{ fmt(totalAbonosActivos) }}</em></div>
             <div class="cc-contador"><span>Enviados</span><b>{{ abonosEnviados }}</b><em>a Contífico</em></div>
             <div class="cc-contador"><span>Pendientes</span><b>{{ abonosPendientes }}</b><em>de envío</em></div>
             <div class="cc-contador cc-contador-saldo"><span>Saldo</span><b>$ {{ fmt(saldoPendiente) }}</b></div>
+        </div>
+        <div class="cc-contadores" v-else>
+            <div class="cc-contador"><span>Pre-facturas</span><b>{{ docsPre.length }}</b><em>$ {{ fmt(totalDocs) }}</em></div>
+            <div class="cc-contador"><span>Con factura</span><b>{{ docsConFactura.length }}</b><em>$ {{ fmt(totalFacturado) }}</em></div>
+            <div class="cc-contador"><span>Sin factura</span><b>{{ docsSinFactura.length }}</b><em>por facturar</em></div>
+            <div class="cc-contador"><span>Cobros</span><b>{{ abonosActivos.length }}</b><em>$ {{ fmt(totalAbonosActivos) }}</em></div>
+            <div class="cc-contador cc-contador-saldo"><span>Saldo facturas</span><b>$ {{ fmt(saldoFacturas) }}</b></div>
         </div>
         <div class="text-center mt-3">
             <button type="button" class="cc-btn cc-btn-borde" @click="popupDetalles = true"><i class="fas fa-eye"></i> Ver Detalles</button>
@@ -161,7 +167,32 @@
     </vs-popup>
 
     <!-- Popup: Ver Detalles -->
-    <vs-popup fullscreen v-if="popupDetalles" title="Pre-facturas" :active.sync="popupDetalles" class="cc-popup">
+    <vs-popup fullscreen v-if="popupDetalles && !cobroEnPlataforma" title="Pre-facturas y facturas" :active.sync="popupDetalles" class="cc-popup">
+        <div class="cc-tabla-wrap">
+            <table class="cc-tabla">
+                <thead><tr><th>Venta</th><th>Pre-factura</th><th>Factura</th><th>Estado factura</th><th class="r">Total factura</th><th class="r">Cobrado</th><th class="r">Saldo</th><th class="r">Abonado en plataforma</th><th>Actualizado</th></tr></thead>
+                <tbody>
+                    <tr v-for="d in docsPre" :key="d.ven_codigo">
+                        <td><b class="cc-mono">{{ d.ven_codigo }}</b><div class="cc-muted">{{ (d.ven_fecha || '').substr(0, 10) }} · $ {{ fmt(d.ven_valor) }}</div></td>
+                        <td class="cc-mono">{{ numeroPre(d.contifico_documento) }}</td>
+                        <td class="cc-mono">{{ d.contifico_factura_id ? d.contifico_factura_documento : '' }}<span v-if="!d.contifico_factura_id" class="cc-pill cc-pill-muted">Sin factura</span></td>
+                        <td><span v-if="d.contifico_factura_id" class="cc-pill" :class="claseEstadoFactura(d)">{{ textoEstadoFactura(d) }}</span></td>
+                        <td class="r">{{ facturaVigente(d) ? '$ ' + fmt(d.contifico_factura_total) : '' }}</td>
+                        <td class="r">{{ facturaVigente(d) ? '$ ' + fmt(cobradoDe(d)) : '' }}</td>
+                        <td class="r"><b>{{ facturaVigente(d) ? '$ ' + fmt(d.contifico_factura_saldo) : '' }}</b></td>
+                        <td class="r">
+                            $ {{ fmt(d.ven_valor_abono) }}
+                            <div v-if="facturaVigente(d) && Math.abs(cobradoDe(d) - (parseFloat(d.ven_valor_abono) || 0)) > 0.015" class="cc-muted" title="El cobrado en Contífico y lo abonado en la plataforma no coinciden: puede haber abonos anteriores sobre la pre-factura o un cobro por copiar.">
+                                <span class="cc-pill cc-pill-warn">Difiere</span>
+                            </div>
+                        </td>
+                        <td class="cc-muted">{{ d.contifico_sync_fecha || '' }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </vs-popup>
+    <vs-popup fullscreen v-if="popupDetalles && cobroEnPlataforma" title="Pre-facturas" :active.sync="popupDetalles" class="cc-popup">
         <div class="cc-tabla-wrap">
             <table class="cc-tabla">
                 <thead><tr><th>Documento</th><th>Contífico</th><th>Fecha</th><th class="r">Valor</th><th class="r">Abonado</th><th class="r">Saldo</th><th>Estado</th></tr></thead>
@@ -200,6 +231,7 @@ export default {
         documentos: { type: Array, default: () => [] },   // las que tienen saldo
         abonosContifico: { type: Array, default: () => [] },
         noCobrables: { type: Number, default: 0 },
+        sincronizando: { type: Boolean, default: false },
         periodoSelect: { type: [Object, String], default: () => ({}) }
     },
     data() {
@@ -216,6 +248,16 @@ export default {
         totalAbonado() { return this.docsPre.reduce((s, d) => s + (parseFloat(d.ven_valor_abono) || 0), 0); },
         saldoPendiente() { return Math.max(this.totalDocs - this.totalAbonado, 0); },
         avance() { return this.totalDocs > 0 ? (this.totalAbonado / this.totalDocs) * 100 : 0; },
+        // Facturas de Contífico vigentes (no anuladas ni eliminadas) de las pre-facturas del cliente
+        docsConFactura() { return this.docsPre.filter(d => this.facturaVigente(d)); },
+        docsSinFactura() { return this.docsPre.filter(d => !this.facturaVigente(d)); },
+        totalFacturado() { return this.docsConFactura.reduce((s, d) => s + (parseFloat(d.contifico_factura_total) || 0), 0); },
+        saldoFacturas() { return this.docsConFactura.reduce((s, d) => s + (parseFloat(d.contifico_factura_saldo) || 0), 0); },
+        totalCobrado() { return Math.max(this.totalFacturado - this.saldoFacturas, 0); },
+        avanceMostrado() {
+            if (this.cobroEnPlataforma) return this.avance;
+            return this.totalFacturado > 0 ? (this.totalCobrado / this.totalFacturado) * 100 : 0;
+        },
         totalAbonosActivos() { return this.abonosActivos.reduce((s, a) => s + (parseFloat(a.abono_notas) || 0), 0); },
         abonosEnviados() { return this.abonosActivos.filter(a => Number(a.estadoContifico) === 1).length; },
         abonosPendientes() { return this.abonosActivos.filter(a => [0, 2].includes(Number(a.estadoContifico))).length; },
@@ -223,6 +265,7 @@ export default {
         saldoPorDistribuir() { return Math.round(((parseFloat(this.abono.valor) || 0) - this.totalDistribuido) * 100) / 100; }
     },
     created() {
+        if (!this.cobroEnPlataforma) return; // las cuentas de pago solo hacen falta para el abono de la plataforma (oculto)
         this.$http.get(this.$server_url + 'GetCuentasAll').then(res => { this.cuentasPago = (res.data || []).filter(c => Number(c.cue_pag_estado) !== 1); });
     },
     methods: {
@@ -235,6 +278,18 @@ export default {
         numeroPre(numero) {
             const n = String(numero || '').trim();
             return n ? (/^PRE\b/i.test(n) ? n : 'PRE ' + n) : '';
+        },
+        // contifico_factura_estado: P pendiente | C cobrada | A anulada | E eliminada en Contífico
+        facturaVigente(d) { return !!d.contifico_factura_id && ['A', 'E'].indexOf(d.contifico_factura_estado) === -1; },
+        cobradoDe(d) { return Math.max((parseFloat(d.contifico_factura_total) || 0) - (parseFloat(d.contifico_factura_saldo) || 0), 0); },
+        textoEstadoFactura(d) {
+            if (d.contifico_factura_estado === 'A') return 'Anulada';
+            if (d.contifico_factura_estado === 'E') return 'Eliminada';
+            return (parseFloat(d.contifico_factura_saldo) || 0) <= 0.005 ? 'Cobrada' : 'Con saldo';
+        },
+        claseEstadoFactura(d) {
+            if (d.contifico_factura_estado === 'A' || d.contifico_factura_estado === 'E') return 'cc-pill-err';
+            return (parseFloat(d.contifico_factura_saldo) || 0) <= 0.005 ? 'cc-pill-ok' : 'cc-pill-warn';
         },
         saldoDe(d) { return Math.round(((parseFloat(d.ven_valor) || 0) - (parseFloat(d.ven_valor_abono) || 0)) * 100) / 100; },
         cuentaMapeada(cod) { return this.mapeo.some(m => Number(m.cue_pag_codigo) === Number(cod)); },

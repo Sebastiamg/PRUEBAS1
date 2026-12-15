@@ -15,6 +15,8 @@
     <section class="gema-cfg-panel">
       <span class="gema-eyebrow">Calendario y equipos</span>
 
+      <!-- Campos cortos, todos del mismo alto -- nada de notas largas aqui,
+           para que el grid no se desalinee (eso era lo horrible de antes). -->
       <div class="gema-cfg-grid">
         <div class="gema-field">
           <label class="gema-label">Fecha inicio *</label>
@@ -27,6 +29,19 @@
         </div>
 
         <div class="gema-field">
+          <label class="gema-label">Horas de una jornada</label>
+          <input
+            v-model.number="calendario.horas_jornada"
+            class="gema-input"
+            type="number"
+            min="1"
+            max="24"
+            step="0.5"
+            title="Cuantas horas asumen las paginas/dia de abajo, para la estimacion de horas-hombre. No cambia las fechas."
+          />
+        </div>
+
+        <div class="gema-field">
           <label class="gema-label">Personas Redaccion (total)</label>
           <input v-model.number="calendario.personas_red" class="gema-input" type="number" min="1" step="1" />
         </div>
@@ -36,23 +51,42 @@
           <input v-model.number="calendario.personas_dis" class="gema-input" type="number" min="1" step="1" />
         </div>
 
-        <div class="gema-field">
-          <label class="gema-label">Libros en paralelo</label>
-          <input v-model.number="calendario.libros_en_paralelo" class="gema-input" type="number" min="1" step="1" @input="paraleloManual = true" />
-          <span class="gema-faint gema-cfg-pista">
-            Cuantos LIBROS arrancan el mismo dia. Por defecto, todos los
-            marcados a la vez ({{ librosSel.length || 1 }}) — baje el numero
-            solo si no alcanza el equipo para producir todos al tiempo. Cada
-            libro es una sola tarea continua por etapa (no una por unidad): el
-            colaborador registra paginas del libro completo, sin importar en
-            que unidad caigan.
-          </span>
-        </div>
-
-        <label class="gema-row gema-cfg-checkbox">
+        <label class="gema-row gema-cfg-checkbox-inline">
           <input v-model="calendario.incluye_fines_semana" type="checkbox" />
           <span>Contar sabados y domingos como dias de trabajo</span>
         </label>
+      </div>
+
+      <!-- Reglas de secuencia: un campo compacto + su nota completa AL LADO,
+           una regla por fila -- en vez de mezclarlas en el grid de arriba. -->
+      <div class="gema-cfg-reglas">
+        <div class="gema-cfg-regla">
+          <div class="gema-field gema-cfg-regla-campo">
+            <label class="gema-label">Libros en paralelo</label>
+            <input v-model.number="calendario.libros_en_paralelo" class="gema-input" type="number" min="1" step="1" />
+          </div>
+          <p class="gema-faint gema-cfg-pista">
+            Cuantos libros de la MISMA area arrancan juntos — por defecto 1
+            (uno detras de otro: Lengua 2do, despues Lengua 3ro, 4to...). Subalo
+            solo si el equipo de esa area de verdad alcanza para producir
+            varios libros al mismo tiempo. Areas distintas (Lengua,
+            Matematicas...) siempre corren en paralelo entre si, cada una con
+            su propio equipo.
+          </p>
+        </div>
+
+        <div class="gema-cfg-regla">
+          <div class="gema-field gema-cfg-regla-campo">
+            <label class="gema-label">Diseno arranca al terminar la unidad</label>
+            <input v-model.number="calendario.unidad_arranque_diseno" class="gema-input" type="number" min="1" step="1" />
+          </div>
+          <p class="gema-faint gema-cfg-pista">
+            Diseno de cada ciclo arranca en cuanto redaccion termina las
+            paginas de ESTA unidad del libro (no un numero fijo de dias) — por
+            defecto la unidad 1. Subalo si diseno necesita mas ventaja antes
+            de poder empezar. Aplica a los 3 ciclos por igual.
+          </p>
+        </div>
       </div>
     </section>
 
@@ -126,6 +160,61 @@
       </span>
     </section>
 
+    <!-- ===================== 2B. PASOS EXTRA ===================== -->
+    <section class="gema-cfg-panel">
+      <span class="gema-eyebrow">Pasos extra (control de calidad, revision...)</span>
+      <p class="gema-faint gema-cfg-pista">
+        Un paso extra es un departamento mas, con nombre propio, que se le
+        agrega a UN ciclo de este plan (no a la plantilla ni a otros planes) —
+        va despues de redaccion y diseno en ese ciclo, con su propio equipo
+        (se asigna despues en "Equipo por area"). No mueve las fechas de
+        redaccion ni diseno.
+      </p>
+
+      <div v-if="pasosExtra.length" class="gema-cfg-pasos-lista">
+        <div v-for="e in pasosExtra" :key="e.etapa_id" class="gema-row gema-cfg-paso-item">
+          <span class="gema-chip">{{ e.etiqueta_departamento }}</span>
+          <span class="gema-faint">{{ e.ciclo }}</span>
+          <div class="gema-spacer"></div>
+          <button class="gema-btn is-sm is-icon is-danger" type="button" title="Quitar" @click="quitarPasoExtra(e)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <div v-if="ciclos.length" class="gema-cfg-grid">
+        <div class="gema-field">
+          <label class="gema-label">Nombre del paso</label>
+          <input v-model.trim="pasoExtra.nombre" class="gema-input" type="text" placeholder="Ej: Control de Calidad" />
+        </div>
+        <div class="gema-field">
+          <label class="gema-label">Ciclo</label>
+          <select v-model="pasoExtra.ciclo" class="gema-select">
+            <option :value="''" disabled>Elija un ciclo...</option>
+            <option v-for="c in ciclos" :key="c" :value="c">{{ c }}</option>
+          </select>
+        </div>
+        <div class="gema-field">
+          <label class="gema-label">Paginas/dia (opcional)</label>
+          <input v-model.number="pasoExtra.paginas_por_dia" class="gema-input" type="number" min="1" step="1" />
+        </div>
+        <div class="gema-field">
+          <label class="gema-label">Personas</label>
+          <input v-model.number="pasoExtra.personas" class="gema-input" type="number" min="1" step="1" />
+        </div>
+      </div>
+      <button
+        v-if="ciclos.length"
+        class="gema-btn is-sm"
+        type="button"
+        :disabled="agregandoPaso || !pasoExtra.nombre.trim() || !pasoExtra.ciclo"
+        @click="agregarPasoExtra"
+      >
+        {{ agregandoPaso ? 'Agregando...' : '+ Agregar paso' }}
+      </button>
+      <span v-else class="gema-faint gema-cfg-pista">Defina los ciclos arriba antes de agregar un paso extra.</span>
+    </section>
+
     <!-- ===================== 3. LIBROS A PRODUCIR ===================== -->
     <section class="gema-cfg-panel">
       <span class="gema-eyebrow">Libros a producir</span>
@@ -189,6 +278,45 @@
         (uno por uno o varios de una vez con la carga masiva) y vuelva aqui a
         marcarlos.
       </p>
+
+      <!-- ---- Orden de produccion: por defecto de grado mas bajo a mas alto,
+           DENTRO de cada area (areas distintas siempre corren en paralelo,
+           cada una con su propio equipo — este orden no las afecta entre
+           si). Libro 2 de un area arranca justo cuando termina el 1, y asi. ---- -->
+      <div v-if="ordenPorArea.length" class="gema-cfg-orden">
+        <span class="gema-eyebrow">Orden de produccion</span>
+        <p class="gema-faint gema-cfg-pista">
+          En que orden arrancan los libros de CADA area — por defecto del
+          grado mas bajo al mas alto (Lengua 2do primero, despues 3ro...).
+          Use las flechas si necesita empezar por otro grado.
+        </p>
+
+        <div v-for="g in ordenPorArea" :key="g.materia" class="gema-cfg-orden-area">
+          <strong class="gema-cfg-orden-area-titulo">{{ g.materia }}</strong>
+          <ol class="gema-cfg-orden-lista">
+            <li v-for="(l, i) in g.libros" :key="l.libro_id" class="gema-cfg-orden-item">
+              <span class="gema-cfg-orden-num">{{ i + 1 }}</span>
+              <span class="gema-cfg-orden-nombre">{{ l.nombre }}</span>
+              <div class="gema-row gema-cfg-orden-acciones">
+                <button
+                  class="gema-btn is-sm is-icon is-quiet"
+                  type="button"
+                  title="Antes"
+                  :disabled="i === 0"
+                  @click="moverLibroEnOrden(l.libro_id, -1)"
+                >↑</button>
+                <button
+                  class="gema-btn is-sm is-icon is-quiet"
+                  type="button"
+                  title="Despues"
+                  :disabled="i === g.libros.length - 1"
+                  @click="moverLibroEnOrden(l.libro_id, 1)"
+                >↓</button>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
 
       <!-- ---- Excepciones de productividad: la regla sigue siendo la de arriba,
            esto es solo para el libro puntual que de verdad rinde distinto. ---- -->
@@ -318,11 +446,7 @@
 <script>
 import api from '@/services/gema/gemaApi'
 import GemaPanel from './GemaPanel.vue'
-
-const AREAS = [
-  { clave: 'redaccion', etiqueta: 'Redaccion' },
-  { clave: 'diseno', etiqueta: 'Diseno' }
-]
+import { hoyISO } from '@/services/gema/fechas'
 
 const MODOS = [
   { clave: 'real', etiqueta: 'Real' },
@@ -361,14 +485,42 @@ export default {
       excepcionEditando: null,
       excepcionLibrosSeleccion: [],
       ciclosMasivo: 3,
-      paraleloManual: false,
       generando: false,
-      areas: AREAS,
+      pasoExtra: this.pasoExtraVacio(),
+      agregandoPaso: false,
       MODOS
     }
   },
 
   computed: {
+    /**
+     * Los departamentos que de verdad tiene este proceso: redaccion/diseno
+     * primero, despues cualquier paso extra que se haya agregado (Control de
+     * Calidad, Revision...) — nunca hardcodeado a solo esos 2.
+     */
+    areas () {
+      const vistos = new Map()
+
+      this.etapasLocal.forEach((e) => {
+        if (!vistos.has(e.area_responsable)) {
+          vistos.set(e.area_responsable, { clave: e.area_responsable, etiqueta: e.etiqueta_departamento || e.area_responsable })
+        }
+      })
+
+      const ordenBase = { redaccion: 0, diseno: 1 }
+
+      return Array.from(vistos.values()).sort((a, b) => {
+        const oa = ordenBase[a.clave] !== undefined ? ordenBase[a.clave] : 2
+        const ob = ordenBase[b.clave] !== undefined ? ordenBase[b.clave] : 2
+        return oa - ob || a.clave.localeCompare(b.clave)
+      })
+    },
+
+    /** Los pasos extra (no redaccion/diseno) que ya tiene el proceso, para listarlos y poder quitarlos. */
+    pasosExtra () {
+      return this.etapasLocal.filter((e) => e.area_responsable !== 'redaccion' && e.area_responsable !== 'diseno')
+    },
+
     ciclos () {
       const vistos = new Set(this.etapasLocal.map((e) => e.ciclo).filter(Boolean))
 
@@ -408,6 +560,28 @@ export default {
       return Object.keys(grupos).sort().map((materia) => ({ materia, libros: grupos[materia] }))
     },
 
+    /**
+     * Los libros marcados, agrupados por area pero en el orden REAL de
+     * `librosSel` (no alfabetico) — ese orden es el que se manda a generar()
+     * y decide, dentro de cada area, cual libro arranca primero.
+     */
+    ordenPorArea () {
+      const grupos = new Map()
+
+      this.librosSel.forEach((id) => {
+        const libro = this.libros.find((l) => l.libro_id === id)
+        if (!libro) return
+
+        const materia = libro.area || 'Sin materia'
+        if (!grupos.has(materia)) grupos.set(materia, [])
+        grupos.get(materia).push(libro)
+      })
+
+      return Array.from(grupos.entries())
+        .map(([materia, libros]) => ({ materia, libros }))
+        .sort((a, b) => a.materia.localeCompare(b.materia))
+    },
+
     puedeConfirmar () {
       return !!this.calendario.fecha_inicio && this.librosSel.length > 0
     }
@@ -416,23 +590,19 @@ export default {
   watch: {
     abierto (v) {
       if (v) this.reiniciar()
-    },
-
-    librosSel (nuevo) {
-      if (!this.paraleloManual) {
-        this.calendario.libros_en_paralelo = Math.max(1, nuevo.length)
-      }
     }
   },
 
   methods: {
     calendarioVacio () {
       return {
-        fecha_inicio: new Date().toISOString().slice(0, 10),
+        fecha_inicio: hoyISO(),
         meta_fecha_fin: '',
         personas_red: 1,
         personas_dis: 1,
         libros_en_paralelo: 1,
+        unidad_arranque_diseno: 1,
+        horas_jornada: 8,
         incluye_fines_semana: false
       }
     },
@@ -445,14 +615,15 @@ export default {
       const p = this.plan || {}
 
       this.calendario = {
-        fecha_inicio: p.fecha_inicio ? String(p.fecha_inicio).slice(0, 10) : new Date().toISOString().slice(0, 10),
+        fecha_inicio: p.fecha_inicio ? String(p.fecha_inicio).slice(0, 10) : hoyISO(),
         meta_fecha_fin: p.meta_fecha_fin ? String(p.meta_fecha_fin).slice(0, 10) : '',
         personas_red: 1,
         personas_dis: 1,
         libros_en_paralelo: p.libros_en_paralelo || 1,
+        unidad_arranque_diseno: p.unidad_arranque_diseno || 1,
+        horas_jornada: p.horas_jornada || 8,
         incluye_fines_semana: !!p.incluye_fines_semana
       }
-      this.paraleloManual = !!(p.libros_en_paralelo && p.libros_en_paralelo > 1)
       this.etapasLocal = this.proceso && this.proceso.etapas ? [...this.proceso.etapas] : []
       this.cantidadCiclos = this.ciclos.length || 3
       this.ciclosMasivo = this.cantidadCiclos
@@ -485,7 +656,6 @@ export default {
         })
 
         this.librosSel = Array.from(idsLibros)
-        this.paraleloManual = true
       }
     },
 
@@ -596,16 +766,94 @@ export default {
       }
     },
 
+    // --------------------------------------------------------- pasos extra
+    pasoExtraVacio () {
+      return {
+        nombre: '',
+        ciclo: '',
+        paginas_por_dia: null,
+        dias_fijos: null,
+        personas: 1
+      }
+    },
+
+    async agregarPasoExtra () {
+      if (!this.planId || !this.pasoExtra.nombre.trim() || !this.pasoExtra.ciclo) return
+
+      this.agregandoPaso = true
+
+      try {
+        const r = await api.post(`planes/${this.planId}/pasos-extra`, {
+          nombre: this.pasoExtra.nombre.trim(),
+          ciclo: this.pasoExtra.ciclo,
+          paginas_por_dia: this.pasoExtra.paginas_por_dia || null,
+          dias_fijos: this.pasoExtra.dias_fijos || null,
+          personas: this.pasoExtra.personas || 1
+        })
+        this.etapasLocal = r.data.etapas
+        this.pasoExtra = this.pasoExtraVacio()
+        this.$vs.notify({ title: 'Listo', text: r.message, color: 'success', time: 6000 })
+      } catch (e) {
+        this.$vs.notify({ title: 'No se pudo agregar', text: e.message, color: 'danger' })
+      } finally {
+        this.agregandoPaso = false
+      }
+    },
+
+    async quitarPasoExtra (etapa) {
+      if (!this.planId) return
+
+      try {
+        const r = await api.del(`planes/${this.planId}/pasos-extra/${etapa.etapa_id}`)
+        this.etapasLocal = r.data.etapas
+        this.$vs.notify({ title: 'Listo', text: r.message, color: 'success' })
+      } catch (e) {
+        this.$vs.notify({ title: 'No se pudo quitar', text: e.message, color: 'danger' })
+      }
+    },
+
     // ------------------------------------------------------------- libros
     grupoCompleto (g) {
       return g.libros.every((l) => this.librosSel.includes(l.libro_id))
+    },
+
+    /** El grado del libro (2, 3, 4... 10), sacado del nombre ("Lengua 2do ano" -> 2). */
+    gradoDeLibro (libro) {
+      const m = String(libro.nombre || '').match(/(\d+)/)
+      return m ? parseInt(m[1], 10) : 0
+    },
+
+    /**
+     * Inserta un libro nuevo en el orden de produccion, en su posicion de
+     * grado ascendente DENTRO de su misma area — sin mover los libros de
+     * otras areas (que corren en paralelo entre si, cada una con su propio
+     * equipo, y no dependen de este orden relativo).
+     */
+    insertarEnOrden (lista, id) {
+      const libro = this.libros.find((l) => l.libro_id === id)
+      if (!libro) return [...lista, id]
+
+      const grado = this.gradoDeLibro(libro)
+
+      for (let i = 0; i < lista.length; i++) {
+        const otro = this.libros.find((l) => l.libro_id === lista[i])
+        if (otro && otro.area === libro.area && this.gradoDeLibro(otro) > grado) {
+          return [...lista.slice(0, i), id, ...lista.slice(i)]
+        }
+      }
+
+      return [...lista, id]
     },
 
     alternarGrupo (g, marcar) {
       const idsGrupo = g.libros.map((l) => l.libro_id)
 
       if (marcar) {
-        this.librosSel = Array.from(new Set([...this.librosSel, ...idsGrupo]))
+        let nueva = this.librosSel
+        idsGrupo.forEach((id) => {
+          if (!nueva.includes(id)) nueva = this.insertarEnOrden(nueva, id)
+        })
+        this.librosSel = nueva
       } else {
         this.librosSel = this.librosSel.filter((id) => !idsGrupo.includes(id))
       }
@@ -614,12 +862,39 @@ export default {
     alternarLibro (id) {
       const i = this.librosSel.indexOf(id)
 
-      if (i === -1) this.librosSel.push(id)
+      if (i === -1) this.librosSel = this.insertarEnOrden(this.librosSel, id)
       else this.librosSel.splice(i, 1)
     },
 
     seleccionarTodos () {
-      this.librosSel = this.libros.map((l) => l.libro_id)
+      this.librosSel = [...this.libros]
+        .sort((a, b) => {
+          if (a.area !== b.area) return String(a.area || '').localeCompare(String(b.area || ''))
+          return this.gradoDeLibro(a) - this.gradoDeLibro(b)
+        })
+        .map((l) => l.libro_id)
+    },
+
+    /** Sube o baja un libro en el orden de produccion, DENTRO de su misma area. */
+    moverLibroEnOrden (id, delta) {
+      const libro = this.libros.find((l) => l.libro_id === id)
+      if (!libro) return
+
+      const idsDeArea = this.librosSel.filter((otroId) => {
+        const otro = this.libros.find((l) => l.libro_id === otroId)
+        return otro && otro.area === libro.area
+      })
+
+      const i = idsDeArea.indexOf(id)
+      const j = i + delta
+      if (i === -1 || j < 0 || j >= idsDeArea.length) return
+
+      const posI = this.librosSel.indexOf(idsDeArea[i])
+      const posJ = this.librosSel.indexOf(idsDeArea[j])
+      const nueva = [...this.librosSel]
+      nueva[posI] = idsDeArea[j]
+      nueva[posJ] = idsDeArea[i]
+      this.librosSel = nueva
     },
 
     cicloDeLibro (libro) {
@@ -756,6 +1031,8 @@ export default {
           fecha_inicio: this.calendario.fecha_inicio,
           meta_fecha_fin: this.calendario.meta_fecha_fin || null,
           libros_en_paralelo: this.calendario.libros_en_paralelo || 1,
+          unidad_arranque_diseno: this.calendario.unidad_arranque_diseno || 1,
+          horas_jornada: this.calendario.horas_jornada || 8,
           incluye_fines_semana: this.calendario.incluye_fines_semana,
           observaciones: this.plan.observaciones
         })
@@ -823,6 +1100,28 @@ export default {
 }
 
 .gema-cfg-checkbox { grid-column: 1 / -1; margin-top: var(--gema-u1); }
+.gema-cfg-checkbox-inline { grid-column: 1 / -1; margin-top: var(--gema-u1); }
+
+// Una regla de secuencia por fila: el campo queda angosto y fijo a la
+// izquierda, la nota completa ocupa el resto — nunca se desalinean entre si
+// porque cada una es su propia fila, no una celda de grid compartida.
+.gema-cfg-reglas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gema-u3);
+  margin-top: var(--gema-u3);
+  padding-top: var(--gema-u3);
+  border-top: 1px dashed var(--gema-border);
+}
+
+.gema-cfg-regla {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gema-u3);
+}
+
+.gema-cfg-regla-campo { flex: none; width: 200px; }
+.gema-cfg-regla .gema-cfg-pista { flex: 1 1 auto; margin: 0; padding-top: 22px; }
 
 .gema-cfg-ciclos-control {
   align-items: center;
@@ -833,6 +1132,9 @@ export default {
 }
 
 .gema-cfg-modo { display: block; font-size: 10px; margin-top: 2px; }
+
+.gema-cfg-pasos-lista { margin-bottom: var(--gema-u3); display: flex; flex-direction: column; gap: 2px; }
+.gema-cfg-paso-item { align-items: center; padding: var(--gema-u1) 0; }
 
 .gema-cfg-libros-toolbar { align-items: center; margin-bottom: var(--gema-u2); }
 
@@ -854,6 +1156,19 @@ export default {
 // haga scroll en vez de forzar al panel a estirarse.
 .gema-cfg-excepcion-libros { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .gema-cfg-excepcion-libro-opcion { padding: var(--gema-u) 0 var(--gema-u) var(--gema-u4); cursor: pointer; }
+
+.gema-cfg-orden {
+  margin-top: var(--gema-u3);
+  padding-top: var(--gema-u3);
+  border-top: 1px dashed var(--gema-border);
+}
+.gema-cfg-orden-area { margin-top: var(--gema-u2); }
+.gema-cfg-orden-area-titulo { display: block; margin-bottom: var(--gema-u1); }
+.gema-cfg-orden-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.gema-cfg-orden-item { display: flex; align-items: center; gap: var(--gema-u2); padding: 4px 0; }
+.gema-cfg-orden-num { font-weight: 700; font-size: var(--gema-fs-xs); color: var(--gema-accent); min-width: 20px; }
+.gema-cfg-orden-nombre { flex: 1; }
+.gema-cfg-orden-acciones { gap: 2px; flex: none; }
 
 .gema-cfg-excepciones {
   margin-top: var(--gema-u3);

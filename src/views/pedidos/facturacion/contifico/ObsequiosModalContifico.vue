@@ -5545,7 +5545,7 @@ body > .vs__dropdown-menu {
     height: 18px;
     margin-right: 10px;
     border-radius: 4px;
-    background: linear-gradient(180deg, #7367f0, var(--mc-primario));
+    background: var(--mc-primario);
 }
 .mc >>> .vx-card .vx-card__body {
     padding: 14px 20px 20px;
@@ -5605,7 +5605,7 @@ body > .vs__dropdown-menu {
     border: 1px solid #b9dcf5;
 }
 .mc-chip-ruc {
-    background: linear-gradient(135deg, #7367f0, #5b3cc4);
+    background: #7367f0;
     color: #ffffff;
     box-shadow: 0 3px 8px rgba(91, 60, 196, .28);
 }
@@ -5616,7 +5616,7 @@ body > .vs__dropdown-menu {
     font-variant-numeric: tabular-nums;
 }
 .mc-info-wide {
-    background: linear-gradient(135deg, #f3f1ff 0%, #ffffff 80%);
+    background: #f3f1ff;
     border-color: #d9d3fb;
     border-left: 4px solid #5b3cc4;
 }
@@ -5638,7 +5638,7 @@ body > .vs__dropdown-menu {
 /* Lugar de despacho / cliente */
 .mc .lugar-seleccionado,
 .mc .cliente-seleccionado {
-    background: linear-gradient(135deg, #f3fbf6 0%, #ffffff 70%);
+    background: #f3fbf6;
     border: 1px solid #bfe8cf;
     border-left: 4px solid #28c76f;
     border-radius: 10px;
@@ -5711,7 +5711,7 @@ body > .vs__dropdown-menu {
     box-shadow: 0 2px 10px rgba(34, 41, 47, .05);
 }
 .mc .tl-tabla thead th {
-    background: linear-gradient(180deg, #f6f7fb, #eef0f8);
+    background: #f6f7fb;
     color: #5a6178;
 }
 .mc .tl-resumen {
@@ -5760,7 +5760,7 @@ body > .vs__dropdown-menu {
     margin-top: 12px;
     padding: 12px 16px;
     border-radius: 10px;
-    background: linear-gradient(135deg, #7367f0, var(--mc-primario));
+    background: var(--mc-primario);
     color: #fff;
     font-weight: 700;
     box-shadow: 0 6px 16px rgba(91, 60, 196, .28);
@@ -5850,7 +5850,7 @@ body > .vs__dropdown-menu {
     font-size: 12px;
 }
 .barra-totales-sticky-compacta .badge-items {
-    background: linear-gradient(135deg, #7367f0, #5b3cc4);
+    background: #7367f0;
 }
 
 @media (max-width: 900px) {

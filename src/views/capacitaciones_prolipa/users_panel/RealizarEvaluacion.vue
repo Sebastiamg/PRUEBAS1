@@ -3,17 +3,17 @@
     <!-- Header -->
     <div class="evaluacion-header">
       <button @click="confirmarSalir" class="btn-volver">
-        ← Volver
+        <Icon name="arrow-left" /> Volver
       </button>
       <div class="header-info">
-        <h2>📝 {{ capacitacion ? capacitacion.tema : 'Evaluación' }}</h2>
+        <h2><Icon name="document" /> {{ capacitacion ? capacitacion.tema : 'Evaluación' }}</h2>
         <div class="header-stats">
           <span class="stat-item">
-            <span class="icono">❓</span>
+            <span class="icono"><Icon name="question" /></span>
             Pregunta {{ preguntaActualIndex + 1 }} de {{ totalPreguntas }}
           </span>
           <span class="stat-item">
-            <span class="icono">📊</span>
+            <span class="icono"><Icon name="chart" /></span>
             Progreso: {{ progresoGeneral }}%
           </span>
         </div>
@@ -106,6 +106,21 @@
               <span class="checkmark"></span>
             </label>
           </div>
+
+          <!-- Respuesta abierta (no se califica) -->
+          <div v-else-if="preguntaActual.tipo_pregunta === 'abierta'" class="opciones-abierta">
+            <textarea
+              v-model="textoAbierto"
+              class="abierta-texto"
+              rows="5"
+              maxlength="3000"
+              placeholder="Escribe tu respuesta..."
+            ></textarea>
+            <div class="abierta-pie">
+              <span>Esta respuesta no se califica.</span>
+              <span>{{ textoAbierto.length }} / 3000</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -134,7 +149,7 @@
           :disabled="!todasRespondidas"
           class="btn-finalizar"
         >
-          ✅ Finalizar Evaluación
+          <Icon name="check-circle" /> Finalizar Evaluación
         </button>
       </div>
 
@@ -154,41 +169,14 @@
         </div>
       </div>
     </div>
-
-    <!-- Confirmación de salida -->
-    <div v-if="mostrarConfirmacionSalida" class="modal-overlay" @click="cancelarSalir">
-      <div class="modal-content" @click.stop>
-        <h3>⚠️ ¿Salir de la evaluación?</h3>
-        <p>Tu progreso se guardará automáticamente y podrás continuar más tarde.</p>
-        <div class="modal-buttons">
-          <button @click="cancelarSalir" class="btn-cancelar">Cancelar</button>
-          <button @click="salir" class="btn-confirmar">Salir</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Confirmación de finalizar -->
-    <div v-if="mostrarConfirmacionFinalizar" class="modal-overlay" @click="cancelarFinalizar">
-      <div class="modal-content" @click.stop>
-        <h3>✅ ¿Finalizar evaluación?</h3>
-        <p>Has respondido {{ preguntasRespondidas }} de {{ totalPreguntas }} preguntas.</p>
-        <p v-if="!todasRespondidas" class="advertencia">
-          ⚠️ Aún hay preguntas sin responder. ¿Estás seguro de finalizar?
-        </p>
-        <div class="modal-buttons">
-          <button @click="cancelarFinalizar" class="btn-cancelar">Cancelar</button>
-          <button @click="finalizarEvaluacion" class="btn-confirmar" :disabled="finalizando">
-            {{ finalizando ? '⏳ Finalizando...' : 'Finalizar' }}
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
 <script>
+import Icon from '../components/Icon.vue';
 export default {
   name: 'RealizarEvaluacion',
+  components: { Icon },
   props: {
     intentoId: {
       type: Number,
@@ -209,6 +197,8 @@ export default {
       preguntaActualIndex: 0,
       respuestaActual: null,
       respuestasMultiples: [],
+      textoAbierto: '',
+      timerAbierta: null,
       mostrarConfirmacionSalida: false,
       mostrarConfirmacionFinalizar: false
     };
@@ -221,6 +211,9 @@ export default {
       return this.preguntas[this.preguntaActualIndex] || {};
     },
     tieneRespuesta() {
+      if (this.preguntaActual.tipo_pregunta === 'abierta') {
+        return this.textoAbierto.trim() !== '';
+      }
       if (this.preguntaActual.tipo_pregunta === 'multiple') {
         return this.respuestasMultiples.length > 0;
       }
@@ -242,6 +235,21 @@ export default {
   watch: {
     preguntaActualIndex(newIndex) {
       this.cargarRespuestaActual();
+    },
+    // Abierta: se marca respondida al instante y se guarda en el servidor al dejar de escribir
+    textoAbierto(texto) {
+      if (this.preguntaActual.tipo_pregunta !== 'abierta' || this.cargandoAbierta) return;
+      const preguntaId = this.preguntaActual.id;
+      if (texto.trim() !== '') {
+        this.$set(this.respuestas, preguntaId, texto);
+      } else {
+        this.$delete(this.respuestas, preguntaId);
+      }
+      clearTimeout(this.timerAbierta);
+      this.timerAbierta = setTimeout(() => {
+        this.timerAbierta = null;
+        this.guardarRespuesta();
+      }, 800);
     },
     respuestaActual(newVal, oldVal) {
       // Solo guardar si cambió y no es múltiple
@@ -293,7 +301,7 @@ export default {
           this.cargarRespuestaActual();
         }
       } catch (error) {
-        alert('Error al cargar la evaluación');
+        this.$vs.notify({ text: 'Error al cargar la evaluación', color: 'danger', iconPack: 'feather', icon: 'icon-alert-triangle' });
         this.$emit('volver');
       } finally {
         this.cargando = false;
@@ -303,7 +311,17 @@ export default {
     cargarRespuestaActual() {
       const preguntaId = this.preguntaActual.id;
       const respuestaGuardada = this.respuestas[preguntaId];
-      
+
+      if (this.preguntaActual.tipo_pregunta === 'abierta') {
+        // Cargar el texto sin disparar un guardado
+        this.cargandoAbierta = true;
+        this.textoAbierto = typeof respuestaGuardada === 'string' ? respuestaGuardada : '';
+        this.$nextTick(() => { this.cargandoAbierta = false; });
+        this.respuestaActual = null;
+        this.respuestasMultiples = [];
+        return;
+      }
+
       if (this.preguntaActual.tipo_pregunta === 'multiple') {
         // Para respuestas múltiples, debe ser un array
         if (Array.isArray(respuestaGuardada)) {
@@ -326,8 +344,13 @@ export default {
     async guardarRespuesta() {
       const preguntaId = this.preguntaActual.id;
       let respuesta;
-      
-      if (this.preguntaActual.tipo_pregunta === 'multiple') {
+
+      if (this.preguntaActual.tipo_pregunta === 'abierta') {
+        respuesta = this.textoAbierto.trim();
+        if (respuesta === '') {
+          return;
+        }
+      } else if (this.preguntaActual.tipo_pregunta === 'multiple') {
         respuesta = [...this.respuestasMultiples]; // Clonar array
         
         // Validar que haya al menos una opción seleccionada
@@ -369,36 +392,66 @@ export default {
       }
     },
 
+    // Si la respuesta abierta tiene un guardado pendiente, se hace ya (antes de cambiar de pregunta)
+    guardarAbiertaPendiente() {
+      if (!this.timerAbierta) return Promise.resolve();
+      clearTimeout(this.timerAbierta);
+      this.timerAbierta = null;
+      return this.guardarRespuesta();
+    },
+
     siguientePregunta() {
+      this.guardarAbiertaPendiente();
       if (this.preguntaActualIndex < this.totalPreguntas - 1) {
         this.preguntaActualIndex++;
       }
     },
 
     preguntaAnterior() {
+      this.guardarAbiertaPendiente();
       if (this.preguntaActualIndex > 0) {
         this.preguntaActualIndex--;
       }
     },
 
     irAPregunta(index) {
+      this.guardarAbiertaPendiente();
       this.preguntaActualIndex = index;
     },
 
     confirmarSalir() {
-      this.mostrarConfirmacionSalida = true;
+      this.$vs.dialog({
+        type: 'confirm',
+        color: 'warning',
+        title: '¿Salir de la evaluación?',
+        text: 'Tu progreso se guardará automáticamente y podrás continuar más tarde.',
+        acceptText: 'Salir',
+        cancelText: 'Cancelar',
+        accept: this.salir
+      });
     },
 
     cancelarSalir() {
       this.mostrarConfirmacionSalida = false;
     },
 
-    salir() {
+    async salir() {
+      await this.guardarAbiertaPendiente();
       this.$emit('volver');
     },
 
     confirmarFinalizarEvaluacion() {
-      this.mostrarConfirmacionFinalizar = true;
+      if (this.finalizando) return;
+      const faltan = this.todasRespondidas ? '' : ' Aún hay preguntas sin responder.';
+      this.$vs.dialog({
+        type: 'confirm',
+        color: this.todasRespondidas ? 'primary' : 'warning',
+        title: '¿Finalizar evaluación?',
+        text: `Has respondido ${this.preguntasRespondidas} de ${this.totalPreguntas} preguntas.${faltan}`,
+        acceptText: 'Finalizar',
+        cancelText: 'Cancelar',
+        accept: this.finalizarEvaluacion
+      });
     },
 
     cancelarFinalizar() {
@@ -408,6 +461,7 @@ export default {
     async finalizarEvaluacion() {
       this.finalizando = true;
       try {
+        await this.guardarAbiertaPendiente();
         const response = await this.$http.post(
           `${this.$server_url}capacitaciones_prolipa/usuario/evaluacion/${this.intentoId}/finalizar`
         );
@@ -416,7 +470,7 @@ export default {
           this.$emit('evaluacion-finalizada', response.data.data);
         }
       } catch (error) {
-        alert('Error al finalizar la evaluación');
+        this.$vs.notify({ text: 'Error al finalizar la evaluación', color: 'danger', iconPack: 'feather', icon: 'icon-alert-triangle' });
       } finally {
         this.finalizando = false;
         this.mostrarConfirmacionFinalizar = false;
@@ -425,9 +479,10 @@ export default {
 
     tipoPreguntaLabel(tipo) {
       const labels = {
-        simple: '⚪ Selección Simple',
-        multiple: '☑️ Selección Múltiple',
-        vf: '✓✗ Verdadero o Falso'
+        simple: 'Selección simple',
+        multiple: 'Selección múltiple',
+        vf: 'Verdadero o falso',
+        abierta: 'Respuesta abierta'
       };
       return labels[tipo] || tipo;
     },
@@ -440,15 +495,32 @@ export default {
 </script>
 
 <style scoped>
+.opciones-abierta { display: flex; flex-direction: column; gap: 6px; }
+.abierta-texto {
+  width: 100%;
+  min-height: 120px;
+  padding: 14px;
+  border: 2px solid var(--cp-linea-fuerte);
+  border-radius: 10px;
+  background-color: var(--cp-panel);
+  color: var(--cp-texto);
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.abierta-texto:focus { outline: none; border-color: #3b82f6; }
+.abierta-pie { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--cp-texto-suave); }
+
 .realizar-evaluacion {
-  background-color: #0b0f19;
+  background-color: var(--cp-fondo);
   min-height: 100vh;
-  color: #f8fafc;
+  color: var(--cp-texto);
 }
 
 .evaluacion-header {
-  background-color: #0f172a;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-superficie);
+  border-bottom: 1px solid var(--cp-linea);
   padding: 20px 24px;
   display: flex;
   align-items: center;
@@ -457,7 +529,7 @@ export default {
 
 .btn-volver {
   background: rgba(59, 130, 246, 0.1);
-  color: #60a5fa;
+  color: var(--cp-acento);
   border: 1px solid rgba(59, 130, 246, 0.3);
   padding: 10px 20px;
   border-radius: 8px;
@@ -477,7 +549,7 @@ export default {
 .header-info h2 {
   margin: 0 0 8px 0;
   font-size: 1.5rem;
-  color: #60a5fa;
+  color: var(--cp-acento);
 }
 
 .header-stats {
@@ -491,7 +563,7 @@ export default {
   align-items: center;
   gap: 8px;
   font-size: 0.9rem;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .stat-item .icono {
@@ -504,7 +576,7 @@ export default {
   align-items: center;
   justify-content: center;
   padding: 80px 20px;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .spinner {
@@ -534,7 +606,7 @@ export default {
 .progress-bar {
   width: 100%;
   height: 12px;
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-linea);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -547,8 +619,8 @@ export default {
 }
 
 .pregunta-card {
-  background-color: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-superficie);
+  border: 1px solid var(--cp-linea);
   border-radius: 16px;
   padding: 32px;
   margin-bottom: 24px;
@@ -557,7 +629,7 @@ export default {
 .pregunta-numero {
   display: inline-block;
   background-color: rgba(59, 130, 246, 0.1);
-  color: #60a5fa;
+  color: var(--cp-acento);
   padding: 6px 16px;
   border-radius: 20px;
   font-size: 0.85rem;
@@ -569,7 +641,7 @@ export default {
   font-size: 1.25rem;
   line-height: 1.6;
   margin-bottom: 16px;
-  color: #ffffff;
+  color: var(--cp-texto);
 }
 
 .pregunta-imagen {
@@ -581,13 +653,13 @@ export default {
   max-width: 100%;
   max-height: 400px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--cp-linea-fuerte);
 }
 
 .tipo-pregunta-badge {
   display: inline-block;
   background-color: rgba(139, 92, 246, 0.1);
-  color: #a78bfa;
+  color: var(--cp-morado);
   padding: 4px 12px;
   border-radius: 12px;
   font-size: 0.8rem;
@@ -600,7 +672,7 @@ export default {
 }
 
 .nota-multiple {
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   font-size: 0.9rem;
   margin-bottom: 16px;
   padding: 12px;
@@ -620,15 +692,15 @@ export default {
   display: flex;
   align-items: center;
   padding: 16px 20px;
-  background-color: rgba(30, 41, 59, 0.5);
-  border: 2px solid rgba(255, 255, 255, 0.05);
+  background-color: var(--cp-panel);
+  border: 2px solid var(--cp-linea);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .opcion-item:hover {
-  background-color: rgba(30, 41, 59, 0.8);
+  background-color: var(--cp-panel-fuerte);
   border-color: rgba(59, 130, 246, 0.3);
 }
 
@@ -704,7 +776,7 @@ export default {
 .btn-anterior,
 .btn-siguiente {
   background-color: rgba(59, 130, 246, 0.1);
-  color: #60a5fa;
+  color: var(--cp-acento);
   border: 1px solid rgba(59, 130, 246, 0.3);
 }
 
@@ -734,7 +806,7 @@ export default {
   gap: 10px;
   justify-content: center;
   padding: 20px;
-  background-color: rgba(15, 23, 42, 0.5);
+  background-color: var(--cp-panel);
   border-radius: 12px;
 }
 
@@ -744,13 +816,13 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(255, 255, 255, 0.05);
-  border: 2px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--cp-linea);
+  border: 2px solid var(--cp-linea-fuerte);
   border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
 }
 
 .indicador-item:hover {
@@ -791,8 +863,8 @@ export default {
 }
 
 .modal-content {
-  background-color: #1e293b;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--cp-superficie-2);
+  border: 1px solid var(--cp-linea-fuerte);
   border-radius: 16px;
   padding: 32px;
   max-width: 500px;
@@ -802,17 +874,17 @@ export default {
 .modal-content h3 {
   margin: 0 0 16px 0;
   font-size: 1.5rem;
-  color: #ffffff;
+  color: var(--cp-texto);
 }
 
 .modal-content p {
   margin: 0 0 12px 0;
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   line-height: 1.6;
 }
 
 .modal-content .advertencia {
-  color: #fbbf24;
+  color: var(--cp-ambar);
   font-weight: 600;
 }
 
@@ -835,7 +907,7 @@ export default {
 
 .btn-cancelar {
   background-color: rgba(148, 163, 184, 0.1);
-  color: #94a3b8;
+  color: var(--cp-texto-suave);
   border: 1px solid rgba(148, 163, 184, 0.3);
 }
 

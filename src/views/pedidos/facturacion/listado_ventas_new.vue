@@ -619,7 +619,7 @@
             <!-- Botón de Generar Transacción con Perseo -->
             <div v-if="(filtroVentaDirecta && pedidoSeleccionado) || (filtroVentaPorLista && totalizado && !modoEditarTotalizado)" class="border-t pt-4 mb-4" v-show="tabActiva !== 2">
                 <div class="text-center">
-                    <vs-button color="success" type="gradient" size="large" @click="popupSelectorSistema = true" class="px-8">
+                    <vs-button color="success" size="large" @click="popupSelectorSistema = true" class="px-8">
                         <i class="fas fa-cash-register mr-2"></i>
                         Generar Transacción
                     </vs-button>
@@ -1276,6 +1276,7 @@
         <!-- Selector de sistema (Perseo / Contifico) previo al modal de transacción -->
         <SeleccionarSistemaVentaModal
             :visible.sync="popupSelectorSistema"
+            :periodo-id="periodoSelect ? periodoSelect.idperiodoescolar : null"
             @seleccionar="elegirSistemaVenta"
             @cerrar="popupSelectorSistema = false"
         />

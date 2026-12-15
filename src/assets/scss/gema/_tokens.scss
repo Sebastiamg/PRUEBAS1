@@ -6,8 +6,9 @@
 //     Las superficies son planas y el separador principal es un borde de 1px.
 //   * UN solo color de acento. El color solo se usa con significado: acento para
 //     lo interactivo y semaforo para el estado de un indicador.
-//   * Densidad alta: 13px de base, filas de 34px, unidad de espaciado de 4px.
-//     La pantalla debe mostrar datos, no aire.
+//   * Pantallas despejadas y faciles de leer: 14px de base, filas de 44px y
+//     espaciado generoso (10/16/20/32px). Se aflojo a pedido del usuario (10-nov):
+//     la version compacta se sentia amontonada.
 //   * Los tokens viven en `.gema-root` para no filtrarse al resto de la plataforma
 //     y no heredar el look de Vuexy.
 //
@@ -19,38 +20,38 @@
 .gema-root {
   // --- Escala de espaciado -----------------------------------------------------
   --gema-u: 4px;
-  --gema-u2: 8px;
-  --gema-u3: 12px;
-  --gema-u4: 16px;
-  --gema-u6: 24px;
+  --gema-u2: 10px;
+  --gema-u3: 16px;
+  --gema-u4: 20px;
+  --gema-u6: 32px;
 
   // --- Medidas fijas -----------------------------------------------------------
-  --gema-header-h: 48px;
-  --gema-sidebar-w: 216px;
+  --gema-header-h: 56px;
+  --gema-sidebar-w: 248px;
   --gema-sidebar-w-min: 52px;
-  --gema-row-h: 34px;
-  --gema-radius: 4px;
-  --gema-radius-lg: 6px;
+  --gema-row-h: 44px;
+  --gema-radius: 6px;
+  --gema-radius-lg: 8px;
 
   // --- Tipografia --------------------------------------------------------------
   --gema-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --gema-fs-xs: 11px;
-  --gema-fs-sm: 12px;
-  --gema-fs: 13px;
-  --gema-fs-md: 14px;
-  --gema-fs-lg: 16px;
+  --gema-fs-xs: 12px;
+  --gema-fs-sm: 13px;
+  --gema-fs: 14px;
+  --gema-fs-md: 15px;
+  --gema-fs-lg: 18px;
   --gema-fs-xl: 20px;
-  --gema-fs-num: 22px;
+  --gema-fs-num: 26px;
 
   // --- Superficies (tema claro) ------------------------------------------------
-  --gema-canvas: #f4f5f7;
+  --gema-canvas: #f1f3f6;
   --gema-surface: #ffffff;
-  --gema-surface-2: #fafbfc;
+  --gema-surface-2: #f9fafb;
   --gema-surface-3: #f0f1f4;
   --gema-overlay: rgba(17, 20, 24, 0.32);
 
   // --- Bordes ------------------------------------------------------------------
-  --gema-border: #dfe2e7;
+  --gema-border: #e2e5ea;
   --gema-border-strong: #c6cbd3;
 
   // --- Texto -------------------------------------------------------------------
@@ -74,6 +75,12 @@
   --gema-rojo-soft: #fceceb;
   --gema-gris: #7c8593;
   --gema-gris-soft: #eff1f4;
+
+  // --- Graficas (las lee GemaBarrasMeta y las leyendas) -----------------------
+  --gema-chart-cumple: #23a566;
+  --gema-chart-bajo: #b3271e;
+  --gema-chart-meta: #1f5fd0;
+  --gema-chart-neutro: #9aa3b1;
 
   // --- Sombra (solo para capas flotantes) --------------------------------------
   --gema-shadow-panel: -1px 0 0 var(--gema-border), 0 8px 24px rgba(20, 24, 31, 0.10);
@@ -113,6 +120,11 @@
   --gema-rojo-soft: #2d1a19;
   --gema-gris: #7d8794;
   --gema-gris-soft: #21262e;
+
+  --gema-chart-cumple: #4cc38a;
+  --gema-chart-bajo: #ef6f68;
+  --gema-chart-meta: #5590f0;
+  --gema-chart-neutro: #7d8794;
 
   --gema-shadow-panel: -1px 0 0 var(--gema-border), 0 8px 28px rgba(0, 0, 0, 0.45);
   --gema-shadow-pop: 0 4px 16px rgba(0, 0, 0, 0.5);

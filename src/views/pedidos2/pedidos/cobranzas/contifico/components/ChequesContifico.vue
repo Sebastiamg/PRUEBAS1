@@ -3,50 +3,77 @@
 <div class="cc-cheques">
     <vs-divider>Sección Cheques</vs-divider>
 
+    <p v-if="!cobroEnPlataforma" class="cc-chq-ayuda"><i class="fas fa-info-circle"></i> Registre el cheque, copie sus datos y cóbrelo en Contífico (forma «Cheque», cuenta Caja) sobre la factura; al actualizar el cliente se enlaza solo por el número de cheque.</p>
+
     <div class="cc-barra-acciones">
         <button type="button" class="cc-btn cc-btn-primario" @click="abrirRegistro"><i class="fas fa-plus"></i> Registro cheque</button>
+        <span class="cc-cantidad">Cheques <b>{{ cheques.length }}</b></span>
     </div>
 
-    <div class="cc-card cc-card-tabla">
-        <vs-table stripe search max-items="10" pagination :data="cheques" no-data-text="No hay datos disponibles">
-            <template slot="header">
-                <span class="cc-cantidad">Cantidad <b>{{ cheques.length }}</b></span>
-            </template>
-            <template slot="thead">
-                <vs-th>Cheque N°</vs-th>
-                <vs-th>Valor</vs-th>
-                <vs-th>Detalle</vs-th>
-                <vs-th>Estado</vs-th>
-                <vs-th>Acciones</vs-th>
-            </template>
-            <template slot-scope="{ data }">
-                <vs-tr :key="i" v-for="(tr, i) in data">
-                    <vs-td><span class="cc-cheque-numero">{{ tr.chq_numero }}</span></vs-td>
-                    <vs-td><span class="cc-cheque-valor">$ {{ fmt(tr.chq_valor) }}</span></vs-td>
-                    <vs-td>
-                        <div class="cc-detalle-cheque">
-                            <div class="cc-detalle-fila">
-                                <span class="cc-pill" :class="Number(tr.chq_tipo) === 1 ? 'cc-pill-violeta' : 'cc-pill-muted'">{{ Number(tr.chq_tipo) === 1 ? 'Posfechado' : 'Garantía' }}</span>
-                                <span v-if="Number(tr.chq_tipo) === 1" class="cc-fecha-cobro"><i class="far fa-calendar-alt"></i> Cobro: {{ tr.chq_fecha_cobro }}</span>
-                            </div>
-                            <div class="cc-detalle-fila"><span class="cc-etq">Banco</span><span class="cc-val">{{ tr.chq_nombrebanco }}</span></div>
-                            <div class="cc-detalle-fila"><span class="cc-etq">Cuenta</span><span class="cc-val cc-mono">{{ tr.chq_cuenta }}</span></div>
-                            <div class="cc-detalle-fila"><span class="cc-etq">Referencia</span><span class="cc-val">{{ tr.chq_referenca }}</span></div>
-                            <div class="cc-detalle-fila"><span class="cc-etq">Creado</span><span class="cc-val">{{ tr.created_at }}</span></div>
-                        </div>
-                    </vs-td>
-                    <vs-td>
-                        <span class="cc-pill cc-pill-grande" :class="claseEstado(tr.chq_estado)">{{ textoEstado(tr.chq_estado) }}</span>
-                    </vs-td>
-                    <vs-td>
-                        <div class="cc-acciones-cheque">
-                            <button type="button" v-if="Number(tr.chq_estado) === 0" class="cc-btn cc-btn-ok" @click="abrirCobro(tr)"><i class="fas fa-hand-holding-usd"></i> Cobrar</button>
-                            <button type="button" v-if="Number(tr.chq_estado) === 0" class="cc-btn cc-btn-peligro-borde" @click="cambiarEstado(tr.chq_id, 2)"><i class="fas fa-undo-alt"></i> Devolver</button>
-                        </div>
-                    </vs-td>
-                </vs-tr>
-            </template>
-        </vs-table>
+    <!-- Facturas a las que se puede cobrar el cheque en Contífico -->
+    <div v-if="!cobroEnPlataforma && facturasConSaldo.length" class="cc-card cc-card-flat mb-4">
+        <div class="cc-card-titulo"><i class="fas fa-file-invoice-dollar"></i> Facturas por cobrar en Contífico</div>
+        <div class="cc-tabla-wrap">
+            <table class="cc-tabla">
+                <thead><tr><th>Factura N°</th><th>Pre-factura</th><th class="r">Total</th><th class="r">Saldo</th></tr></thead>
+                <tbody>
+                    <tr v-for="d in facturasConSaldo" :key="d.ven_codigo">
+                        <td class="cc-mono cc-nowrap">{{ d.contifico_factura_documento }} <button type="button" class="cc-copiar" title="Copiar número de factura" @click="copiar(d.contifico_factura_documento, 'Factura')"><i class="far fa-copy"></i></button></td>
+                        <td class="cc-mono cc-nowrap">{{ d.ven_codigo }}</td>
+                        <td class="r">$ {{ fmt(d.contifico_factura_total) }} <button type="button" class="cc-copiar" title="Copiar total" @click="copiar(monto(d.contifico_factura_total), 'Total')"><i class="far fa-copy"></i></button></td>
+                        <td class="r"><b>$ {{ fmt(d.contifico_factura_saldo) }}</b> <button type="button" class="cc-copiar" title="Copiar saldo" @click="copiar(monto(d.contifico_factura_saldo), 'Saldo')"><i class="far fa-copy"></i></button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="cc-pie-tabla"><span>Saldo total por cobrar: <b>$ {{ fmt(saldoFacturas) }}</b> <button type="button" class="cc-copiar" title="Copiar saldo total" @click="copiar(monto(saldoFacturas), 'Saldo total')"><i class="far fa-copy"></i></button></span></div>
+    </div>
+
+    <div v-if="!cheques.length && !chequesSoloContifico.length" class="cc-vacio">Este cliente no tiene cheques registrados.</div>
+
+    <div v-if="cheques.length || chequesSoloContifico.length" class="cc-chq-grid">
+        <div v-for="tr in cheques" :key="tr.chq_id" class="cc-chq-card" :class="'cc-chq-e' + Number(tr.chq_estado)">
+            <div class="cc-chq-l1">
+                <div class="cc-chq-id">
+                    <span class="cc-chq-nro cc-mono">N° {{ tr.chq_numero }}</span>
+                    <button type="button" class="cc-copiar" title="Copiar número" @click="copiar(tr.chq_numero, 'Número')"><i class="far fa-copy"></i></button>
+                    <span class="cc-pill" :class="Number(tr.chq_tipo) === 1 ? 'cc-pill-violeta' : 'cc-pill-muted'">{{ Number(tr.chq_tipo) === 1 ? 'Posfechado' : 'Garantía' }}</span>
+                    <span class="cc-chq-monto">$ {{ fmt(tr.chq_valor) }}</span>
+                    <button type="button" class="cc-copiar" title="Copiar valor" @click="copiar(monto(tr.chq_valor), 'Valor')"><i class="far fa-copy"></i></button>
+                    <span class="cc-chq-banco" :title="'Cuenta ' + tr.chq_cuenta + ' · Referencia ' + (tr.chq_referenca || '')">{{ tr.chq_nombrebanco }} <span class="cc-muted cc-mono">{{ tr.chq_cuenta }}</span></span>
+                </div>
+                <div class="cc-chq-der">
+                    <span class="cc-pill" :class="claseEstado(tr.chq_estado)">{{ textoEstado(tr.chq_estado) }}</span>
+                    <button type="button" class="cc-copiar" title="Copiar todos los datos del cheque" @click="copiarTodo(tr)"><i class="far fa-clone"></i></button>
+                    <button type="button" v-if="cobroEnPlataforma && Number(tr.chq_estado) === 0" class="cc-copiar cc-copiar-ok" title="Cobrar" @click="abrirCobro(tr)"><i class="fas fa-hand-holding-usd"></i></button>
+                    <button type="button" v-if="Number(tr.chq_estado) === 0" class="cc-copiar cc-copiar-peligro" title="Devolver cheque" @click="cambiarEstado(tr.chq_id, 2)"><i class="fas fa-undo-alt"></i></button>
+                </div>
+            </div>
+            <div v-if="(Number(tr.chq_tipo) === 1 && tr.chq_fecha_cobro) || (Number(tr.chq_estado) === 1 && abonoDe(tr))" class="cc-chq-l3">
+                <template v-if="Number(tr.chq_tipo) === 1 && tr.chq_fecha_cobro">
+                    <span class="cc-muted">Fecha del cheque</span> <b class="cc-mono">{{ fechaCorta(tr.chq_fecha_cobro) }}</b>
+                    <button type="button" class="cc-copiar" title="Copiar fecha del cheque" @click="copiar(fechaCorta(tr.chq_fecha_cobro), 'Fecha')"><i class="far fa-copy"></i></button>
+                    <span v-if="alertaFecha(tr)" class="cc-chq-fecha-txt" :class="'cc-chq-fecha-' + alertaFecha(tr).clase" :title="alertaFecha(tr).detalle"><i :class="alertaFecha(tr).icono"></i> {{ alertaFecha(tr).corto }}</span>
+                </template>
+                <template v-if="Number(tr.chq_estado) === 1 && abonoDe(tr)">
+                    <span class="cc-muted">Abono N° {{ tr.chq_id_abono }} · $ {{ fmt(abonoDe(tr).abono_notas) }}</span>
+                    <span v-if="difiere(tr)" class="cc-pill cc-pill-warn" title="El cobro en Contífico fue por un valor distinto al del cheque">Difiere</span>
+                </template>
+            </div>
+        </div>
+
+        <!-- Cobros con cheque hechos en Contífico con un cheque que no se había registrado aquí -->
+        <div v-for="a in chequesSoloContifico" :key="'a' + a.abono_id" class="cc-chq-card cc-chq-e1">
+            <div class="cc-chq-l1">
+                <div class="cc-chq-id">
+                    <span class="cc-chq-nro cc-mono">N° {{ a.abono_cheque_numero || '—' }}</span>
+                    <span class="cc-pill cc-pill-info" title="Cobro con cheque hecho directamente en Contífico; este cheque no se registró en la plataforma">Solo Contífico</span>
+                    <span class="cc-chq-monto">$ {{ fmt(a.abono_notas) }}</span>
+                </div>
+                <div class="cc-chq-der"><span class="cc-pill cc-pill-ok">Cobrado</span></div>
+            </div>
+            <div class="cc-chq-l3"><span class="cc-muted">Cobrado el <b class="cc-mono">{{ fechaCorta(a.abono_fecha) }}</b> · Abono N° {{ a.abono_id }}</span></div>
+        </div>
     </div>
 
     <!-- Registro de cheque -->
@@ -62,7 +89,7 @@
             </div>
             <div>
                 <label class="cc-label">Número de cheque *</label>
-                <vs-input class="w-full" type="number" v-model="form.numero" />
+                <vs-input class="w-full" type="text" inputmode="numeric" maxlength="50" v-model="form.numero" />
             </div>
             <div>
                 <label class="cc-label">Valor *</label>
@@ -169,7 +196,9 @@ export default {
         cliente: { type: Object, required: true },
         ruc: { type: String, default: '' },
         periodoSelect: { type: [Object, String], default: () => ({}) },
-        documentos: { type: Array, default: () => [] } // pre-facturas con saldo
+        documentos: { type: Array, default: () => [] }, // pre-facturas con saldo
+        abonos: { type: Array, default: () => [] }, // abonos del cliente (para enlazar cheques cobrados en Contífico)
+        facturas: { type: Array, default: () => [] } // pre-facturas con su factura de Contífico
     },
     data() {
         return {
@@ -183,6 +212,16 @@ export default {
     },
     computed: {
         periodoId() { return this.periodoSelect && this.periodoSelect.idperiodoescolar ? this.periodoSelect.idperiodoescolar : ''; },
+        facturasConSaldo() {
+            return this.facturas.filter(d => d.contifico_factura_id && ['A', 'E'].indexOf(d.contifico_factura_estado) === -1 && (parseFloat(d.contifico_factura_saldo) || 0) > 0.005);
+        },
+        saldoFacturas() {
+            return Math.round(this.facturasConSaldo.reduce((t, d) => t + (parseFloat(d.contifico_factura_saldo) || 0), 0) * 100) / 100;
+        },
+        chequesSoloContifico() {
+            const ligados = this.cheques.map(c => Number(c.chq_id_abono)).filter(x => x);
+            return this.abonos.filter(a => Number(a.abono_tipo) === 2 && Number(a.abono_estado) !== 1 && ligados.indexOf(Number(a.abono_id)) === -1);
+        },
         totalDistribuido() {
             return Math.round(this.filas.reduce((s, f) => s + (parseFloat(f.abono) || 0), 0) * 100) / 100;
         },
@@ -192,7 +231,8 @@ export default {
     },
     watch: {
         ruc() { this.cargarCheques(); },
-        'empresa.id'() { this.cargarCheques(); }
+        'empresa.id'() { this.cargarCheques(); },
+        abonos() { this.cargarCheques(); }
     },
     created() {
         this.cargarCheques();
@@ -209,6 +249,57 @@ export default {
         },
         textoEstado(e) { return { 0: 'Pendiente', 1: 'Cobrado', 2: 'Devuelto', 3: 'Protestado' }[Number(e)] || 'N/A'; },
         claseEstado(e) { return { 0: 'cc-pill-warn', 1: 'cc-pill-ok', 2: 'cc-pill-err', 3: 'cc-pill-violeta' }[Number(e)] || 'cc-pill-muted'; },
+
+        monto(n) { return (Math.round((parseFloat(n) || 0) * 100) / 100).toFixed(2); },
+        fechaCorta(f) {
+            const m = String(f || '').substr(0, 10).split('-');
+            return m.length === 3 ? m[2] + '/' + m[1] + '/' + m[0] : '';
+        },
+        // Cheque posfechado pendiente: avisa desde cuándo se puede cobrar (como la fecha en rojo de Perseo, pero con los días que faltan)
+        alertaFecha(tr) {
+            if (Number(tr.chq_tipo) !== 1 || Number(tr.chq_estado) !== 0 || !tr.chq_fecha_cobro) return null;
+            const p = String(tr.chq_fecha_cobro).substr(0, 10).split('-').map(Number);
+            if (p.length !== 3 || !p[0]) return null;
+            const ahora = new Date();
+            const dias = Math.round((Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(ahora.getFullYear(), ahora.getMonth(), ahora.getDate())) / 86400000);
+            const f = this.fechaCorta(tr.chq_fecha_cobro);
+            if (dias > 0) return { clase: 'espera', icono: 'fas fa-hourglass-half', corto: 'Faltan ' + dias + (dias === 1 ? ' día' : ' días'), titulo: 'Aún no se puede cobrar', detalle: 'Cobrar a partir del ' + f + ' (faltan ' + dias + (dias === 1 ? ' día)' : ' días)') };
+            if (dias === 0) return { clase: 'listo', icono: 'fas fa-calendar-check', corto: 'Se puede cobrar hoy', titulo: 'Se puede cobrar hoy', detalle: 'Fecha del cheque: ' + f };
+            return { clase: 'listo', icono: 'fas fa-calendar-check', corto: 'Ya se puede cobrar', titulo: 'Ya se puede cobrar', detalle: 'Fecha del cheque: ' + f + ' (hace ' + (-dias) + (dias === -1 ? ' día)' : ' días)') };
+        },
+        // Datos del cheque tal como se digitan en el cobro de Contífico
+        camposCheque(tr) {
+            const campos = [
+                { etq: 'Número', texto: String(tr.chq_numero), copia: String(tr.chq_numero), mono: true },
+                { etq: 'Valor', texto: '$ ' + this.fmt(tr.chq_valor), copia: this.monto(tr.chq_valor), mono: true }
+            ];
+            if (Number(tr.chq_tipo) === 1 && tr.chq_fecha_cobro) { campos.push({ etq: 'Fecha del cheque', texto: this.fechaCorta(tr.chq_fecha_cobro), copia: this.fechaCorta(tr.chq_fecha_cobro), mono: true }); }
+            campos.push({ etq: 'Banco', texto: tr.chq_nombrebanco, copia: tr.chq_nombrebanco });
+            campos.push({ etq: 'Cuenta', texto: tr.chq_cuenta, copia: String(tr.chq_cuenta), mono: true });
+            campos.push({ etq: 'Referencia', texto: tr.chq_referenca, copia: tr.chq_referenca });
+            return campos.filter(c => c.texto !== null && c.texto !== undefined && String(c.texto) !== '');
+        },
+        copiarTodo(tr) {
+            const lineas = this.camposCheque(tr).map(c => c.etq + ': ' + c.copia);
+            this.copiar(lineas.join('\n'), 'Datos del cheque');
+        },
+        // Copia al portapapeles; la página se sirve por http (no es contexto seguro), por eso hay un respaldo con textarea
+        copiar(texto, etiqueta) {
+            const me = this, t = String(texto === null || texto === undefined ? '' : texto);
+            const ok = () => me.notificar((etiqueta || 'Dato') + ' copiado.', 'success', 'icon-check');
+            const respaldo = () => {
+                const ta = document.createElement('textarea');
+                ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                let listo = false;
+                try { listo = document.execCommand('copy'); } catch (e) { listo = false; }
+                document.body.removeChild(ta);
+                if (listo) { ok(); } else { me.notificar('No se pudo copiar. Seleccione el texto y use Ctrl+C.', 'warning', 'icon-info'); }
+            };
+            if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).then(ok).catch(respaldo); } else { respaldo(); }
+        },
+        abonoDe(tr) { return this.abonos.find(a => Number(a.abono_id) === Number(tr.chq_id_abono)) || null; },
+        difiere(tr) { const a = this.abonoDe(tr); return !!a && Math.abs((parseFloat(a.abono_notas) || 0) - (parseFloat(tr.chq_valor) || 0)) > 0.005; },
 
         cargarCheques() {
             const me = this;
@@ -228,10 +319,15 @@ export default {
                 me.notificar('Complete todos los campos obligatorios del cheque.', 'warning', 'icon-alert-triangle');
                 return;
             }
+            f.numero = String(f.numero).trim();
+            if (!/^[0-9]+$/.test(f.numero)) {
+                me.notificar('El número de cheque solo debe tener dígitos.', 'warning', 'icon-alert-triangle');
+                return;
+            }
             me.$vs.loading();
             me.$http.post(me.$server_url + 'cheque_registro_nuevo', {
                 ban_codigo: f.banco.ban_codigo, chq_tipo: f.tipo, chq_valor: f.valor, chq_fecha_cobro: f.fechaCobro || null,
-                chq_cuenta: String(f.cuenta).trim(), chq_referenca: String(f.referencia).trim(), chq_numero: parseInt(f.numero, 10),
+                chq_cuenta: String(f.cuenta).trim(), chq_referenca: String(f.referencia).trim(), chq_numero: f.numero,
                 chq_periodo: me.periodoId, chq_empresa: me.empresa.id, chq_cliente: me.ruc, chq_nombrebanco: f.banco.ban_nombre, user_created: me.usuarioId()
             }).then(res => {
                 if (res.data && res.data.status == 1) {
@@ -307,3 +403,36 @@ export default {
     }
 }
 </script>
+
+<style>
+.cc-cheques .cc-barra-acciones { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.cc-chq-ayuda { margin: 0 0 10px; font-size: 13px; color: #6b7280; }
+.cc-chq-ayuda i { color: #7367f0; margin-right: 4px; }
+.cc-chq-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.cc-chq-card { background: #fff; border: 0; border-left: 4px solid #ff9f43; border-radius: .5rem; padding: 10px 14px; box-shadow: 0 4px 25px 0 rgba(0, 0, 0, .1); }
+.cc-chq-e1 { border-left-color: #28c76f; }
+.cc-chq-e2 { border-left-color: #ea5455; background: #f6f6f8; color: #8b909c; }
+.cc-chq-e3 { border-left-color: #7367f0; }
+.cc-chq-l1, .cc-chq-l2, .cc-chq-l3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cc-chq-l1 { justify-content: space-between; }
+.cc-chq-id, .cc-chq-der { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cc-chq-id .cc-chq-monto { margin-left: 14px; }
+.cc-chq-nro { font-weight: 700; font-size: 14px; }
+.cc-chq-l2 { margin-top: 4px; }
+.cc-chq-monto { font-size: 20px; font-weight: 700; color: #2c2c2c; }
+.cc-chq-e2 .cc-chq-monto { color: #8b909c; }
+.cc-chq-banco { font-size: 13px; margin-left: 10px; }
+.cc-chq-l3 { margin-top: 4px; padding-top: 4px; border-top: 1px dashed #eceef4; font-size: 12.5px; }
+.cc-chq-fecha-txt { font-size: 12px; font-weight: 600; }
+.cc-chq-fecha-espera { color: #c23b3c; }
+.cc-chq-fecha-listo { color: #1f8f50; }
+.cc-copiar-ok { color: #1f8f50; }
+.cc-copiar-peligro { color: #ea5455; }
+.cc-copiar { width: 22px; height: 22px; flex-basis: 22px; font-size: 11px; vertical-align: middle; }
+.cc-chq-anulado { color: #9aa0ac; }
+.cc-chq-fecha-txt { font-size: 12px; font-weight: 600; margin-top: 2px; }
+.cc-chq-fecha-espera { color: #c23b3c; }
+.cc-chq-fecha-listo { color: #1f8f50; }
+.cc-copiar { border: 1px solid #dfe3ee; background: #fff; color: #7367f0; border-radius: 4px; width: 26px; height: 26px; cursor: pointer; font-size: 12px; line-height: 1; padding: 0; flex: 0 0 26px; }
+.cc-copiar:hover { background: #f3f1ff; border-color: #7367f0; }
+</style>

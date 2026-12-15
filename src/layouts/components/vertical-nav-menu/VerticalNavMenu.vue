@@ -27,7 +27,7 @@
       <div @mouseenter="mouseEnter" @mouseleave="mouseLeave">
 
         <!-- Header -->
-        <div class="header-sidebar flex items-end justify-between" slot="header">
+        <div class="header-sidebar flex items-end justify-between" :class="{ 'vx-header-min': verticalNavMenuItemsMin }" slot="header">
 
           <!-- Logo -->
           <div v-if="usuario.id_group == 18 || usuario.id_group == 19 || usuario.id_group == 20 || usuario.id_group == 21">
@@ -37,9 +37,11 @@
             </router-link>
           </div>
           <div v-else>
-            <router-link tag="div" class="vx-logo cursor-pointer flex items-center" to="/">
-              <logo class="w-10 mr-4 fill-current text-primary" />
-              <span class="vx-logo-text text-primary" v-show="isMouseEnter || !reduce" v-if="title">{{ title }}</span>
+            <!-- A /home directo: con "/" se veía un instante el login antes de redirigir -->
+            <router-link tag="div" class="vx-logo cursor-pointer flex items-center" to="/home">
+              <img v-show="isMouseEnter || !reduce" :src="logoCompleto" alt="Prolipa" class="vx-logo-img">
+              <!-- Contraído: solo los tres libros del logo -->
+              <span v-show="!(isMouseEnter || !reduce)" class="vx-logo-mini"><img :src="logoCompleto" alt="Prolipa"></span>
             </router-link>
           </div>
           <!-- /Logo -->
@@ -53,12 +55,22 @@
 
             <!-- Toggle Buttons -->
             <template v-else-if="!showCloseButton && !verticalNavMenuItemsMin">
-              <feather-icon
-                id="btnVNavMenuMinToggler"
-                class="mr-0 cursor-pointer"
-                :icon="reduce ? 'CircleIcon' : 'DiscIcon'"
-                svg-classes="stroke-current text-primary"
-                @click="toggleReduce(!reduce)" />
+              <!-- Chincheta: fijada = el menú se queda abierto; suelta = se contrae y se abre al pasar el mouse -->
+              <vx-tooltip color="primary" position="right" :text="reduce ? 'Clic para fijar el menú abierto' : 'Menú fijado · clic para contraerlo (se abre al pasar el mouse)'">
+                <button
+                  id="btnVNavMenuMinToggler"
+                  type="button"
+                  class="vx-nav-fijar"
+                  :class="{ 'vx-nav-fijar-activo': !reduce }"
+                  :aria-label="reduce ? 'Fijar el menú abierto' : 'Soltar el menú (contraerlo)'"
+                  :aria-pressed="String(!reduce)"
+                  @click="toggleReduce(!reduce)">
+                  <svg class="vx-nav-pin" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 17v5" />
+                    <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                  </svg>
+                </button>
+              </vx-tooltip>
             </template>
           </div>
           <!-- /Menu Toggle Buttons -->
@@ -87,7 +99,7 @@
                 :index="index"
                 :to="item.slug !== 'external' ? item.url : null"
                 :href="item.slug === 'external' ? item.url : null"
-                :icon="item.icon" :target="item.target"
+                :icon="iconoDe(item)" :target="item.target"
                 :isDisabled="item.isDisabled"
                 :slug="item.slug">
                   <span v-show="!verticalNavMenuItemsMin" class="truncate">{{ item.name }}</span>
@@ -127,6 +139,8 @@ import VNavMenuGroup from './VerticalNavMenuGroup.vue'
 import VNavMenuItem from './VerticalNavMenuItem.vue'
 
 import Logo from '../Logo.vue'
+import logoPng from '@/assets/images/logo/logo-prolipa.png'
+import logoBlancoPng from '@/assets/images/logo/logo-prolipa-blanco.png'
 
 export default {
   name: 'v-nav-menu',
@@ -158,6 +172,10 @@ export default {
     usuario:[],
   }),
   computed: {
+    // Logo completo de Prolipa (el mismo del Aula v3); en tema oscuro, la versión blanca
+    logoCompleto () {
+      return this.$store.state.theme === 'dark' ? logoBlancoPng : logoPng
+    },
     isGroupActive () {
       return (item) => {
         const path        = this.$route.fullPath
@@ -338,6 +356,19 @@ export default {
       //   this.$store.dispatch('updateVerticalNavMenuWidth', verticalNavMenuWidth)
       // }
     },
+    // Íconos propios para las opciones más comunes (en la base varias comparten el mismo libro)
+    iconoDe (item) {
+      const porUrl = {
+        '/home': 'HomeIcon',
+        '/docente/libros2': 'BookOpenIcon',
+        '/cursosevaluaciones': 'CheckSquareIcon',
+        '/soporte/docente': 'LifeBuoyIcon',
+        '/soporte/estudiante': 'LifeBuoyIcon',
+        '/docente/evaluacionesSalle': 'AwardIcon',
+        '/otras/plataformas': 'GridIcon',
+      }
+      return porUrl[item.url] || item.icon
+    },
     toggleReduce (val) {
       this.reduceButton = val
       this.setVerticalNavMenuWidth()
@@ -353,5 +384,15 @@ export default {
 
 
 <style lang="scss">
+/* los tres libros ocupan los primeros 130 de los 457 px del logo; a 44 px de alto son ~41 px */
+.header-sidebar .vx-logo-mini { display: block; width: 42px; height: 44px; overflow: hidden; }
+.header-sidebar .vx-logo-mini img { display: block; height: 44px; width: auto; max-width: none; }
+.header-sidebar .vx-nav-fijar { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; color: #64748b; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+.header-sidebar .vx-nav-fijar-activo { color: #0284c7; background: #e0f2fe; border-color: #bae6fd; }
+.header-sidebar .vx-nav-fijar-activo .vx-nav-pin { fill: currentColor; fill-opacity: 0.25; }
+.header-sidebar .vx-nav-fijar:not(.vx-nav-fijar-activo) .vx-nav-pin { transform: rotate(45deg); }
+.header-sidebar.vx-header-min { flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 10px; padding: 16px 0 12px !important; }
+.header-sidebar .vx-nav-fijar:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.header-sidebar .vx-logo-img { display: block; width: auto; height: 44px; max-width: 170px; object-fit: contain; }
 @import "@/assets/scss/vuexy/components/verticalNavMenu.scss"
 </style>

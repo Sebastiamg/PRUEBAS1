@@ -1,77 +1,53 @@
 <template>
-<div>
-    <div class="vx-row mb-6">
-        <div class="vx-col sm:w-5/5 w-full">
-            <template>
-                <vx-card class="p-2">
-                    <div class="vx-row mb-6 text-center">
-                        <div class="vx-col sm:w-full">
-                            <div style="background-color: #E5F3FE; border-radius: 5px; padding: 7px; color: #0A74CF;">
-                                <b>{{foro.tema}}</b>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="vx-row mb-6">
-                        <div class="vx-col sm:w-1/4 w-full">
-                            Fecha inicio:
-                        </div>
-                        <div class="vx-col sm:w-3/4 w-full">
-                            {{fechaLarga(foro.fecha_inicio)}}
-                        </div>
-                    </div>
-                    <div class="vx-row mb-6">
-                        <div class="vx-col sm:w-1/4 w-full">
-                            Fecha fin:
-                        </div>
-                        <div class="vx-col sm:w-3/4 w-full">
-                            {{fechaLarga(foro.fecha_final)}}
-                        </div>
-                    </div>
-                    <div class="vx-row mb-6">
-                        <div class="vx-col sm:w-1/4 w-full">
-                            Ver comentarios:
-                        </div>
-                        <div class="vx-col sm:w-3/4 w-full">
-                            <span v-if="ver_coments">Todos los estudiantes pueden visualizar los comentarios de sus compañeros </span>
-                            <span v-if="!ver_coments">Ningún estudiante puede ver los comentarios de sus compañeros </span>
-                        </div>
-                    </div>
-                    <quill-editor :disabled="true" class="foro-detalle" v-model="foro.descripcion" :options="editorOption"></quill-editor>
-                    
-                </vx-card>
-            </template>
+<div class="rf">
+    <EncabezadoCurso titulo="Respuestas del foro" :subtitulo="foro.tema || ''" icono="MessageCircleIcon" color="violeta" :regresarA="rutaForos" />
 
+    <!-- Datos del foro -->
+    <section class="rf-tarjeta">
+        <h2 class="rf-foro-titulo">{{ foro.tema }}</h2>
+        <dl class="rf-datos">
+            <div class="rf-dato">
+                <dt>Fecha inicio</dt>
+                <dd>{{ fechaLarga(foro.fecha_inicio) }}</dd>
+            </div>
+            <div class="rf-dato">
+                <dt>Fecha fin</dt>
+                <dd>{{ fechaLarga(foro.fecha_final) }}</dd>
+            </div>
+            <div class="rf-dato rf-dato-ancho">
+                <dt>Ver comentarios</dt>
+                <dd>
+                    <span v-if="ver_coments">Todos los estudiantes pueden visualizar los comentarios de sus compañeros </span>
+                    <span v-if="!ver_coments">Ningún estudiante puede ver los comentarios de sus compañeros </span>
+                </dd>
+            </div>
+        </dl>
+        <quill-editor :disabled="true" class="foro-detalle" v-model="foro.descripcion" :options="editorOption"></quill-editor>
+    </section>
 
-            <vx-card class="p-2 mt-4" v-for="(item,$indexs) in respuestas" :key="$indexs+'a'">
-                <div class="twitter-feed-header flex items-center">
-                    <div class="con-vs-avatar m-0 35px" style="width: 35px; height: 35px; background: rgb(195, 195, 195);">
-                        <div class="con-img vs-avatar--con-img"><img :src="'/img/avatar-s-17.4a7d2722.jpg'" alt=""></div>
-                    </div>
-                    <div class="leading-tight ml-3">
-                        <p class="feed-author font-semibold">{{item.nombres}} {{item.apellidos}}</p><span class="flex items-center"><small>{{fechaCorta(item.created_at)}}</small><span class="ml-1 feather-icon select-none relative"><svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check h-3 w-3 bg-primary rounded-full text-white">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg></span></span>
-                    </div>
+    <!-- Respuestas de los estudiantes -->
+    <h2 class="rf-seccion-titulo">Respuestas <span class="rf-cuenta">{{ respuestas.length }}</span></h2>
+
+    <div v-if="respuestas.length" class="rf-respuestas">
+        <article class="rf-respuesta" v-for="(item,$indexs) in respuestas" :key="$indexs+'a'">
+            <header class="rf-resp-cab">
+                <span class="rf-avatar">{{ iniciales(item) }}</span>
+                <div class="rf-resp-autor">
+                    <p class="rf-resp-nombre">{{item.nombres}} {{item.apellidos}}</p>
+                    <span class="rf-resp-fecha">{{fechaCorta(item.created_at)}}</span>
                 </div>
-                <quill-editor :disabled="true" v-model="item.respuesta" :options="editorOption"></quill-editor>
-                <div class="px-2">
-                    <div class="">
-                        <div class="sm:w-1/5 px-2 w:full">
-                            <div class="bg-grid-color-secondary h-12">
-                                Puntaje:
-                                <star-rating v-model="item.nota" :active-on-click="false" :star-size="30" @rating-selected="calificar(item,item.nota)"></star-rating>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-            </vx-card>
-
-            
-        </div>
+            </header>
+            <quill-editor class="rf-resp-texto" :disabled="true" v-model="item.respuesta" :options="editorOption"></quill-editor>
+            <footer class="rf-resp-pie">
+                <span class="rf-puntaje-label">Puntaje:</span>
+                <star-rating v-model="item.nota" :active-on-click="false" :star-size="30" @rating-selected="calificar(item,item.nota)"></star-rating>
+            </footer>
+        </article>
     </div>
+    <div v-else class="rf-vacio">Aún no hay respuestas de los estudiantes.</div>
 </div>
 </template>
+
 
 <script>
 import "quill/dist/quill.core.css";
@@ -92,6 +68,7 @@ import {
     getIdFromUrl
 } from "vue-youtube";
 import VueYoutube from "vue-youtube";
+import EncabezadoCurso from "@/views/docentes/components/EncabezadoCurso.vue";
 Vue.use(VueYoutube);
 Vue.use(axios);
 import moment from "moment";
@@ -102,6 +79,7 @@ Vue.filter('fecha', function (value) {
 });
 export default {
     components: {
+        EncabezadoCurso,
         StarRating,
         quillEditor,
         flatPickr,
@@ -136,6 +114,13 @@ export default {
 
         };
     },
+    computed: {
+        rutaForos() {
+            return this.usuario && this.usuario.id_group == 10
+                ? '/director/institucion/docentes/contenidos/libro/curso/foro'
+                : '/docente/foros_curso'
+        },
+    },
     created() {
         this.usuario = JSON.parse(localStorage.getItem("usuario"));
     },
@@ -143,6 +128,9 @@ export default {
         this.getForo();
     },
     methods: {
+        iniciales(item) {
+            return ((item.nombres || '').trim().charAt(0) + (item.apellidos || '').trim().charAt(0)).toUpperCase() || '?'
+        },
         getForo() {
             let me = this;
             this.$http.get(this.$server_url+'foros/'+ localStorage.idForo)
@@ -189,10 +177,37 @@ export default {
 };
 </script>
 
-<style lang="css">
-.foro-detalle {
-    border: 1px solid #ccc;
-    border-radius: 10px;
+<style scoped>
+.rf-tarjeta, .rf-respuesta { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.rf-tarjeta { padding: 18px; margin-bottom: 24px; }
+.rf-foro-titulo { margin: 0 0 14px; font-size: 1.05rem; font-weight: 600; color: #0f172a; overflow-wrap: anywhere; }
+.rf-datos { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 0 0 16px; }
+.rf-dato { padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+.rf-dato dt { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: #64748b; }
+.rf-dato dd { margin: 2px 0 0; font-size: 0.85rem; color: #0f172a; }
 
+.rf-seccion-titulo { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1rem; font-weight: 600; color: #0f172a; }
+.rf-cuenta { padding: 1px 8px; font-size: 0.72rem; font-weight: 600; color: #64748b; background: #f1f5f9; border-radius: 999px; }
+.rf-respuestas { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.rf-respuesta { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.rf-resp-cab { display: flex; align-items: center; gap: 12px; }
+.rf-avatar { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; font-size: 0.8rem; font-weight: 600; color: #6d28d9; background: #f5f3ff; border-radius: 50%; }
+.rf-resp-autor { min-width: 0; }
+.rf-resp-nombre { margin: 0; font-size: 0.875rem; font-weight: 500; color: #0f172a; }
+.rf-resp-fecha { font-size: 0.75rem; color: #64748b; }
+.rf-resp-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid #f1f5f9; }
+.rf-puntaje-label { font-size: 0.8rem; font-weight: 600; color: #475569; }
+.rf-vacio { padding: 28px 16px; font-size: 0.875rem; color: #64748b; text-align: center; border: 1px dashed #cbd5e1; border-radius: 14px; }
+
+@media (min-width: 640px) {
+    .rf-datos { grid-template-columns: 1fr 1fr; }
+    .rf-dato-ancho { grid-column: 1 / -1; }
 }
+</style>
+
+<style>
+/* Texto del foro y de las respuestas (editor de solo lectura) */
+.rf .foro-detalle { border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.rf .foro-detalle .ql-container, .rf .rf-resp-texto .ql-container { border: 0; font-size: 0.9rem; }
+.rf .rf-resp-texto { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
 </style>

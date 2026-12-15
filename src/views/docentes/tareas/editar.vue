@@ -1,6 +1,8 @@
 <template>
-<div>
-    <vs-button color="black" class="mt-4 mb-4" icon-pack="feather" icon="icon-arrow-left" @click="regresar">Listado de tareas</vs-button>
+<div :class="'et'">
+    <button type="button" class="et-volver" @click="regresar">
+        <feather-icon icon="ArrowLeftIcon" svgClasses="w-4 h-4" /> Listado de tareas
+    </button>
     <vs-popup title="Confirmar" :active.sync="popupActiveConfirm">
         <div align="center">
             <div v-if="estudiantesSelect===null || estudiantesSelect==='' || estudiantesSelect.length == 0">
@@ -13,67 +15,47 @@
         </div>
     </vs-popup>
 
-    <div class="vx-row mb-6 text-center">
-        <div class="vx-col sm:w-1/2 w-full mb-4">
-            <b>Mis Archivos </b>
-            <br>
-            <vs-radio @input="getArchivos" v-model="opcion" vs-value="0"></vs-radio>
-            <!-- <input type="radio" id="radioPerfiles1" @input="getArchivos" v-bind:value="'0'" v-model="opcion" class="option-input radio"> -->
-        </div>
-        <div class="vx-col sm:w-1/2 w-full mb-4" v-if="tipo_asignatura == 'prolipa' ">
-            <b>Teletareas </b>
-            <br>
-            <vs-radio @input="getteletareas" v-model="opcion" vs-value="1"></vs-radio>
-            <!-- <input type="radio" id="radioPerfiles2" @input="getteletareas" v-bind:value="'1'" v-model="opcion" class="option-input radio"> -->
-        </div>
-    </div>
+    <div class="et-tarjeta">
+        <h2 class="et-titulo">Editar tarea</h2>
 
-    <div class="vx-row mb-6">
-        <div class="vx-col w-full">
-            {{ idcontenido }}
-            <v-select :options="listaTareas" :reduce="listaTareas => listaTareas.idcontenido" label="nombre" v-model="tarea.idcontenido"></v-select>
+        <div class="et-campo">
+            <span class="et-etiqueta">Archivo de la tarea</span>
+            <div class="et-segmento" role="group" aria-label="Origen del archivo">
+                <button type="button" class="et-seg" :class="{ 'et-seg-activo': opcion == '0' }" @click="opcion = '0'; getArchivos()">Mis Archivos</button>
+                <button v-if="tipo_asignatura == 'prolipa' " type="button" class="et-seg" :class="{ 'et-seg-activo': opcion == '1' }" @click="opcion = '1'; getteletareas()">Teletareas</button>
+            </div>
+            <v-select :options="listaTareas" :reduce="listaTareas => listaTareas.idcontenido" label="nombre" v-model="tarea.idcontenido" placeholder="Selecciona un archivo"></v-select>
         </div>
-    </div>
-    <div class="vx-row mb-6">
-        <div class="vx-col sm:w-1/3 w-full">
-            <span>Fecha de Inicio *</span>
-        </div>
-        <div class="vx-col sm:w-2/3 w-full">
-            <flat-pickr class="w-full" :config="configdateTimePicker" v-model="tarea.fecha_inicio" />
-        </div>
-    </div>
-    <div class="vx-row mb-6">
-        <div class="vx-col sm:w-1/3 w-full">
-            <span>Fecha de Entrega *</span>
-        </div>
-        <div class="vx-col sm:w-2/3 w-full">
-            <flat-pickr class="w-full" :config="configdateTimePicker" v-model="tarea.fecha_final" />
-        </div>
-    </div>
-    <div class="vx-row mb-3">
-        <div class="vx-col sm:w-1/3 w-full">
-            <span>Descripción *</span>
-        </div>
-        <div class="vx-col sm:w-2/3 w-full">
-            <vs-textarea v-model="tarea.descripcion" height="150px" />
-        </div>
-    </div>
 
-    <div class="vx-row mb-6">
-        <div class="vx-col sm:w-1/3 w-full">
-            <b>Estudiante: </b><br>
+        <div class="et-grid">
+            <div class="et-campo">
+                <span class="et-etiqueta">Fecha de inicio *</span>
+                <flat-pickr class="et-input" :config="configdateTimePicker" v-model="tarea.fecha_inicio" />
+            </div>
+            <div class="et-campo">
+                <span class="et-etiqueta">Fecha de entrega *</span>
+                <flat-pickr class="et-input" :config="configdateTimePicker" v-model="tarea.fecha_final" />
+            </div>
         </div>
-        <div class="vx-col sm:w-2/3 w-full">
-            <v-select multiple :closeOnSelect="false" :options="listaEstudiantes" :reduce="listaEstudiantes => listaEstudiantes.idusuario" label="nombre_completo" v-model="estudiantesSelect"></v-select>
-            <span style="font-size: 12px;">Si desea agregar la tarea para <b>todo</b> el curso, deje este campo <b>vacío</b>.</span>
+
+        <div class="et-campo">
+            <span class="et-etiqueta">Descripción *</span>
+            <textarea class="et-input" v-model="tarea.descripcion" rows="6"></textarea>
+        </div>
+
+        <div class="et-campo">
+            <span class="et-etiqueta">Estudiante</span>
+            <v-select multiple :closeOnSelect="false" :options="listaEstudiantes" :reduce="listaEstudiantes => listaEstudiantes.idusuario" label="nombre_completo" v-model="estudiantesSelect" placeholder="Todo el curso"></v-select>
+            <span class="et-ayuda">Si desea agregar la tarea para <b>todo</b> el curso, deje este campo <b>vacío</b>.</span>
+        </div>
+
+        <div class="et-pie">
+            <button type="button" class="et-btn et-btn-sec" @click="regresar">Cancelar</button>
+            <button type="button" class="et-btn et-btn-pri" @click="editarTarea()">
+                <feather-icon icon="SaveIcon" svgClasses="w-4 h-4" /> Guardar
+            </button>
         </div>
     </div>
-
-    <vs-row vs-type="flex" vs-justify="center">
-        <vs-button class="mr-4 " color="danger" type="border" @click="regresar">Cancelar</vs-button>
-        <vs-button class="mr-4 " color="success" icon-pack="feather" icon="icon-save" @click="editarTarea()">Guardar</vs-button>
-        <!--<vs-button color="danger" type="border" to="/docente/curso/tarea">Cancelar</vs-button>-->
-    </vs-row>
 </div>
 </template>
 
@@ -286,3 +268,41 @@ export default {
     },
 }
 </script>
+
+<style>
+/* Elementos internos de vue-select y flatpickr dentro del formulario */
+.et .vs__dropdown-toggle { min-height: 40px; padding: 0 4px 2px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; }
+.et .vs--open .vs__dropdown-toggle { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.et .vs__selected { margin-top: 5px; color: #0f172a; font-size: 0.875rem; }
+.et .vs__search, .et .vs__search:focus { margin-top: 4px; font-size: 0.875rem; }
+.et .vs__dropdown-menu { border-radius: 10px; border-color: #e2e8f0; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12); }
+.et .vs__dropdown-option--highlight { background: #0284c7; }
+.et .vs--multiple .vs__selected { padding: 1px 8px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 999px; color: #0369a1; }
+.et .vs--multiple .vs__deselect { fill: #0369a1; }
+</style>
+
+<style scoped>
+button, select, input, textarea { font-family: inherit; }
+.et-volver { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; padding: 7px 14px 7px 10px; font-size: 0.875rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+.et-volver:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.et-tarjeta { max-width: 860px; padding: 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.et-titulo { margin: 0 0 18px; font-size: 1.1rem; font-weight: 600; color: #0f172a; }
+.et-campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; min-width: 0; }
+.et-etiqueta { font-size: 0.8rem; font-weight: 600; color: #334155; }
+.et-ayuda { font-size: 0.78rem; color: #64748b; }
+.et-grid { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
+.et-segmento { display: inline-flex; align-self: flex-start; padding: 4px; background: #f1f5f9; border-radius: 12px; }
+.et-seg { padding: 7px 16px; font-size: 0.875rem; font-weight: 500; color: #475569; background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.et-seg-activo { color: #0f172a; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+.et-input { width: 100%; height: 40px; padding: 0 12px; font-family: inherit; font-size: 0.875rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+textarea.et-input { height: auto; min-height: 150px; padding: 10px 12px; line-height: 1.45; resize: vertical; }
+.et-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.et-pie { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 16px; border-top: 1px solid #f1f5f9; }
+.et-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; font-size: 0.875rem; font-weight: 600; border: 1px solid transparent; border-radius: 10px; cursor: pointer; transition: background 0.15s ease; }
+.et-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
+.et-btn-sec:hover { background: #f8fafc; }
+.et-btn-pri { color: #fff; background: #0284c7; }
+.et-btn-pri:hover { background: #0369a1; }
+@media (min-width: 640px) { .et-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .et-btn { flex: 1; justify-content: center; } }
+</style>

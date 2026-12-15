@@ -1,251 +1,88 @@
 <template>
-<div class="vx-col md:w-full w-full mb-base">
-    <vs-button v-if="grupo_usuario== 4" style="display: inline" color="dark" type="border" @click="volver()">Volver</vs-button>
+<div class="vx-col md:w-full w-full mb-base vp">
+    <encabezado-curso :titulo="proyectos.nombre || 'Proyecto integrador'" subtitulo="Vista del proyecto" icono="LayersIcon" color="violeta" :regresar-a="regresarA" />
 
-    <vx-card>
-        <div class="vx-row">
-            <div class="vx-col w-full">
-                <vs-button @click="valor=0;" class="m-1" size="medium" color="primary" type="border">Datos</vs-button>
-                <vs-button @click="valor=1;" class="m-1" size="medium" color="primary" type="border">Introducción</vs-button>
-                <vs-button @click="valor=2;" class="m-1" size="medium" color="primary" type="border">Tareas</vs-button>
-                <vs-button @click="valor=3;" class="m-1" size="medium" color="primary" type="border">Proceso</vs-button>
-                <vs-button @click="valor=4;" class="m-1" size="medium" color="primary" type="border">Recursos</vs-button>
-                <vs-button @click="valor=5;" class="m-1" size="medium" color="primary" type="border">Evaluación</vs-button>
-                <vs-button @click="valor=6;" class="m-1" size="medium" color="primary" type="border">Conclusiones</vs-button>
-                <vs-button @click="valor=7;" class="m-1" size="medium" color="primary" type="border">Créditos</vs-button>
-            </div>
-        </div>
-        <div v-if="valor == 0" class="fade-in">
-            <div class="vx-row p-1">
-                <div class="vx-col w-full mb-base">
-                    <b>Datos generales:</b> <br>
-                </div>
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-base" align="left">
-                    <div style="font-size: 12px;"><b>Nombre:</b> </div>
-                    <p class="caja-texto"> {{proyectos.nombre}} </p>
-                </div>
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-base" align="left">
-                    <div style="font-size: 12px;"><b>Descripcion:</b> </div>
-                    <p class="caja-texto"> {{proyectos.descripcion}} </p>
-                </div>
+    <!-- Pestañas -->
+    <div class="vp-tabs" role="tablist">
+        <button v-for="t in pestanasVer" :key="t.valor" type="button" role="tab" class="vp-tab" :class="{ 'vp-tab-activa': valor === t.valor }" :aria-selected="String(valor === t.valor)" @click="valor = t.valor">
+            <feather-icon :icon="t.icono" svgClasses="w-4 h-4" /> {{ t.nombre }}
+        </button>
+    </div>
 
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-base" align="left" v-if="proyectos.fileEstudiante != '' && proyectos.fileEstudiante !== null">
-                    <div class="borde-unidad">
-                        <div style="font-size: 12px;" class="mb-2">Archivo para el ESTUDIANTE: </div>
-                        <div v-if="proyectos.fileEstudiante.length > 0" class="m-1">
-                            <p><b>Archivo:</b></p>
-                            <p>{{proyectos.fileEstudiante[0].archivo}}</p>
-                            <p>
-                                <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                    <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileEstudiante[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                </vx-tooltip>
-                                <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                    <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileEstudiante[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                </vx-tooltip>
-                            </p>
-                        </div>
-                    </div>
+    <!-- DATOS -->
+    <div v-if="valor == 0" class="vp-panel">
+        <div class="vp-fila">
+            <div class="vp-tarjeta">
+                <span class="vp-etiqueta">Nombre</span>
+                <p class="vp-valor">{{ proyectos.nombre }}</p>
+            </div>
+            <div class="vp-tarjeta">
+                <span class="vp-etiqueta">Descripción</span>
+                <p class="vp-valor">{{ proyectos.descripcion }}</p>
+            </div>
+        </div>
+        <div class="vp-fila">
+            <div v-if="proyectos.fileEstudiante != '' && proyectos.fileEstudiante !== null" class="vp-tarjeta">
+                <span class="vp-etiqueta">Archivo para el ESTUDIANTE</span>
+                <div v-if="proyectos.fileEstudiante.length > 0" class="vp-archivo">
+                    <span class="vp-archivo-ico"><feather-icon icon="PaperclipIcon" svgClasses="w-4 h-4" /></span>
+                    <span class="vp-archivo-nom">{{ proyectos.fileEstudiante[0].archivo }}</span>
+                    <button type="button" class="vp-icono-btn" title="Visualizar" aria-label="Visualizar" @click="visualizar(proyectos.fileEstudiante[0])"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /></button>
+                    <button type="button" class="vp-icono-btn" title="Descargar" aria-label="Descargar" @click="descargaArchivo(proyectos.fileEstudiante[0])"><feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /></button>
                 </div>
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-base" align="left" v-if="proyectos.fileDocentes != '' && proyectos.fileDocentes !== null  && grupo_usuario != 4">
-                    <div class="borde-unidad">
-                        <div style="font-size: 12px;" class="mb-2">Archivo para el DOCENTE: </div>
-                        <div v-if="proyectos.fileDocentes.length > 0" class="m-1">
-                            <p><b>Archivo:</b></p>
-                            <p>{{proyectos.fileDocentes[0].archivo}}</p>
-                            <p>
-                                <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                    <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileDocentes[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                </vx-tooltip>
-                                <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                    <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileDocentes[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                </vx-tooltip>
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                <div class="vx-col w-full mb-base" align="left" v-if="grupo_usuario == 1">
-                    <div style="font-size: 12px; "><b>Asignaturas seleccionadas:</b> </div>
-                    <div v-if="proyectos.asignaturas != undefined" class="vx-row">
-                        <div class="vx-col w-full" align="left" v-if="proyectos.asignaturas != undefined ">
-                            <vs-list>
-                                <vs-list-item class="ml-6" icon-pack="feather" icon="icon-check" v-for="(item,index) in proyectos.asignaturas" :key="index" :subtitle="item.nombreasignatura">
-                                </vs-list-item>
-                            </vs-list>
-                            <!-- <vs-chip transparent color="primary" class="m-1" icon-pack="feather" icon="icon-check" v-for="(item,index) in proyectos.proyectos_asignaturas" :key="index">
-                                <vs-avatar icon="check" color="success" /> {{item.datos.nombreasignatura}}
-                            </vs-chip> -->
-                        </div>
-                    </div>
-                    <div v-else>
-                        Sin asignaturas
-                    </div>
+            </div>
+            <div v-if="proyectos.fileDocentes != '' && proyectos.fileDocentes !== null && grupo_usuario != 4" class="vp-tarjeta">
+                <span class="vp-etiqueta">Archivo para el DOCENTE</span>
+                <div v-if="proyectos.fileDocentes.length > 0" class="vp-archivo">
+                    <span class="vp-archivo-ico"><feather-icon icon="PaperclipIcon" svgClasses="w-4 h-4" /></span>
+                    <span class="vp-archivo-nom">{{ proyectos.fileDocentes[0].archivo }}</span>
+                    <button type="button" class="vp-icono-btn" title="Visualizar" aria-label="Visualizar" @click="visualizar(proyectos.fileDocentes[0])"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /></button>
+                    <button type="button" class="vp-icono-btn" title="Descargar" aria-label="Descargar" @click="descargaArchivo(proyectos.fileDocentes[0])"><feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /></button>
                 </div>
             </div>
         </div>
-        <div v-if="valor == 1">
-            <div class="vx-col w-full m-1">
-                <b>Introducción:</b>
+        <div v-if="grupo_usuario == 1" class="vp-tarjeta">
+            <span class="vp-etiqueta">Asignaturas seleccionadas</span>
+            <div v-if="proyectos.asignaturas != undefined" class="vp-chips">
+                <span v-for="(item, index) in proyectos.asignaturas" :key="index" class="vp-chip"><feather-icon icon="CheckIcon" svgClasses="w-3 h-3" /> {{ item.nombreasignatura }}</span>
             </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-base" align="left" v-if="proyectos.fileIntroduccion != '' && proyectos.fileIntroduccion !== null">
-                    <div class="borde-unidad">
-                        <div v-if="proyectos.fileIntroduccion.length > 0" class="m-1">
-                            <p><b>Archivo:</b></p>
-                            <p>{{proyectos.fileIntroduccion[0].archivo}}</p>
-                            <p>
-                                <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                    <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileIntroduccion[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                </vx-tooltip>
-                                <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                    <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileIntroduccion[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                </vx-tooltip>
-                            </p>
-                        </div>
-                    </div>
-                </div>
+            <p v-else class="vp-valor">Sin asignaturas</p>
+        </div>
+    </div>
 
-                <p class="caja-texto" v-html="proyectos.introduccion"></p>
+    <!-- INTRODUCCIÓN … CONCLUSIONES -->
+    <div v-if="seccionVer" :key="'s' + valor" class="vp-panel">
+        <h2 class="vp-titulo">{{ seccionVer.nombre }}</h2>
+        <div v-if="proyectos[seccionVer.archivo] != '' && proyectos[seccionVer.archivo] !== null && proyectos[seccionVer.archivo].length > 0" class="vp-tarjeta">
+            <span class="vp-etiqueta">Archivo</span>
+            <div class="vp-archivo">
+                <span class="vp-archivo-ico"><feather-icon icon="PaperclipIcon" svgClasses="w-4 h-4" /></span>
+                <span class="vp-archivo-nom">{{ proyectos[seccionVer.archivo][0].archivo }}</span>
+                <button type="button" class="vp-icono-btn" title="Visualizar" aria-label="Visualizar" @click="visualizar(proyectos[seccionVer.archivo][0])"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /></button>
+                <button type="button" class="vp-icono-btn" title="Descargar" aria-label="Descargar" @click="descargaArchivo(proyectos[seccionVer.archivo][0])"><feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /></button>
             </div>
         </div>
-        <div v-if="valor == 2">
-            <div class="vx-col w-full m-1">
-                <b>Tareas:</b><br>
-            </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-base" align="left" v-if="proyectos.fileTarea != '' && proyectos.fileTarea !== null">
-                    <div class="borde-unidad">
-                        <div v-if="proyectos.fileTarea.length > 0" class="m-1">
-                            <p><b>Archivo:</b></p>
-                            <p>{{proyectos.fileTarea[0].archivo}}</p>
-                            <p>
-                                <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                    <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileTarea[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                </vx-tooltip>
-                                <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                    <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileTarea[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                </vx-tooltip>
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                <p class="caja-texto" v-html="proyectos.tareas"></p>
-            </div>
-        </div>
-        <div v-if="valor == 3">
-            <div class="vx-col w-full m-1">
-                <b>Proceso:</b><br>
-            </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-base" align="left" v-if="proyectos.fileProceso != '' && proyectos.fileProceso !== null">
-                    <div class="borde-unidad">
-                        <div v-if="proyectos.fileProceso.length > 0" class="m-1">
-                            <p><b>Archivo:</b></p>
-                            <p>{{proyectos.fileProceso[0].archivo}}</p>
-                            <p>
-                                <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                    <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileProceso[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                </vx-tooltip>
-                                <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                    <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileProceso[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                </vx-tooltip>
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                <p class="caja-texto" v-html="proyectos.proceso"></p>
-            </div>
-        </div>
-        <div v-if="valor == 4">
-            <div class="vx-col w-full m-1">
-                <b>Recursos:</b><br>
-            </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-base" align="left" v-if="proyectos.fileRecurso != '' && proyectos.fileRecurso !== null">
-                    <div class="borde-unidad">
-                        <div v-if="proyectos.fileRecurso.length > 0" class="m-1">
-                            <p><b>Archivo:</b></p>
-                            <p>{{proyectos.fileRecurso[0].archivo}}</p>
-                            <p>
-                                <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                    <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileRecurso[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                </vx-tooltip>
-                                <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                    <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileRecurso[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                </vx-tooltip>
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                <p class="caja-texto" v-html="proyectos.recursos"></p>
-            </div>
-        </div>
-        <div v-if="valor == 5">
-            <div class="vx-col w-full m-1">
-                <b>Evaluación:</b><br>
-            </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-base" align="left" v-if="proyectos.fileEvaluacion != '' && proyectos.fileEvaluacion !== null">
-                    <div class="borde-unidad">
-                        <div v-if="proyectos.fileEvaluacion.length > 0" class="m-1">
-                            <p><b>Archivo:</b></p>
-                            <p>{{proyectos.fileEvaluacion[0].archivo}}</p>
-                            <p>
-                                <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                    <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileEvaluacion[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                </vx-tooltip>
-                                <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                    <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileEvaluacion[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                </vx-tooltip>
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                <p class="caja-texto" v-html="proyectos.evaluacion"></p>
-            </div>
-        </div>
-        <div v-if="valor == 6">
-            <div class="vx-col w-full m-1">
-                <b>Conclusiones:</b><br>
-            </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-base" align="left" v-if="proyectos.fileConclusion != '' && proyectos.fileConclusion !== null">
-                    <div class="borde-unidad">
-                        <div v-if="proyectos.fileConclusion.length > 0" class="m-1">
-                            <p><b>Archivo:</b></p>
-                            <p>{{proyectos.fileConclusion[0].archivo}}</p>
-                            <p>
-                                <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                    <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileConclusion[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
-                                </vx-tooltip>
-                                <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                    <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileConclusion[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
-                                </vx-tooltip>
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                <p class="caja-texto" v-html="proyectos.conclusiones"></p>
-            </div>
-        </div>
-        <div v-if="valor == 7">
-            <div class="vx-col w-full m-1">
-                <b>Créditos:</b><br>
-            </div>
-            <div class="vx-col w-full m-1 mb-base">
-                <p class="caja-texto" v-html="proyectos.creditos"></p>
-            </div>
-        </div>
-        <div class="vx-col w-full m-1" v-if="grupo_usuario == 4">
-            <vs-button v-if="valor==1" style="display: inline" class="m-1 flotante" @click="responder()" size="medium" icon-pack="feather" icon="icon-edit" color="primary" type="gradient">Responder la Introducción</vs-button>
-            <vs-button v-if="valor==2" style="display: inline" class="m-1 flotante" @click="responder()" size="medium" icon-pack="feather" icon="icon-edit" color="primary" type="gradient">Responder las Tareas</vs-button>
-            <vs-button v-if="valor==3" style="display: inline" class="m-1 flotante" @click="responder()" size="medium" icon-pack="feather" icon="icon-edit" color="primary" type="gradient">Responder el Proceso</vs-button>
-            <vs-button v-if="valor==4" style="display: inline" class="m-1 flotante" @click="responder()" size="medium" icon-pack="feather" icon="icon-edit" color="primary" type="gradient">Responder los Recursos</vs-button>
-            <vs-button v-if="valor==5" style="display: inline" class="m-1 flotante" @click="responder()" size="medium" icon-pack="feather" icon="icon-edit" color="primary" type="gradient">Responder la Evaluación</vs-button>
-            <vs-button v-if="valor==6" style="display: inline" class="m-1 flotante" @click="responder()" size="medium" icon-pack="feather" icon="icon-edit" color="primary" type="gradient">Responder las Conclusiones</vs-button>
-        </div>
-        <vs-button v-if="grupo_usuario!= 4" style="display: inline" color="danger" type="border" icon-pack="feather" @click="volver()" icon="icon-arrow-left">Volver</vs-button>
+        <div class="vp-contenido" v-html="proyectos[seccionVer.texto]"></div>
+        <p v-if="!proyectos[seccionVer.texto]" class="vp-sin">Esta sección no tiene contenido.</p>
+    </div>
 
-    </vx-card>
+    <!-- CRÉDITOS -->
+    <div v-if="valor == 7" class="vp-panel">
+        <h2 class="vp-titulo">Créditos</h2>
+        <div class="vp-contenido" v-html="proyectos.creditos"></div>
+        <p v-if="!proyectos.creditos" class="vp-sin">Esta sección no tiene contenido.</p>
+    </div>
+
+    <!-- Estudiante: responder -->
+    <div class="vx-col w-full m-1" v-if="grupo_usuario == 4">
+        <vs-button v-if="valor==1" style="display: inline" class="m-1 flotante" @click="responder()" size="medium" icon-pack="feather" icon="icon-edit" color="primary" type="gradient">Responder la Introducción</vs-button>
+        <vs-button v-if="valor==2" style="display: inline" class="m-1 flotante" @click="responder()" size="medium" icon-pack="feather" icon="icon-edit" color="primary" type="gradient">Responder las Tareas</vs-button>
+        <vs-button v-if="valor==3" style="display: inline" class="m-1 flotante" @click="responder()" size="medium" icon-pack="feather" icon="icon-edit" color="primary" type="gradient">Responder el Proceso</vs-button>
+        <vs-button v-if="valor==4" style="display: inline" class="m-1 flotante" @click="responder()" size="medium" icon-pack="feather" icon="icon-edit" color="primary" type="gradient">Responder los Recursos</vs-button>
+        <vs-button v-if="valor==5" style="display: inline" class="m-1 flotante" @click="responder()" size="medium" icon-pack="feather" icon="icon-edit" color="primary" type="gradient">Responder la Evaluación</vs-button>
+        <vs-button v-if="valor==6" style="display: inline" class="m-1 flotante" @click="responder()" size="medium" icon-pack="feather" icon="icon-edit" color="primary" type="gradient">Responder las Conclusiones</vs-button>
+    </div>
+
     <vs-popup fullscreen title="" :active.sync="modalRespuestas">
         <div class="vx-col w-full">
             <b>{{titulo}}:</b> <br>
@@ -539,6 +376,7 @@ import Datepicker from "vuejs-datepicker";
 import flatPickr from "vue-flatpickr-component";
 import "flatpickr/dist/flatpickr.css";
 import StarRating from "vue-star-rating";
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
 import {
     getIdFromUrl
 } from "vue-youtube";
@@ -547,6 +385,7 @@ Vue.use(VueYoutube);
 Vue.use(axios);
 export default {
     components: {
+        EncabezadoCurso,
         StarRating,
         quillEditor,
         flatPickr,
@@ -701,6 +540,37 @@ export default {
             webQ: '',
             nombreAsignatura: '',
         }
+    },
+    computed: {
+        pestanasVer() {
+            return [
+                { valor: 0, nombre: 'Datos', icono: 'InfoIcon' },
+                { valor: 1, nombre: 'Introducción', icono: 'BookOpenIcon' },
+                { valor: 2, nombre: 'Tareas', icono: 'CheckSquareIcon' },
+                { valor: 3, nombre: 'Proceso', icono: 'GitBranchIcon' },
+                { valor: 4, nombre: 'Recursos', icono: 'FolderIcon' },
+                { valor: 5, nombre: 'Evaluación', icono: 'AwardIcon' },
+                { valor: 6, nombre: 'Conclusiones', icono: 'FlagIcon' },
+                { valor: 7, nombre: 'Créditos', icono: 'UsersIcon' },
+            ]
+        },
+        // Sección de contenido (1 a 6) que se está viendo
+        seccionVer() {
+            const s = {
+                1: { nombre: 'Introducción', texto: 'introduccion', archivo: 'fileIntroduccion' },
+                2: { nombre: 'Tareas', texto: 'tareas', archivo: 'fileTarea' },
+                3: { nombre: 'Proceso', texto: 'proceso', archivo: 'fileProceso' },
+                4: { nombre: 'Recursos', texto: 'recursos', archivo: 'fileRecurso' },
+                5: { nombre: 'Evaluación', texto: 'evaluacion', archivo: 'fileEvaluacion' },
+                6: { nombre: 'Conclusiones', texto: 'conclusiones', archivo: 'fileConclusion' },
+            }
+            return s[this.valor] || null
+        },
+        regresarA() {
+            if (this.grupo_usuario == 1) return '/proyectosAdmin2'
+            if (this.grupo_usuario == 10) return '/director/institucion/docentes/contenidos/libro/curso/proyectos2'
+            return '/docente/proyectos2'
+        },
     },
     mounted() {
 
@@ -1172,4 +1042,47 @@ export default {
     padding: 6px;
     cursor: pointer;
 }
+</style>
+
+<style scoped>
+.vp { color: #0f172a; }
+.vp-tabs { display: flex; gap: 4px; margin-bottom: 18px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; }
+/* sin barra de desplazamiento visible (se sigue pudiendo deslizar) */
+.vp-tabs { scrollbar-width: none; -ms-overflow-style: none; }
+.vp-tabs::-webkit-scrollbar { display: none; }
+.vp-tab { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 16px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
+.vp-tab:hover { color: #0f172a; }
+.vp-tab-activa { color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
+.vp-panel { display: flex; flex-direction: column; gap: 14px; }
+.vp-titulo { margin: 0; font-size: 1.15rem; font-weight: 600; color: #0f172a; }
+.vp-fila { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.vp-fila:empty { display: none; }
+.vp-tarjeta { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.vp-etiqueta { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #94a3b8; }
+.vp-valor { margin: 0; font-size: 0.95rem; line-height: 1.5; color: #0f172a; word-break: break-word; white-space: pre-line; }
+.vp-archivo { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+.vp-archivo-ico { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; color: #0369a1; background: #f0f9ff; border-radius: 8px; }
+.vp-archivo-nom { flex: 1; min-width: 0; font-size: 0.85rem; font-weight: 500; color: #334155; word-break: break-all; }
+.vp-icono-btn { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; }
+.vp-icono-btn:hover { color: #0369a1; border-color: #7dd3fc; background: #f0f9ff; }
+.vp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.vp-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 0.78rem; font-weight: 600; color: #047857; background: #ecfdf5; border-radius: 999px; }
+.vp-contenido { padding: 16px 18px; overflow-wrap: anywhere; font-size: 0.95rem; line-height: 1.6; color: #1e293b; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.vp-contenido:empty { display: none; }
+.vp-contenido img { max-width: 100%; height: auto; }
+.vp-sin { margin: 0; padding: 24px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
+@media (min-width: 768px) { .vp-fila { grid-template-columns: repeat(2, 1fr); } }
+</style>
+
+<style>
+/* Contenido HTML del editor (viñetas, títulos, enlaces) */
+.vp .vp-contenido ul { margin: 0.5em 0; padding-left: 1.5em; list-style: disc; }
+.vp .vp-contenido ol { margin: 0.5em 0; padding-left: 1.5em; list-style: decimal; }
+.vp .vp-contenido h1, .vp .vp-contenido h2, .vp .vp-contenido h3 { margin: 0.6em 0 0.3em; font-weight: 600; line-height: 1.25; }
+.vp .vp-contenido h1 { font-size: 1.5rem; }
+.vp .vp-contenido h2 { font-size: 1.25rem; }
+.vp .vp-contenido h3 { font-size: 1.1rem; }
+.vp .vp-contenido p { margin: 0.4em 0; }
+.vp .vp-contenido a { color: #0284c7; text-decoration: underline; }
+.vp .vp-contenido blockquote { margin: 0.6em 0; padding-left: 12px; color: #475569; border-left: 3px solid #cbd5e1; }
 </style>

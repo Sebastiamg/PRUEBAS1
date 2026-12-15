@@ -5,6 +5,26 @@
         Registre cada monto y detalle correspondiente.</p>
     </vs-alert>
 
+    <!-- Orden de compra asociada al pago (registrada por la automatizacion de liquidaciones) -->
+    <div class="oc-card mt-3" v-if="ordenCompra">
+      <div class="oc-card-cab">
+        <span class="oc-card-titulo">Orden de compra</span>
+        <span class="oc-card-numero">{{ ordenCompra.numero_oc }}</span>
+        <a v-if="ordenCompra.archivo_url" :href="ordenCompraUrl" target="_blank" rel="noopener" class="oc-card-archivo">Ver archivo ({{ ordenCompra.mime === 'application/pdf' ? 'PDF' : 'imagen' }})</a>
+      </div>
+      <div class="oc-card-grid">
+        <div><small>Proveedor</small><b>{{ ordenCompra.proveedor }}</b></div>
+        <div><small>RUC</small><b>{{ ordenCompra.ruc }}</b></div>
+        <div><small>Fecha de la factura</small><b>{{ ordenCompra.fecha_oc }}</b></div>
+        <div><small>Total de la factura</small><b>${{ ordenCompra.total|filtrarDecimal2 }}</b></div>
+        <div><small>Transferencia</small><b>${{ ordenCompra.transferencia|filtrarDecimal2 }}</b></div>
+        <div><small>Retención</small><b>${{ ordenCompra.retencion|filtrarDecimal2 }}<span v-if="ordenCompra.porcentaje_retencion"> ({{ ordenCompra.porcentaje_retencion }} %)</span></b></div>
+      </div>
+      <p class="oc-card-obs" v-if="ordenCompra.observaciones"><small>Detalle:</small> {{ ordenCompra.observaciones }}</p>
+      <p class="oc-card-obs" v-if="ordenCompra.verificado_por"><small>✔ Verificado por</small> {{ ordenCompra.verificado_por }} · {{ ordenCompra.verificado_at }}</p>
+      <p class="oc-card-pie">Registrada por {{ ordenCompra.registrado_por }} · {{ ordenCompra.fecha_registro }}</p>
+    </div>
+
     <!-- Resumen de Totales Simple -->
     <div class="resumen-totales mt-3">
       <div class="total-item">
@@ -316,6 +336,7 @@ export default{
   data(){
     return{
       usuario:[],
+      ordenCompra: null,
       arrayDetallesPagos: [],
       arrayFormasPago: [],
       popupAdd: false,
@@ -358,6 +379,7 @@ export default{
     me.usuario = JSON.parse(localStorage.getItem('usuario'))
     me.f_getDetallesPago()
     me.f_getFormasPago()
+    me.f_getOrdenCompra()
   },
   beforeDestroy() {
   },
@@ -376,6 +398,9 @@ export default{
       return this.arrayDetallesPagos
         .filter(item => item.estado == 2)
         .reduce((sum, item) => sum + Number(item.total), 0)
+    },
+    ordenCompraUrl() {
+      return this.ordenCompra && this.ordenCompra.archivo_url ? this.$server_url + this.ordenCompra.archivo_url : ''
     },
     menuStyle() {
       return {
@@ -481,6 +506,17 @@ export default{
       .catch(function (error) {
         console.log(error);
       });
+    },
+    f_getOrdenCompra(){
+      // Orden de compra registrada junto con el pago (automatizacion de liquidaciones). Si no hay, no se muestra nada.
+      let me = this
+      me.ordenCompra = null
+      if(!me.id_pago) return
+      me.$http.get(me.$server_url + `getOrdenCompraPago/${ me.id_pago }`)
+      .then(function (res) {
+        me.ordenCompra = res.data && res.data.existe ? res.data.orden : null
+      })
+      .catch(function () { me.ordenCompra = null })
     },
     f_getFormasPago(){
       let me = this
@@ -1021,4 +1057,16 @@ export default{
 .dropdown-item--reabrir .dropdown-item-icono { background: #dbeafe; color: #0055cc; }
 .dropdown-item--reabrir .dropdown-item-texto strong { color: #0055cc; }
 .dropdown-item--reabrir .dropdown-item-texto small { color: #3b82f6; }
+
+/* Orden de compra del pago */
+.oc-card { border: 1px solid #bfdbfe; background: #f5f9ff; border-radius: 10px; padding: 14px 16px; }
+.oc-card-cab { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.oc-card-titulo { font-weight: 700; color: #14325c; font-size: 16px; }
+.oc-card-numero { background: #2563eb; color: #fff; border-radius: 999px; padding: 2px 12px; font-weight: 700; font-size: 13px; }
+.oc-card-archivo { margin-left: auto; font-weight: 600; color: #2563eb; text-decoration: underline; }
+.oc-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 18px; }
+.oc-card-grid small { display: block; color: #64748b; font-size: 12px; }
+.oc-card-grid b { color: #0f172a; }
+.oc-card-obs { margin: 10px 0 0; font-size: 13px; color: #334155; }
+.oc-card-pie { margin: 8px 0 0; font-size: 12px; color: #64748b; }
 </style>

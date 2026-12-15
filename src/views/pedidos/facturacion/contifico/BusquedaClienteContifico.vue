@@ -795,7 +795,7 @@ export default {
 .bc-nuevo {
     margin-top: 16px;
     padding: 16px 18px;
-    background: linear-gradient(135deg, #f3f1ff 0%, #ffffff 80%);
+    background: #f3f1ff;
     border: 1px solid #d9d3fb;
     border-left: 4px solid #5b3cc4;
     border-radius: 14px;
@@ -812,10 +812,10 @@ export default {
     font-size: 12px;
     font-weight: 700;
 }
-.bc-origen-plataforma { background: linear-gradient(135deg, #3ad18a, #1f9d57); }
+.bc-origen-plataforma { background: #28c76f; }
 .bc-origen-sri,
-.bc-origen-registro_civil { background: linear-gradient(135deg, #00cfe8, #0b8fb3); }
-.bc-origen-ninguno { background: linear-gradient(135deg, #ffb35c, #ff9f43); }
+.bc-origen-registro_civil { background: #00cfe8; }
+.bc-origen-ninguno { background: #ff9f43; }
 .bc-etiqueta { font-size: 11px; font-weight: 700; color: #d97706; }
 .bc-etiqueta i { margin-right: 3px; }
 .bc-nuevo-ids { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
@@ -875,7 +875,7 @@ export default {
     font-weight: 800;
     color: #fff;
     cursor: pointer;
-    background: linear-gradient(135deg, #3ad18a, #1f9d57);
+    background: #28c76f;
     box-shadow: 0 6px 16px rgba(40, 199, 111, .3);
     transition: transform .1s, box-shadow .15s;
 }
