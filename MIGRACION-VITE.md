@@ -1,13 +1,18 @@
 # Migración de Vue CLI + Webpack a Vite (Vue 2.7.16)
 
-Rama de trabajo: `migracion-vite`. Vue CLI y Vite conviven durante la migración:
+Rama de trabajo: `migracion-vite`. Desde E7, Vite es la herramienta por defecto y Vue CLI queda de respaldo hasta E8. Antes de E7 (hasta el 22-dic-2026) los comandos `serve` y `build` eran de Vue CLI y Vite usaba solo los `:vite`:
 
 | Comando | Herramienta | Salida |
 |---|---|---|
-| `npm run serve` / `npm run build` | Vue CLI 3 + webpack 4 (sin cambios; lo usa el deploy a QA) | `dist/` |
-| `npm run dev:vite` / `npm run build:vite` / `npm run preview:vite` | Vite 7.3.8 + `@vitejs/plugin-vue2` 2.3.4 | `dist-vite/` |
+| `npm run serve` / `npm run build` / `npm run preview` (alias: `dev:vite`, `build:vite`, `preview:vite`) | Vite 7.3.8 + `@vitejs/plugin-vue2` 2.3.4 (por defecto desde E7, 22-dic-2026) | `dist/` |
+| `npm run serve:vuecli` / `npm run build:vuecli` | Vue CLI 3 + webpack 4 (respaldo hasta E8) | `dist/` |
 
 `npm run serve` y `npm run dev:vite` usan el mismo puerto (8080), así que se ejecutan de a uno.
+
+**Documentos y herramientas:**
+- `GUIA-MIGRAR-REAL-A-VITE.md`: procedimiento paso a paso para migrar el proyecto real, con la lista de archivos, versiones, problemas conocidos y lista de verificación.
+- Este documento: el registro de cada hallazgo y de las pruebas que lo respaldan.
+- `tools/`: scripts de revisión y de sincronización con el real (sección "Herramientas del proyecto").
 
 ## Estado de la migración por etapa
 
@@ -20,9 +25,9 @@ Las etapas E0-E6 son el plan de ejecución aprobado sobre las Fases 1-13 del doc
 | E2 Configuración | `vite.config.mjs`, `index.html` en la raíz, scripts `dev:vite`, `build:vite` y `preview:vite` | Completada |
 | E3 Código | Archivos compatibles con los dos bundlers | Completada |
 | E4 Pruebas en navegador (desarrollo) | Ver abajo | Cerrada, con pendientes |
-| E5 Producción | Build y `preview` de Vite en navegador, comparado con Vue CLI | En curso |
-| E6 Informe parcial | — | Pendiente |
-| E7 Build por defecto | `npm run build` con Vite (`outDir: 'dist'`) y Vue CLI de respaldo | Requiere aprobación aparte |
+| E5 Producción | Build y `preview` de Vite en navegador, comparado con Vue CLI | Completada (22-dic-2026); quedan 2 verificaciones manuales a cargo del usuario (ver "Pendiente en E5") |
+| E6 Informe parcial | Resultados, riesgos aceptados y recomendación (sección "Informe parcial (E6)") | Completada (22-dic-2026) |
+| E7 Build por defecto | `npm run build` con Vite (`outDir: 'dist'`) y Vue CLI de respaldo | Aplicada en este clon (22-dic-2026, aprobada por el usuario); ver "E7: build por defecto con Vite" |
 | E8 Retirar Vue CLI y webpack | Fase 12 | Requiere aprobación expresa |
 | E9 Optimización (opcional) | Fase 13 | — |
 
@@ -66,6 +71,8 @@ Todos funcionan igual con Vue CLI/webpack 4 y con Vite.
 | `import()` con variable → import explícito | `src/views/temporadas/components/Pedidos/Descuentos/MenuDescuentos.vue` | Vite no resuelve imports variables a la propia carpeta (quedaba un 404 en producción) |
 | Se quitan imports sin uso de módulos de Node | `src/views/admin/reporteria/material/ReporteTareas.vue` (`http`), `src/views/librosserie/series.vue` (`path`) | Rompían el build de Vite |
 | `<template lang="html">` → `<template>` | 13 componentes de `admin/`, `nee_documentos/`, `asesor/planificaciones_agenda/`, `talento_humano/`, `pedidos2/pedidos/proforma/` y `pedidos2/pedidos/reportes/` | `@vitejs/plugin-vue2` busca un preprocesador "html"; vue-loader lo ignoraba |
+
+**Código nuevo del real (dic-2026).** El código que llega del real con cada sincronización puede traer otra vez sintaxis de webpack. Se revisa con `node tools/vite-compat-check/check.js` (ver "Herramientas del proyecto"); así se detectaron y adaptaron los `require` de imágenes de `mentor/`, `desglose_curso.vue` y `desgloselibro.vue`.
 
 Sin cambios en el código: los imports `.vue` sin extensión (los resuelve `resolve.extensions`), los CSS de mathlive (alias), los SCSS (`loadPaths` y alias `~`) y los usos de `process.env` (`define`).
 
@@ -306,7 +313,7 @@ En estas corridas el único error de página registrado fue N1 (`Cannot access '
 
 Después del cambio ninguno de los dos builds contiene `require("")`.
 
-## Producción (E5, en curso)
+## Producción (E5)
 
 Builds hechos en el scratchpad, sin tocar `dist/` ni `dist-vite/`:
 - Se pasó `PRODUCTION_API_PROLIPA=http://localhost:8000/` en el comando para no apuntar a la API de QA. `loadEnv` de Vite y el dotenv de Vue CLI dan prioridad a la variable del entorno sobre `.env`.
@@ -379,7 +386,7 @@ Builds hechos en el scratchpad, sin tocar `dist/` ni `dist-vite/`:
 - El tiempo del build de Vue CLI (797 s frente a 316 s en el diagnóstico) seguramente se debe a que la caché se invalidó al cambiar el código y la variable de entorno; no se aisló la causa.
 - El render en el build solo se probó en las pantallas citadas. Las capturas usan una API simulada que devuelve casi todo vacío.
 
-**Alcance de los estilos globales (hallazgo pendiente, sin corregir en esta etapa).**
+**Alcance de los estilos globales (hallazgo corregido el 22-dic-2026; ver "Estilos globales de Vue CLI: archivo de compatibilidad").**
 - El `chunk-common.css` de Vue CLI tiene 532 reglas sin `scoped`, que se aplican a todas las pantallas una vez cargado. 520 de ellas no están en el CSS inicial de Vite, sino repartidas en 63 CSS de pantallas.
 - Por eso, en Vite el aspecto de una pantalla puede depender de qué pantallas se visitaron antes en la sesión.
 - La mayoría tienen nombres específicos; el riesgo real está en las clases genéricas (`.alto`, `.enlace`, `.disabled-link`...).
@@ -402,7 +409,7 @@ Builds hechos en el scratchpad, sin tocar `dist/` ni `dist-vite/`:
     - Solo al imprimir: `.no-print` (`/asis_gerencia/general`, `/asis_gerencia/orden_trabajo`, `/home`, `/formatos_pedidos`, `/listadoObsequios`, `/listado_pedidos_asesor/:id/:label`, `/pedidos/gerencia/`) y `.mi-clase-de-tabla` (`/panel-administrativo`).
   - Clases con varias definiciones distintas sin `scoped` (`.alto`, `.tabla1`, `.tabla2`, `.label_inputs`, `.enlace`): en Vue CLI se aplican todas y en Vite solo las de los componentes que la ruta ya cargó. Hay 23 combinaciones de componente y ruta que cargan alguna definición pero no todas, casi todas en plantillas de impresión o exportación de pedidos.
   - Se descartó el menú horizontal (`layouts/components/horizontal-nav-menu`): usa `.menu-header` y `.menu-items`, pero no se pinta porque `themeConfig.js` tiene `mainLayoutType: 'vertical'`.
-  - **Confirmado en el navegador** (Chrome, sesión simulada, `/home` abierto directamente). Es el mismo caso que las tarjetas del asesor: `.alto { height: 360px; display: inline-block; }` de `crearWebQ.vue` llega en Vue CLI y en Vite no. **No corregido; pendiente de decisión.**
+  - **Confirmado en el navegador** (Chrome, sesión simulada, `/home` abierto directamente). Es el mismo caso que las tarjetas del asesor: `.alto { height: 360px; display: inline-block; }` de `crearWebQ.vue` llega en Vue CLI y en Vite no. **Corregido el 22-dic-2026.**
 
 | Rol (`id_group`) | Componente | Vue CLI (8098) | Vite (8105) |
 |---|---|---|---|
@@ -411,11 +418,36 @@ Builds hechos en el scratchpad, sin tocar `dist/` ni `dist-vite/`:
 | Docente (6) | `src/views/home/docenteHome.vue` ("Libros" y "Evaluaciones") | 124×206, `inline-block`: tarjetas estrechas, del ancho del contenido | 315×204, `block`: ocupan la columna |
 
   - El docente tiene su propia regla `.alto` (`height: 100%`, en `<style scoped>`). Solo le llega el `display: inline-block`, que en Vue CLI encoge las tarjetas.
-  - Corrección, si se confirma una diferencia: llevar la regla al propio componente o a un CSS que se cargue siempre.
+  - Corrección: se eligió un CSS que se carga siempre (`src/assets/css/compat-vue-cli.css`), no llevar cada regla a su componente; ver la sección siguiente.
 
 **Fondo `.bg-img` (punto 1):**
 - Lo usan `src/views/pages/Error404.vue` y su copia (`pages - copia/Error404.vue`).
 - Antes de la corrección también fallaba en desarrollo: Vite servía `url("images/pages/bg_plataforma.jpg")`. E4 no lo detectó porque solo capturó el login.
+
+### Estilos globales de Vue CLI: archivo de compatibilidad (E5, corregido)
+
+**Decisión (22-dic-2026).** El objetivo de la migración es que la plataforma se vea igual que con Vue CLI, así que las clases genéricas que Vue CLI aplicaba a toda la aplicación (por venir de CSS sin `scoped` en `chunk-common.css`) se aplican también con Vite. Se descartaron dos alternativas:
+- **`build.cssCodeSplit: false`:** metería todo el CSS de la aplicación en el archivo inicial. El CSS total del build es de unos 6,7 MB (607 archivos) y el inicial ya pesa 2,4 MB; sería inaceptable.
+- **Llevar cada regla al componente que la usa:** son 12 clases usadas en decenas de rutas, con varias definiciones por clase; habría que tocar muchos componentes y repetir las reglas.
+
+**Qué se hizo.**
+- `src/assets/css/compat-vue-cli.css` (56 reglas, unos 3,6 KB) recoge, en el orden original, las reglas sin `scoped` de `chunk-common.css` para las clases `.alto`, `.tabla`, `.tabla1`, `.tabla2`, `.enlace`, `.disabled-link`, `.borde-unidad`, `.loading-spinner`, `.informacionformhijo2`, `.letra2`, `.asig-select`, `.label_inputs`, `.text`, `.button-7`, `.no-print` y `.mi-clase-de-tabla`.
+- Se importa en `src/main.js` después del resto de estilos, así que queda dentro del CSS inicial y gana a las reglas de igual especificidad que se cargan antes.
+- Se generó con `node tools/vite-compat-check/css-global-vuecli.js <ruta>/chunk-common.css`, que convierte las reglas ya compiladas a forma de código fuente (quita el prefijo `[dir]`, que `postcss-rtl` vuelve a generar, y los prefijos de proveedor, que vuelve a poner `autoprefixer`). Pegar reglas ya compiladas habría producido `[dir] [dir]`, que nunca coincide.
+- Con Vue CLI las reglas quedan duplicadas con las de sus componentes (mismos valores), sin efecto.
+
+**Verificación** (`tools/vite-compat-check/css-equivalencia.js`, Chrome, sin sesión). Cada una de las 21 sondas es un elemento con una de esas clases (las tablas incluyen su `td`). Se comparan 36 propiedades calculadas entre el build de Vue CLI con su `chunk-common.css` cargado y el build de Vite:
+
+| Build de Vite | Sondas iguales a Vue CLI | Sondas distintas |
+|---|---|---|
+| Sin el archivo de compatibilidad (build del 22-dic) | 4 | **17** (`alto`, `tabla`, `tabla1`, `tabla2`, `borde-unidad`, `asig-select`, `label_inputs`, `text`, `letra2`, `loading-spinner`, `informacionformhijo2`, `enlace`, `disabled-link`, `button-7`...) |
+| Con el archivo de compatibilidad | **21** | **0** |
+
+- En el CSS inicial del build de Vite aparece `.alto{height:360px;display:inline-block}` como regla ganadora, igual que en Vue CLI.
+- Esto cubre las tarjetas `.alto` de `/home` del director (324×190 con Vite antes, 324×360 con Vue CLI), del admin de Salle y del docente (la tabla de arriba).
+- **Alcance de la verificación:** son sondas sobre la pantalla de login, no las pantallas reales con datos. Confirma que las reglas llegan y se resuelven igual; la apariencia de cada pantalla con datos reales sigue siendo una revisión visual manual (ver "Pendiente en E5").
+- **Fuera de esta corrección:** el resto de las reglas globales de `chunk-common.css` (de las 532 sin `scoped`), que son de clases específicas de cada pantalla. Solo importan si otra pantalla usa esa clase sin definirla; el análisis estático de arriba no encontró más casos.
+- **Mantenimiento:** después de una sincronización con el real que añada CSS sin `scoped` con clases genéricas, repetir la extracción con un build de Vue CLI.
 
 ### vuesax y las copias de Vue en el build (E5, corregido)
 
@@ -681,13 +713,113 @@ Firefox 151.0.3. Se comparó el build de Vite con la corrección de vuesax (puer
 
 **Sesión real:** el backend local acepta los orígenes `http://localhost:8091`, `8095`, `8097`, `8102`, `8103` y `8105`. `csrf-cookie` responde 204, `POST /logout` como invitado responde 204 (sin 419) y `/user` 401. El build de Vite con todas las correcciones (vuesax y `postcss-rtl`) está en el 8105; el 8102 es el anterior a la corrección de `postcss-rtl`. Los servidores de preview anteriores se detuvieron; siguen el 8098 (Vue CLI) y el 8105 (Vite).
 
-**Pendiente en E5** (Chrome, Edge y Firefox ya se probaron sobre el build; la sesión real, en "Pruebas con sesión real"):
-- Revisión visual manual de más pantallas por rol, por el punto 2 y las 520 reglas globales. Empezar por los 12 casos sin regla propia ("Alcance de los estilos globales"); la lista sale de un análisis estático y no cubre clases que se forman en JS.
-- Decidir la corrección de las tarjetas `.alto` del `/home` del director, del admin de Salle y del docente ("Alcance de los estilos globales", confirmado en el navegador).
-- Revisión visual de las 5 pantallas con `white-space: pre-line`/`pre-wrap` y del espacio entre etiquetas en línea ("Diferencia detectada en Firefox: espacios en blanco"). Las plantillas con `<pre>` no tienen riesgo.
-- Fuera de E5: la versión de Node del job de CI bloquea E7 (ver "Cierre de E4").
+**Cierre de E5 (22-dic-2026).** Chrome, Edge y Firefox ya se probaron sobre el build, y la sesión real, en "Pruebas con sesión real". El 22-dic se rehicieron los dos builds con el código sincronizado con el real (ver "Sincronización con el real"): Vite 177-179 s y 0 apariciones de `require("")`, Vue CLI 324 s, y la comparación de estilos calculados dio 21 de 21 sondas iguales (ver "Estilos globales de Vue CLI: archivo de compatibilidad"). Quedó resuelto:
+- La decisión sobre las tarjetas `.alto` y el resto de las 12 clases sin regla propia (archivo de compatibilidad).
+- La versión de Node del job de CI ya no es una duda de E5; sigue siendo requisito de E7 (ver "Cierre de E4").
+
+**Pendiente en E5: verificaciones manuales a cargo del usuario** (no requieren cambios de código):
+- Revisión visual de las 5 pantallas con `white-space: pre-line`/`pre-wrap` con un dato real que tenga texto, y del espacio entre etiquetas en línea ("Diferencia detectada en Firefox: espacios en blanco"; decisión (a): no se cambia nada). Si alguna se ve mal, el arreglo es local: `white-space: normal` o el texto en una sola línea de la plantilla.
+- Revisión visual de más pantallas por rol con datos reales. Los 12 casos sin regla propia ya quedan cubiertos por el archivo de compatibilidad, pero un análisis estático no cubre las clases que se forman en JavaScript.
 
 **Fuera del alcance:** Safari 14 queda descartado por decisión del usuario. No es una prueba pendiente, no bloquea el cierre de E5 y no se retomará con dispositivos físicos ni servicios en la nube. `build.target` no cambia (sigue incluyendo `safari14`); simplemente no se valida.
+
+## E7: build por defecto con Vite
+
+**Aprobada por el usuario el 22-dic-2026** y aplicada solo en este clon. El proyecto real no se ha tocado.
+
+| Archivo | Cambio |
+|---|---|
+| `package.json` | `serve` → `vite`, `build` → `vite build`, nuevo `preview` → `vite preview`. Respaldo: `serve:vuecli` y `build:vuecli`. Se conservan `dev:vite`, `build:vite` y `preview:vite` como alias. Nuevo `engines.node`: `^20.19.0 || >=22.12.0` (mínimo de Vite 7; npm solo avisa si la versión no cumple) |
+| `vite.config.mjs` | `build.outDir`: de `dist-vite` a `dist`, la carpeta que copia el workflow de despliegue |
+| `.github/workflows/npm-publish-github-packages.yml` | Paso nuevo `node -v` antes de `npm install`, para dejar en el registro del job la versión de Node que resuelve `20.x`. **Sigue pendiente confirmar que sea 20.19 o superior** (bloquea desplegar este cambio) |
+| `README.md` | Lista de comandos |
+
+Lo que **no** cambia: `public/.htaccess` (Vite copia `public/` a `dist/`), el paso de copia del workflow, `vue.config.js`, `babel.config.js`, `postcss.config.js` y `public/index.html` (los usa el respaldo). El `.gitignore` conserva `dist-vite/` por los builds anteriores.
+
+**Verificación** (22-dic-2026): ver la tabla de abajo.
+
+| Comprobación | Resultado |
+|---|---|
+| `npm run build` (Vite, salida redirigida a una carpeta temporal con `-- --outDir`) | Termina bien en 183 s |
+| `outDir` por defecto resuelto por Vite | `dist` |
+| Salida del build de Vite | `index.html` con `type="module"` y sin plantillas `BASE_URL`; `.htaccess` copiado; 0 apariciones de `require("")`; `.alto{height:360px;display:inline-block}` en el CSS inicial |
+| `npm run build:vuecli` (respaldo, `-- --dest` a una carpeta temporal) | Termina bien en 237 s: el respaldo sigue funcionando con los scripts y el `engines` nuevos |
+| `check.js` y `barrido-dev.js` | 0 bloqueantes; 1760 de 1760 módulos con 200 |
+| No se probó | El despliegue por el workflow (`npm install` con la Node del runner, `cp` a `/var/www`) ni `npm run serve` (el puerto 8080 estaba ocupado por el servidor de desarrollo ya levantado, que es Vite) |
+
+**Cómo volver atrás:** revertir el commit de E7; no hay otros efectos.
+
+## Herramientas del proyecto (`tools/`)
+
+| Herramienta | Qué hace | Cuándo usarla |
+|---|---|---|
+| `tools/vite-postcss/` | Paquete local con `autoprefixer` 10 y `postcss-rtl` 2 (PostCSS 8) | Lo instala `npm install` (`file:tools/vite-postcss`) |
+| `tools/vite-compat-check/check.js` | Revisa `src/` y lista el código que solo funciona con webpack (`require`, `require.context`, loaders, `<template lang="html">`, `<img src="">`, imports de módulos de Node, imports que no resuelven y paquetes que faltan). No modifica nada. Sale con código 1 si hay bloqueantes | Después de cada sincronización con el real y antes de cada commit; en el proyecto real, para saber qué adaptar |
+| `tools/vite-compat-check/barrido-dev.js` | Con `npm run dev:vite` levantado, pide a Vite cada `.vue` y `.js` de `src/` y comprueba que todos dan 200 | Igual que el anterior, como segunda comprobación sin navegador |
+| `tools/vite-compat-check/css-global-vuecli.js` | Extrae de `chunk-common.css` de un build de Vue CLI las reglas globales de las clases genéricas, en forma de código fuente | Para regenerar `src/assets/css/compat-vue-cli.css` |
+| `tools/vite-compat-check/css-equivalencia.js` | Compara los estilos calculados de 21 sondas entre un build de Vue CLI y uno de Vite (requiere `puppeteer-core` instalado fuera del proyecto) | Para comprobar la corrección de estilos globales |
+| `tools/sync-con-real/sync.js` | Fusión de 3 vías, archivo por archivo, de los cambios del proyecto real a este clon | Para sincronizar con el real (sección siguiente) |
+
+Resultados de referencia del 22-dic-2026: `check.js` en este clon, 0 bloqueantes; en el proyecto real (`qa`, webpack), **52 bloqueantes** (33 `require`, 13 `<template lang="html">`, 2 `<img src="">`, 2 imports de módulos de Node, 1 loader de webpack, 1 `require.context`) y 1 a revisar. `barrido-dev.js`: 1760 de 1760 módulos con 200.
+
+## Sincronización con el real
+
+Los dos repositorios no comparten historial (este clon es otro repositorio), así que `git merge` no sirve. Se usa `tools/sync-con-real/sync.js`, que hace una fusión de 3 vías por archivo con `git merge-file`: base = el archivo del real en la última revisión sincronizada, nuestro = el archivo de este clon (con sus adaptaciones a Vite) y de ellos = el archivo del real en la revisión nueva. Los archivos con conflicto no se tocan. Procedimiento y reglas en `GUIA-MIGRAR-REAL-A-VITE.md`, sección 10.
+
+| Fecha | Revisión del real (rama `qa`) | Qué entró | Adaptaciones a Vite |
+|---|---|---|---|
+| 2-dic-2026 | `93e02c234` | Contífico: pre-facturas, notas, actas, movimientos y cobranzas | — |
+| 15-dic-2026 | `dda9404f0` | 167 archivos nuevos o actualizados del real (docentes, Gema, Mentor, Plan Lector, Capacitaciones, banco de preguntas, simulador, convenios, `Información contratos`, pagos, permisos) y la integración de Contífico (cobranzas unificadas y sistema contable por período) | 6 archivos con `require` de imágenes pasados a `import` (`desglose_curso.vue`, `desgloselibro.vue` y 4 de `mentor/`) |
+| 22-dic-2026 | `d2daeb1c4` | 76 archivos: login nuevo, notificaciones con historial de leídas, home docente, Eri con descarga de planificaciones, ajuste de convenios y pantallas del docente rediseñadas | 1 conflicto en `desgloselibro.vue` (la lógica de carga diferida del real, con las imágenes como `import`). Se dejó fuera `.github/workflows` |
+
+Desde el 13-nov el real no cambió `package.json`, `vue.config.js`, `public/index.html` ni `babel.config.js`: no hubo dependencias ni configuración nuevas que migrar. El cambio del 22-dic al workflow del real (despliegue manual en `qa`) no se copia: este clon no despliega.
+
+## Informe parcial (E6)
+
+**Fecha:** 22-dic-2026. **Alcance:** Vue CLI 3 + webpack 4 → Vite 7.3.8 con Vue 2.7.16, en este clon del proyecto (`migracion-vite`). El proyecto real no se ha tocado; su migración sigue `GUIA-MIGRAR-REAL-A-VITE.md`.
+
+**Resumen.** La aplicación compila, se sirve y se comporta con Vite igual que con Vue CLI en todo lo que se comprobó (Chrome, Edge y Firefox, con sesión real en admin, asesor y estudiante). El build de producción es de 2 a 5 veces más rápido según la caché de Vue CLI, y el JS inicial comprimido pesa una décima parte (279 KB frente a 3065 KB). Las diferencias encontradas se corrigieron o se documentaron con su decisión. **Recomendación:** pasar a E7 cuando se confirme la versión de Node del despliegue y se apruebe; mientras tanto, quedan dos revisiones visuales manuales que no bloquean (ver el final).
+
+**Resultados medidos**
+
+| Medida | Vue CLI (webpack 4) | Vite 7 |
+|---|---|---|
+| Build de producción, caché vacía | 797 s (13-nov); 790 s (E0) | 161 s (13-nov) |
+| Build de producción, 22-dic | 324 s (caché parcialmente caliente) | 177-179 s |
+| Carga inicial (login), sin comprimir | 11,3 MB (4 archivos: JS y CSS) | 3,4 MB (2 archivos) |
+| Carga inicial (login), gzip | JS 3065 KB + CSS 280 KB | JS 279 KB + CSS 253 KB |
+| JS + CSS totales del build | 31,1 MB (1360 archivos) | 29,4 MB (1733 archivos) |
+| Rutas lazy cargadas sin fallo (13-nov) | 544 de 544 | 544 de 544 |
+| Módulos de `src/` transformados en desarrollo (22-dic) | — | 1760 de 1760 |
+| PDF (8 casos), Excel, gráficos, `<youtube>` | Válidos | Idénticos (bytes, texto y fuentes en PDF; mismas celdas en Excel; mismos píxeles en gráficos) |
+| Capturas de las pantallas clave (Chrome y Edge) | — | 0 % de diferencia tras las correcciones |
+| Peticiones a la API en la primera ruta autenticada | 21 | 21 |
+| Sesión real: login, F5, logout, formularios | Correcto | Correcto; 0 respuestas 419, 404 y 5xx |
+
+**Correcciones hechas durante la migración** (cada una con su análisis en este documento):
+1. Las adaptaciones de código a Vite, resumidas en "Cambios de código para Vite (E3)" y revisables con `tools/vite-compat-check/check.js`.
+2. pdfmake 0.2.15 (error previo a la migración que ya rompía 6 reportes con Vue CLI).
+3. `optimizeDeps` para `vue-echarts` (gráficos).
+4. Alias de `vue-youtube` (31 rutas con `require is not defined` en el build).
+5. `src=""` y `srcset=""` convertidos en `require("")` por el plugin.
+6. Segunda copia de Vue en el build (`$vs.loading`, `$vs.notify` y `$vs.dialog` no se pintaban).
+7. `postcss-rtl` aplicado a vuesax (iconos de inputs y flechas de collapse a la izquierda).
+8. Fondo de las páginas de página completa (`url()` relativa en un parcial de Sass).
+9. Tarjetas del Home del asesor y, el 22-dic, las demás clases globales de Vue CLI (archivo de compatibilidad).
+10. Optimizaciones de frontend de los lotes 1 y 2 (no son requisito de Vite; ver su sección).
+
+**Diferencias y riesgos aceptados**
+- **Espacios en blanco de las plantillas** (decisión (a)): Vite usa `whitespace: "condense"` y Vue CLI conserva los espacios. Puede cambiar la apariencia en 5 pantallas con `white-space: pre*` (lista en "Diferencia detectada en Firefox") y unos 4 px entre etiquetas en línea en 93 archivos. En las 31 capturas comparadas no se vio ninguno.
+- **Orden del CSS sin `scoped`:** Vite carga el CSS por pantalla; Vue CLI lo agrupa. Las clases genéricas más usadas se cubren con el archivo de compatibilidad; el resto depende de que cada pantalla defina sus propios estilos.
+- **Ciclo `main.js` ↔ `store/actions.js`:** da `Cannot access 'server' before initialization` con Vite y un 404 a `/undefinedempresa` con webpack. Preexistente, mismo efecto, sin corregir.
+- **No probado:** Safari 14 (descartado por decisión del usuario), subida real con FilePond (decisión del usuario) y el WebSocket de Echo (`server1.prolipadigital.com.ec:6001`, no alcanzable desde la red de desarrollo).
+- **Seguridad:** `xlsx` 0.14.5 y el `npm audit` (146 → 147 hallazgos, el único nuevo es `@vitejs/plugin-vue2`) están en "Hallazgos de seguridad". Retirar Vue CLI y webpack (E8) elimina la mayoría de las críticas del toolchain.
+
+**Pendiente**
+- *Del usuario (manual, no bloquea):* revisar con datos reales las 5 pantallas con `white-space: pre*` y más pantallas por rol (ver "Pendiente en E5").
+- *Bloquea E7:* confirmar que el `node-version: [20.x]` del job de despliegue resuelve a 20.19 o superior, o cambiar la matriz (ver "Cierre de E4").
+- *Requiere aprobación aparte:* **E7** (que `npm run build` use Vite, con `outDir: 'dist'` y Vue CLI como `build:vuecli` de respaldo) y, después, **E8** (retirar Vue CLI y webpack; aprobación expresa). Los cambios previstos de ambas están descritos en `GUIA-MIGRAR-REAL-A-VITE.md`, sección 8.
+- *Opcional (E9):* optimización de chunks (el build avisa de chunks de más de 500 kB y de `gemaApi.js`, que se importa de forma estática y dinámica a la vez).
 
 ## Hallazgos de seguridad (documentados, sin cambios en esta migración)
 

@@ -163,6 +163,8 @@ import 'prismjs/themes/prism-tomorrow.css'
 
 // Feather font icon
 import './assets/css/iconfont.css'
+// Reglas globales de Vue CLI que Vite no carga junto con las pantallas (MIGRACION-VITE.md, E5). Va despues del resto de estilos.
+import './assets/css/compat-vue-cli.css'
 
 import VueApollo from 'vue-apollo'
 

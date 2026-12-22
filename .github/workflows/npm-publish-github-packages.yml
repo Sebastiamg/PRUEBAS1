@@ -16,6 +16,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{matrix.node-version}}
+      - run: node -v
       - run: npm install
       - run: npm run build
       - run: echo "${{ secrets.SUDO_PASSWORD_QA }}" | sudo -S cp -rf /media/svrfront1/Documentos/prolipa_front/actions-runner/plataformaprolipa_vue/plataformaprolipa_vue/dist /var/www/

@@ -1,0 +1,239 @@
+/*
+  Reglas globales que Vue CLI cargaba en toda la aplicacion y Vite solo carga con cada pantalla (E5, MIGRACION-VITE.md,
+  "Alcance de los estilos globales").
+
+  Que son: CSS sin `scoped` de ciertos componentes. Vue CLI/webpack junta el CSS de los componentes compartidos en
+  `chunk-common.css`, que se aplica a todas las pantallas. Vite lo reparte por pantalla, asi que una pantalla que usa
+  una de estas clases sin definirla (.alto, .tabla, .label_inputs, .borde-unidad...) se veia distinta con Vite
+  (ejemplo: las tarjetas de /home del director, del admin de Salle y del docente).
+
+  De donde salen: de `chunk-common.css` de un build de Vue CLI (22-dic-2026), pasadas a forma de codigo fuente (sin el
+  prefijo [dir]; lo vuelve a generar postcss-rtl) con:
+      node tools/vite-compat-check/css-global-vuecli.js <ruta>/chunk-common.css > este-archivo
+  El orden de las reglas es el del archivo original: en .alto, la ultima (360px, inline-block) es la que gana.
+
+  Mantenimiento: es un respaldo de comportamiento, no una guia de estilo. Si una pantalla deja de usar una clase, la
+  regla sobra pero no estorba. Con Vue CLI estas reglas quedan duplicadas con las de sus componentes (mismos valores).
+  Se puede borrar el archivo, y su import de main.js, cuando cada pantalla defina sus propios estilos.
+*/
+
+.informacionformhijo2 {
+    z-index: 51002;
+}
+.asig-select {
+    display: inline-block;
+    font-size: 12px;
+}
+.asig-select {
+    border: .7px solid #c9c9cc;
+    border-radius: 6px;
+}
+.text {
+    z-index: 9;
+    color: var(--color);
+    font-size: 11px;
+    height: fit-content;
+}
+.text {
+    background: var(--bg);
+    padding: 1.5px;
+    border-radius: 1px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px 4px rgba(0,0,0,.15);
+}
+@media print {
+  .no-print {
+      display: none;
+  }
+}
+@media print {
+  .tabla1, .tabla2, table, td, th, tr {
+      page-break-inside: avoid;
+  }
+}
+.tabla1 {
+    width: 100%;
+    font-size: 12px;
+}
+.tabla1 {
+    margin: 0 auto;
+}
+.tabla1 td {
+    word-wrap: break-word;
+}
+.tabla1 td {
+    padding: 1px;
+}
+.tabla1 td {
+    text-align: left;
+}
+@media print {
+  .mi-clase-de-tabla td {
+      page-break-before: always;
+  }
+}
+.tabla2 {
+    margin-left: 40px;
+    margin-right: 40px;
+}
+.label_inputs {
+    color: #000;
+}
+.label_inputs {
+    margin-top: 2px;
+}
+.label_inputs {
+    padding-left: 2px;
+}
+@media print {
+  .mi-clase-de-tabla td {
+      page-break-before: always;
+  }
+}
+.tabla1 {
+    table-layout: auto;
+    width: 90%;
+    border-collapse: collapse;
+}
+.tabla1 {
+    margin: 35px;
+    margin-bottom: 20px;
+}
+.tabla2 {
+    table-layout: auto;
+    width: 90%;
+    font-size: 11px;
+}
+.tabla2 {
+    margin-left: 35px;
+    margin-right: 35px;
+}
+.label_inputs {
+    font-size: 12px;
+    color: #8f8f8f;
+}
+.label_inputs {
+    margin-top: 4px;
+}
+.label_inputs {
+    padding-left: 4px;
+}
+.tabla {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 12px;
+}
+.tabla {
+    margin-top: 20px;
+}
+.letra2 {
+    font-size: 11px;
+}
+.alto {
+    height: 150px;
+}
+.enlace {
+    transition: all .25s linear;
+    position: relative;
+}
+.enlace {
+    border-bottom: 3px solid #ff8cbc;
+}
+.enlace:before {
+    content: "";
+    display: block;
+    width: 100%;
+    height: 3px;
+    position: absolute;
+    bottom: -3px;
+    transition: .25s linear;
+}
+.enlace:before {
+    background-color: #61a3ff;
+    transform: scale(0);
+}
+.enlace:before {
+    left: 0;
+    transform-origin: left;
+}
+.enlace:hover:before {
+    transform: scale(1);
+}
+.enlace:hover {
+    opacity: .8;
+}
+.enlace:hover {
+    transform: translateY(-1px);
+}
+.button-7 {
+    box-sizing: border-box;
+    color: #fff;
+    display: inline-block;
+    font-family: -apple-system,system-ui,Segoe UI,Liberation Sans,sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.15385;
+    outline: none;
+    position: relative;
+    text-decoration: none;
+    user-select: none;
+    touch-action: manipulation;
+    vertical-align: baseline;
+    white-space: nowrap;
+}
+.button-7 {
+    background-color: #0095ff;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    box-shadow: inset 0 1px 0 0 hsla(0,0%,100%,.4);
+    cursor: pointer;
+    margin: 0;
+    padding: 8px .8em;
+    text-align: center;
+}
+.button-7:focus, .button-7:hover {
+    background-color: #07c;
+}
+.button-7:focus {
+    box-shadow: 0 0 0 4px rgba(0,149,255,.15);
+}
+.button-7:active {
+    background-color: #0064bd;
+    box-shadow: none;
+}
+.enlace {
+    transition: all 1s ease;
+}
+.enlace {
+    cursor: pointer;
+    margin-top: 20px;
+}
+.enlace:hover {
+    text-decoration: underline;
+    color: #63b8ec;
+}
+.loading-spinner {
+    color: #fff;
+}
+.loading-spinner {
+    margin-bottom: 25px;
+}
+.disabled-link {
+    opacity: .5;
+    pointer-events: none;
+}
+.disabled-link {
+    cursor: not-allowed;
+}
+.alto {
+    height: 360px;
+    display: inline-block;
+}
+.borde-unidad {
+    border: 1px dashed #ccc;
+    padding: 6px;
+    cursor: pointer;
+}
+body.theme-dark .borde-unidad {
+    border: 1px dashed #414561;
+}
