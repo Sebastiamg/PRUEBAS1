@@ -77,7 +77,7 @@ import axios from 'axios';
 import { marked } from 'marked';
 import { CATEGORIAS, preguntasDeCategoria, faqPorId, buscarFaq } from '../services/botFaq.js';
 import { erikUrl, inferirPose, POSES_SALUDO } from '../services/erik.js';
-import { irContenidoLibro, esTemaAjeno, filtrarMenuDocente, interpretar, buscarLibros, buscarModulos, palabrasProtegidas, menuPrimerNivel, abrirLibroDigital } from '../services/botAcciones.js';
+import { irContenidoLibro, esTemaAjeno, filtrarMenuDocente, interpretar, pidePlanificacion, buscarLibros, buscarModulos, palabrasProtegidas, menuPrimerNivel, abrirLibroDigital } from '../services/botAcciones.js';
 const TIPS = [
   '¿En qué te puedo ayudar?',
   '¿Buscas algún libro? Yo te lo abro.',
@@ -85,8 +85,10 @@ const TIPS = [
   'Pregúntame por tus cursos y evaluaciones.',
   'Hola, soy Eri. ¿Te ayudo?',
 ];
+import historicoMixin from '../mixins/historicomix.js';
 export default {
   name: 'AIChat',
+  mixins: [historicoMixin],
   props: {
     // Menú del rol del usuario (el mismo del sidebar): define a qué módulos puede ir el asistente
     menuItems: { type: Array, default: () => [] }
@@ -218,6 +220,13 @@ export default {
       this.addMessage(userMessage, 'user');
       this.saveMessagesToSessionStorage();
 
+      // Planificaciones de sus libros: Eri entrega los archivos para descargar
+      const plani = pidePlanificacion(userMessage);
+      if (plani) {
+        await this.manejarPlanificaciones(plani);
+        return;
+      }
+
       // Acciones que no necesitan IA (abrir libro, etc.): funcionan aunque Gemini falle o no tenga cuota
       const intencion = interpretar(userMessage, palabrasProtegidas(this.menuDocente, this.librosUsuario));
       if (intencion && intencion.tipo === 'abrir_libro') {
@@ -322,6 +331,7 @@ export default {
       const libro = { idlibro: l.idlibro, idasignatura: l.idasignatura, nombrelibro: l.nombrelibro, nombreasignatura: l.nombreasignatura, weblibro: l.weblibro };
       return [
         { tipo: 'abrir_libro', etiqueta: 'Abrir libro digital', libro },
+        { tipo: 'planificaciones_libro', etiqueta: 'Descargar planificaciones', libro },
         { tipo: 'contenido_libro', etiqueta: 'Ver contenido del libro', libro },
         this.accionMenu(),
       ];
@@ -393,6 +403,7 @@ export default {
     opcionesPrincipales() {
       return [
         { tipo: 'listar_libros', etiqueta: 'Abrir un libro', pagina: 0 },
+        { tipo: 'listar_planificaciones', etiqueta: 'Descargar planificaciones', pagina: 0 },
         { tipo: 'listar_modulos', etiqueta: 'Ir a una sección' },
         { tipo: 'preguntar', etiqueta: 'Preguntas frecuentes' },
       ];
@@ -428,6 +439,101 @@ export default {
       }
     },
 
+    // ===== Planificaciones =====
+    libroAccion(l) {
+      return { idlibro: l.idlibro, idasignatura: l.idasignatura, nombrelibro: l.nombrelibro, nombreasignatura: l.nombreasignatura, weblibro: l.weblibro };
+    },
+
+    // Si escribió de qué libro (y coincide uno) va directo a sus archivos; si no, elige el libro
+    async manejarPlanificaciones(pedido) {
+      let libros = [];
+      try {
+        libros = await this.cargarLibrosUsuario();
+      } catch (error) {
+        return this.mostrarListaPlanificaciones(0);
+      }
+      const hayFiltro = pedido.terminos.length || pedido.curso !== null;
+      const encontrados = hayFiltro ? buscarLibros(libros.map(l => ({ ...l, weblibro: l.weblibro || '-' })), pedido).slice(0, 8) : [];
+      if (encontrados.length === 1) return this.mostrarPlanificaciones(this.libroAccion(encontrados[0]));
+      if (encontrados.length > 1) {
+        this.addMessage('¿De cuál de estos libros quieres las planificaciones?', 'model', encontrados.map(l => ({ tipo: 'planificaciones_libro', etiqueta: l.nombrelibro, libro: this.libroAccion(l) })));
+        this.saveMessagesToSessionStorage();
+        return;
+      }
+      return this.mostrarListaPlanificaciones(0);
+    },
+
+    async mostrarListaPlanificaciones(pagina) {
+      const POR_PAGINA = 8;
+      this.isLoading = true;
+      try {
+        const libros = await this.cargarLibrosUsuario();
+        if (!libros.length) {
+          this.addMessage('No tienes libros asignados en este período.', 'model', [this.accionMenu()]);
+          return;
+        }
+        const desde = pagina * POR_PAGINA;
+        const acciones = libros.slice(desde, desde + POR_PAGINA).map(l => ({ tipo: 'planificaciones_libro', etiqueta: l.nombrelibro, libro: this.libroAccion(l) }));
+        if (desde + POR_PAGINA < libros.length) acciones.push({ tipo: 'listar_planificaciones', etiqueta: 'Ver más libros', pagina: pagina + 1, sinEco: true });
+        acciones.push(this.accionMenu());
+        this.addMessage('¿De qué libro quieres las planificaciones?', 'model', acciones);
+      } catch (error) {
+        this.addMessage('No pude consultar tus libros en este momento. Intenta de nuevo en unos minutos.', 'model', [this.accionMenu()]);
+      } finally {
+        this.isLoading = false;
+        this.saveMessagesToSessionStorage();
+      }
+    },
+
+    async mostrarPlanificaciones(libro) {
+      const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
+      const otras = { tipo: 'listar_planificaciones', etiqueta: 'Otro libro', pagina: 0, sinEco: true };
+      // Demo y colegios externos tienen permisos propios: se descarga desde la página del libro, que ya los aplica
+      if (usuario.id_group == 9 || usuario.id_group == 16) {
+        this.addMessage('Las planificaciones de **' + libro.nombrelibro + '** están en la página del libro, pestaña **Planificaciones**.', 'model', [{ tipo: 'contenido_libro', etiqueta: 'Ver contenido del libro', libro }, this.accionMenu()]);
+        this.saveMessagesToSessionStorage();
+        return;
+      }
+      this.isLoading = true;
+      try {
+        const res = await this.$http.get(this.$server_url + 'planificacion_asignatura/' + libro.idlibro);
+        const lista = Array.isArray(res.data) ? res.data : [];
+        if (!lista.length) {
+          this.addMessage('**' + libro.nombrelibro + '** todavía no tiene planificaciones publicadas.', 'model', [otras, this.accionMenu()]);
+          return;
+        }
+        const acciones = lista.map(p => ({
+          tipo: 'descargar_planificacion',
+          etiqueta: '⬇ ' + p.nombreplanificacion,
+          plan: { idplanificacion: p.idplanificacion, nombreplanificacion: p.nombreplanificacion, descripcionplanificacion: p.descripcionplanificacion },
+          libro,
+        }));
+        acciones.push(otras, this.accionMenu());
+        this.addMessage('Planificaciones de **' + libro.nombrelibro + '**. Haz clic en la que quieras descargar:', 'model', acciones);
+      } catch (error) {
+        this.addMessage('No pude consultar las planificaciones. Intenta de nuevo en unos minutos.', 'model', [this.accionMenu()]);
+      } finally {
+        this.isLoading = false;
+        this.saveMessagesToSessionStorage();
+      }
+    },
+
+    // Misma descarga (y mismo historial) que la página del libro
+    descargarPlan(plan, libro) {
+      const u = JSON.parse(localStorage.getItem('usuario') || '{}');
+      this.saveHistoricoVisitas(u.institucion_idInstitucion, u.idusuario, u.id_group, libro.idasignatura, libro.nombreasignatura, 16, {
+        user_nombre: u.nombres,
+        user_apellido: u.apellidos,
+        user_email: u.email,
+        user_cedula: u.cedula,
+        recurso_accion: 'descargar',
+        recurso_tipo: 'planificacion',
+        recurso_nombre: plan.nombreplanificacion,
+        recurso_detalle: plan.descripcionplanificacion,
+      });
+      window.open(this.$server_url + 'descargar-planificacion/' + plan.idplanificacion, '_blank');
+    },
+
     mostrarModulos() {
       const items = menuPrimerNivel(this.menuDocente);
       if (!items.length) {
@@ -444,7 +550,7 @@ export default {
 
     async ejecutarAccion(accion) {
       // El usuario "dice" la opción que eligió, para que la conversación se lea natural
-      if (['listar_libros', 'listar_modulos', 'preguntar', 'menu_principal', 'abrir_submenu'].includes(accion.tipo) && !accion.sinEco) {
+      if (['listar_libros', 'listar_planificaciones', 'listar_modulos', 'preguntar', 'menu_principal', 'abrir_submenu'].includes(accion.tipo) && !accion.sinEco) {
         this.addMessage(accion.etiqueta.replace(' ▸', ''), 'user');
       }
       switch (accion.tipo) {
@@ -456,6 +562,14 @@ export default {
           return this.mostrarLibros(accion.pagina || 0);
         case 'listar_modulos':
           return this.mostrarModulos();
+        case 'listar_planificaciones':
+          return this.mostrarListaPlanificaciones(accion.pagina || 0);
+        case 'planificaciones_libro':
+          this.addMessage(accion.libro.nombrelibro, 'user');
+          return this.mostrarPlanificaciones(accion.libro);
+        case 'descargar_planificacion':
+          this.descargarPlan(accion.plan, accion.libro);
+          return;
         case 'abrir_submenu': {
           const acciones = accion.hijos.map(h => ({ tipo: 'ir_modulo', etiqueta: h.nombre, url: h.url, externo: h.externo }));
           acciones.push(this.accionMenu());
@@ -660,8 +774,8 @@ export default {
     right: 24px;
     z-index: 1000;
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
+    flex-direction: row; /* el globo va al lado de Eri, no encima */
+    align-items: center;
     gap: 10px;
 }
 #chat-toggle {
@@ -693,7 +807,8 @@ export default {
 }
 .erik-tip {
     position: relative;
-    max-width: 220px;
+    width: max-content;
+    max-width: min(220px, calc(100vw - 140px));
     background: #fff;
     color: #14306b;
     font-size: 13px;

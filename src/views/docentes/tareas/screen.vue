@@ -1,15 +1,16 @@
 <template>
     <div>
         <div v-if="plista == true">
-            <list v-on:tarea="recuperar" v-on:estado="menu" v-on:cantidad="n => $emit('cantidad', n)">
+            <list :key="claveLista" v-on:tarea="recuperar" v-on:estado="menu" v-on:cantidad="n => $emit('cantidad', n)">
                 <button slot="acciones" type="button" class="ts-nueva" @click="setNuevo">
                     <feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Agregar tarea
                 </button>
             </list>
         </div>
-        <div>
-            <nueva-tarea v-if="pnuevo == true" v-on:estado="menu"></nueva-tarea>
-        </div>
+        <!-- Nueva tarea en una ventana, sin salir del listado -->
+        <vs-popup class="ts-popup" title="Nueva tarea" :active.sync="modalNuevo">
+            <nueva-tarea v-if="modalNuevo" :en-modal="true" v-on:estado="cerrarNuevo"></nueva-tarea>
+        </vs-popup>
         <div>
             <editar v-if="peditar == true" :tarea="tr.tarea" v-on:estado="menu"></editar>
         </div>
@@ -39,6 +40,8 @@ export default {
             },
             plista: true,
             pnuevo: false,
+            modalNuevo: false,
+            claveLista: 0,
             peditar: false,
             pcalificar: false,
         }
@@ -48,10 +51,12 @@ export default {
     },
     methods: {
         setNuevo(){
-            this.plista = false;
-            this.pnuevo = true;
-            this.peditar = false;
-            this.pcalificar = false;
+            this.modalNuevo = true;
+        },
+        // Cierra la ventana; si se guardó, el listado se vuelve a cargar
+        cerrarNuevo(guardado){
+            this.modalNuevo = false;
+            if (guardado) this.claveLista++;
         },
         menu(item){
             this.plista = item.plista
@@ -65,6 +70,21 @@ export default {
     },
 }
 </script>
+
+<style>
+.ts-popup .vs-popup { width: 760px; max-width: 96vw; border-radius: 16px; overflow: visible; background: #fff; }
+.ts-popup .vs-popup--header { border-radius: 16px 16px 0 0; }
+.ts-popup .vs-popup--content { border-radius: 0 0 16px 16px; }
+.ts-popup .vs-popup--header { background: #fff; border-bottom: 1px solid #e2e8f0; }
+.ts-popup .vs-popup--title h3 { font-size: 1.05rem; font-weight: 600; color: #0f172a; }
+.ts-popup .vs-popup--content { max-height: 78vh; overflow-y: auto; margin: 0; padding: 20px 24px 0; width: auto; }
+body.theme-dark .ts-popup .vs-popup--content { background: #171e49 !important; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .ts-popup .vs-popup { background: #171e49; }
+body.theme-dark .ts-popup .vs-popup--header { background: #171e49; border-bottom: 1px solid #414561; }
+body.theme-dark .ts-popup .vs-popup--title h3 { color: #ebeefd; }
+/* ==== fin modo oscuro ==== */
+</style>
 
 <style scoped>
 button, select, input, textarea { font-family: inherit; }

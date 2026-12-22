@@ -1,150 +1,61 @@
 <template>
-<div class="vx-col md:w-full w-full mb-base">
-    <vx-card>
-        <!-- <div class="vx-col w-full mb-base">
-            <vs-button @click="volver()" style="display:inline" color="dark" type="border">Volver</vs-button> &nbsp;
-            <h4 style="display:inline">{{titulo}} </h4>
-        </div> -->
-        <div class="vx-row mt-4">
-            <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-5" align="left">
-                <div style="font-size: 12px; ">Nombre: </div>
-                <!-- <vs-input type="text" class="inputx w-full mb-6" v-model="adaptacion.nombre" maxlength="100" placeholder="Nombre del documento" /> -->
-                <p class="caja-texto">{{adaptacion.nombre}} </p>
-            </div>
-            <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-5" align="left">
-                <div style="font-size: 12px; ">Descripción: </div>
-                <p class="caja-texto">{{adaptacion.descripcion}} </p>
-                <!-- <vs-input type="text" class="inputx w-full mb-6" v-model="adaptacion.descripcion" maxlength="100" placeholder="Descripción del documento" /> -->
-            </div>
-            <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-5" align="left">
-                <div style="font-size: 12px; ">Asignatura: </div>
-                <!-- <v-select class="mb-4 w-full" v-model="asignaturaSelect" :options="asignaturas" label="nombreasignatura" :reduce="asignaturas => asignaturas" /> -->
-                <p class="caja-texto">{{adaptacion.nombreasignatura}} </p>
-            </div>
-            <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mb-base" align="left">
-                <div style="font-size: 12px; ">Estado: </div>
-                <p class="caja-texto">
-                    <label v-if="adaptacion.estado" class="text-success"> Disponible </label>
-                    <label v-else class="text-danger"> Inactivo </label>
-                </p>
-            </div>
-            <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mt-5" align="left">
-                <div class="borde-unidad">
-                    <b>Unidad 1:</b> <br>
-                    <div v-if="adaptacion.unidad1 != undefined && adaptacion.unidad1 != null">
-                        <div v-if="adaptacion.unidad1.length > 0">
-                            <label v-if="adaptacion.unidad1[0].archivo.length > long_name_file"> {{adaptacion.unidad1[0].archivo.substr(0,long_name_file)}}.....{{adaptacion.unidad1[0].ext}} </label>
-                            <label v-else> {{adaptacion.unidad1[0].archivo}} </label>
-                            <br>
-                            <vx-tooltip v-if="grupo_usuario == 1 || grupo_usuario == 6 || grupo_usuario == 9 ||  grupo_usuario == 16" text="Descargar archivo en mi equipo" position="bottom" style="display: inline-block" color="success">
-                                <vs-button style="display: inline" class="m-1" @click="descargaArchivo(adaptacion.unidad1[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border">Descargar</vs-button>
-                            </vx-tooltip>
-                            <vx-tooltip style="display: inline-block;" text="Visualizar archivo" position="bottom" color="primary">
-                                <vs-button style="display: inline" @click="mostrarArchivo(adaptacion.unidad1,1)" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border">Visualizar</vs-button>
-                            </vx-tooltip>
-                        </div>
-                        <div v-else><i>Unidad 1 no disponible por el momento.</i></div>
-                    </div>
-                </div>
-            </div>
-            <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mt-5" align="left">
-                <div class="borde-unidad">
-                    <b>Unidad 2:</b> <br>
-                    <div v-if="adaptacion.unidad2 != undefined && adaptacion.unidad2 != null">
-                        <div v-if="adaptacion.unidad2.length > 0">
-                            <label v-if="adaptacion.unidad2[0].archivo.length > long_name_file"> {{adaptacion.unidad2[0].archivo.substr(0,long_name_file)}}.....{{adaptacion.unidad2[0].ext}} </label>
-                            <label v-else> {{adaptacion.unidad2[0].archivo}} </label>
-                            <br>
-                            <vx-tooltip v-if="grupo_usuario == 1 || grupo_usuario == 6 || grupo_usuario == 9  || grupo_usuario == 16" text="Descargar archivo en mi equipo" position="bottom" style="display: inline-block" color="success">
-                                <vs-button style="display: inline" class="m-1" @click="descargaArchivo(adaptacion.unidad2[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border">Descargar</vs-button>
-                            </vx-tooltip>
-                            <vx-tooltip style="display: inline-block;" text="Visualizar archivo" position="bottom" color="primary">
-                                <vs-button style="display: inline" @click="mostrarArchivo(adaptacion.unidad2,2)" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border">Visualizar</vs-button>
-                            </vx-tooltip>
-                        </div>
-                        <div v-else><i>Unidad 2 no disponible por el momento.</i></div>
-                    </div>
-                </div>
-            </div>
-            <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mt-5" align="left">
-                <div class="borde-unidad">
-                    <b>Unidad 3:</b> <br>
-                    <div v-if="adaptacion.unidad3 != undefined && adaptacion.unidad3 != null">
-                        <div v-if="adaptacion.unidad3.length > 0">
-                            <label v-if="adaptacion.unidad3[0].archivo.length > long_name_file"> {{adaptacion.unidad3[0].archivo.substr(0,long_name_file)}}.....{{adaptacion.unidad3[0].ext}} </label>
-                            <label v-else> {{adaptacion.unidad3[0].archivo}} </label>
-                            <br>
-                            <vx-tooltip v-if="grupo_usuario == 1 || grupo_usuario == 6 || grupo_usuario == 9 || grupo_usuario == 16" text="Descargar archivo en mi equipo" position="bottom" style="display: inline-block" color="success">
-                                <vs-button style="display: inline" class="m-1" @click="descargaArchivo(adaptacion.unidad3[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border">Descargar</vs-button>
-                            </vx-tooltip>
-                            <vx-tooltip style="display: inline-block;" text="Visualizar archivo" position="bottom" color="primary">
-                                <vs-button style="display: inline" @click="mostrarArchivo(adaptacion.unidad3,3)" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border">Visualizar</vs-button>
-                            </vx-tooltip>
-                        </div>
-                        <div v-else><i>Unidad 3 no disponible por el momento.</i></div>
-                    </div>
-                </div>
-            </div>
-            <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mt-5" align="left">
-                <div class="borde-unidad">
-                    <b>Unidad 4:</b> <br>
-                    <div v-if="adaptacion.unidad4 != undefined && adaptacion.unidad4 != null">
-                        <div v-if="adaptacion.unidad4.length > 0">
-                            <label v-if="adaptacion.unidad4[0].archivo.length > long_name_file"> {{adaptacion.unidad4[0].archivo.substr(0,long_name_file)}}.....{{adaptacion.unidad4[0].ext}} </label>
-                            <label v-else> {{adaptacion.unidad4[0].archivo}} </label>
-                            <br>
-                            <vx-tooltip v-if="grupo_usuario == 1 || grupo_usuario == 6 || grupo_usuario == 9 || grupo_usuario == 16" text="Descargar archivo en mi equipo" position="bottom" style="display: inline-block" color="success">
-                                <vs-button style="display: inline" class="m-1" @click="descargaArchivo(adaptacion.unidad4[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border">Descargar</vs-button>
-                            </vx-tooltip>
-                            <vx-tooltip style="display: inline-block;" text="Visualizar archivo" position="bottom" color="primary">
-                                <vs-button style="display: inline" @click="mostrarArchivo(adaptacion.unidad4,4)" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border">Visualizar</vs-button>
-                            </vx-tooltip>
-                        </div>
-                        <div v-else><i>Unidad 4 no disponible por el momento.</i></div>
-                    </div>
-                </div>
-            </div>
-            <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mt-5" align="left">
-                <div class="borde-unidad">
-                    <b>Unidad 5:</b> <br>
-                    <div v-if="adaptacion.unidad5 != undefined && adaptacion.unidad5 != null">
-                        <div v-if="adaptacion.unidad5.length > 0">
-                            <label v-if="adaptacion.unidad5[0].archivo.length > long_name_file"> {{adaptacion.unidad5[0].archivo.substr(0,long_name_file)}}.....{{adaptacion.unidad5[0].ext}} </label>
-                            <label v-else> {{adaptacion.unidad5[0].archivo}} </label>
-                            <br>
-                            <vx-tooltip v-if="grupo_usuario == 1 || grupo_usuario == 6 || grupo_usuario == 9 || grupo_usuario == 16" text="Descargar archivo en mi equipo" position="bottom" style="display: inline-block" color="success">
-                                <vs-button style="display: inline" class="m-1" @click="descargaArchivo(adaptacion.unidad5[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border">Descargar</vs-button>
-                            </vx-tooltip>
-                            <vx-tooltip style="display: inline-block;" text="Visualizar archivo" position="bottom" color="primary">
-                                <vs-button style="display: inline" @click="mostrarArchivo(adaptacion.unidad5,5)" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border">Visualizar</vs-button>
-                            </vx-tooltip>
-                        </div>
-                        <div v-else><i>Unidad 5 no disponible por el momento.</i></div>
-                    </div>
-                </div>
-            </div>
-            <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mt-5" align="left">
-                <div class="borde-unidad">
-                    <b>Unidad 6:</b> <br>
-                    <div v-if="adaptacion.unidad6 != undefined && adaptacion.unidad6 != null">
-                        <div v-if="adaptacion.unidad6.length > 0">
-                            <label v-if="adaptacion.unidad6[0].archivo.length > long_name_file"> {{adaptacion.unidad6[0].archivo.substr(0,long_name_file)}}.....{{adaptacion.unidad6[0].ext}} </label>
-                            <label v-else> {{adaptacion.unidad6[0].archivo}} </label>
-                            <br>
-                            <vx-tooltip v-if="grupo_usuario == 1 || grupo_usuario == 6 || grupo_usuario == 9 || grupo_usuario == 16" text="Descargar archivo en mi equipo" position="bottom" style="display: inline-block" color="success">
-                                <vs-button style="display: inline" class="m-1" @click="descargaArchivo(adaptacion.unidad6[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border">Descargar</vs-button>
-                            </vx-tooltip>
-                            <vx-tooltip style="display: inline-block;" text="Visualizar archivo" position="bottom" color="primary">
-                                <vs-button style="display: inline" @click="mostrarArchivo(adaptacion.unidad6,6)" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border">Visualizar</vs-button>
-                            </vx-tooltip>
-                        </div>
-                        <div v-else><i>Unidad 6 no disponible por el momento.</i></div>
-                    </div>
-                </div>
-            </div>
+<div class="pv">
+    <encabezado-curso v-if="grupo_usuario != 1" titulo="Propuesta metodológica" :subtitulo="adaptacion.nombre" icono="FileTextIcon" color="azul" :regresar-a="regresarA" />
+    <button v-else type="button" class="pv-volver" @click="volver()">
+        <feather-icon icon="ArrowLeftIcon" svgClasses="w-4 h-4" /> Regresar
+    </button>
 
+    <!-- Datos generales -->
+    <section class="pv-card pv-datos">
+        <div class="pv-dato pv-dato-ancho">
+            <span class="pv-etiqueta">Nombre</span>
+            <p class="pv-valor pv-valor-grande">{{ adaptacion.nombre }}</p>
         </div>
-    </vx-card>
+        <div v-if="adaptacion.descripcion" class="pv-dato pv-dato-ancho">
+            <span class="pv-etiqueta">Descripción</span>
+            <p class="pv-valor">{{ adaptacion.descripcion }}</p>
+        </div>
+        <div class="pv-dato">
+            <span class="pv-etiqueta">Asignatura</span>
+            <p class="pv-valor">{{ adaptacion.nombreasignatura }}</p>
+        </div>
+        <div class="pv-dato">
+            <span class="pv-etiqueta">Estado</span>
+            <p class="pv-valor">
+                <span v-if="adaptacion.estado" class="pv-estado pv-estado-ok">Disponible</span>
+                <span v-else class="pv-estado pv-estado-no">Inactivo</span>
+            </p>
+        </div>
+    </section>
+
+    <!-- Unidades -->
+    <div class="pv-barra">
+        <h2 class="pv-subtitulo">Documentos por unidad</h2>
+        <span class="pv-chip" :class="{ 'pv-chip-ok': disponibles > 0 }">{{ disponibles }} de 6 disponibles</span>
+    </div>
+    <div class="pv-grid">
+        <article v-for="u in unidades" :key="u.n" class="pv-unidad" :class="{ 'pv-unidad-vacia': !u.archivos.length }">
+            <div class="pv-unidad-cab">
+                <span class="pv-unidad-num">{{ u.n }}</span>
+                <b class="pv-unidad-titulo">Unidad {{ u.n }}</b>
+            </div>
+            <template v-if="u.archivos.length">
+                <p class="pv-archivo" :title="u.archivos[0].archivo">
+                    <feather-icon icon="FileTextIcon" svgClasses="w-4 h-4" class="pv-archivo-icono" />
+                    <span class="pv-archivo-nombre">{{ u.archivos[0].archivo }}</span>
+                </p>
+                <div class="pv-acciones">
+                    <button type="button" class="pv-boton" title="Visualizar archivo" @click="mostrarArchivo(u.archivos, u.n)">
+                        <feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Visualizar
+                    </button>
+                    <button v-if="puedeDescargar" type="button" class="pv-boton-sec" title="Descargar archivo en mi equipo" @click="descargaArchivo(u.archivos[0])">
+                        <feather-icon icon="ArrowDownIcon" svgClasses="w-4 h-4" /> Descargar
+                    </button>
+                </div>
+            </template>
+            <p v-else class="pv-no">Esta unidad no está disponible por el momento.</p>
+        </article>
+    </div>
 </div>
 </template>
 
@@ -153,9 +64,11 @@ import historicoMixin from "@/mixins/historicomix";
 import Vue from 'vue'
 import axios from 'axios'
 import vSelect from 'vue-select'
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
 export default {
     components: {
         'v-select': vSelect,
+        EncabezadoCurso,
     },
     mixins: [historicoMixin],
     data() {
@@ -209,6 +122,26 @@ export default {
         me.titulo = 'Ver contenido de la propuesta metodológica'
         // console.log(me.datosEditar)
         // console.log(me.datosEditar.unidad1[0])
+    },
+    computed: {
+        unidades() {
+            const a = this.adaptacion || {}
+            const lista = []
+            for (let n = 1; n <= 6; n++) lista.push({ n, archivos: Array.isArray(a['unidad' + n]) ? a['unidad' + n] : [] })
+            return lista
+        },
+        disponibles() {
+            return this.unidades.filter(u => u.archivos.length).length
+        },
+        puedeDescargar() {
+            const g = this.grupo_usuario
+            return g == 1 || g == 6 || g == 9 || g == 16
+        },
+        regresarA() {
+            if (this.grupo_usuario == 16) return '/colegios/propuestas2'
+            if (this.grupo_usuario == 10) return '/director/institucion/docentes/contenidos/libro/propuestas2'
+            return '/propuestas2'
+        },
     },
     methods: {
         descargaArchivo(item) {
@@ -319,4 +252,84 @@ export default {
     padding: 8px;
     border-radius: 5px;
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .caja-texto { border: 1px solid #414561; }
+/* ==== fin modo oscuro ==== */
+</style>
+
+<style scoped>
+.pv{ max-width: 1100px; }
+.pv-volver{ display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; padding: 7px 14px 7px 10px; font-size: 0.875rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; }
+.pv-volver:hover{ color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.pv-card{ background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.pv-datos{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; padding: 18px; margin-bottom: 22px; }
+.pv-dato{ min-width: 0; }
+.pv-dato-ancho{ grid-column: 1 / -1; }
+.pv-etiqueta{ font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #94a3b8; }
+.pv-valor{ margin: 2px 0 0; font-size: 0.95rem; line-height: 1.45; color: #334155; word-break: break-word; }
+.pv-valor-grande{ font-size: 1.1rem; font-weight: 600; color: #0f172a; }
+.pv-estado{ padding: 2px 10px; font-size: 0.78rem; font-weight: 600; border-radius: 999px; }
+.pv-estado-ok{ color: #047857; background: #ecfdf5; }
+.pv-estado-no{ color: #be123c; background: #fff1f2; }
+.pv-barra{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.pv-subtitulo{ margin: 0; font-size: 1.05rem; font-weight: 600; color: #0f172a; }
+.pv-chip{ padding: 2px 10px; font-size: 0.75rem; font-weight: 600; color: #64748b; background: #f1f5f9; border-radius: 999px; }
+.pv-chip-ok{ color: #047857; background: #ecfdf5; }
+.pv-grid{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1024px){ .pv-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px){ .pv-grid, .pv-datos{ grid-template-columns: 1fr; } }
+.pv-unidad{ display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease; }
+.pv-unidad:hover{ transform: translateY(-2px); border-color: #bae6fd; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08); }
+.pv-unidad-vacia{ background: #f8fafc; border-style: dashed; box-shadow: none; }
+.pv-unidad-vacia:hover{ transform: none; border-color: #e2e8f0; box-shadow: none; }
+.pv-unidad-cab{ display: flex; align-items: center; gap: 10px; }
+.pv-unidad-num{ display: grid; place-items: center; width: 32px; height: 32px; font-weight: 700; color: #0369a1; background: #f0f9ff; border-radius: 10px; }
+.pv-unidad-vacia .pv-unidad-num{ color: #94a3b8; background: #f1f5f9; }
+.pv-unidad-titulo{ color: #0f172a; }
+.pv-archivo{ display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.85rem; color: #475569; min-width: 0; }
+.pv-archivo-icono{ flex-shrink: 0; display: flex; color: #94a3b8; }
+.pv-archivo-nombre{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-acciones{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.pv-boton, .pv-boton-sec{ display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; font-size: 0.85rem; font-weight: 600; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
+.pv-boton{ flex: 1; color: #fff; background: #0284c7; border: 0; }
+.pv-boton:hover{ background: #0369a1; }
+.pv-boton-sec{ color: #475569; background: #fff; border: 1px solid #cbd5e1; }
+.pv-boton-sec:hover{ color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.pv-no{ margin: 0; font-size: 0.85rem; font-style: italic; color: #94a3b8; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .pv-volver { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pv-volver:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .pv-card { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pv-etiqueta { color: #9aa3c7; }
+body.theme-dark .pv-valor { color: #ebeefd; }
+body.theme-dark .pv-valor-grande { color: #ebeefd; }
+body.theme-dark .pv-estado-ok { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .pv-estado-no { color: hsl(345,75%,74%); background: hsla(356,100%,60%,.16); }
+body.theme-dark .pv-subtitulo { color: #ebeefd; }
+body.theme-dark .pv-chip { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .pv-chip-ok { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .pv-unidad { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pv-unidad:hover { border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .pv-unidad-vacia { background: #1b2252; }
+body.theme-dark .pv-unidad-vacia:hover { border-color: #414561; }
+body.theme-dark .pv-unidad-num { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .pv-unidad-vacia .pv-unidad-num { color: #9aa3c7; background: #222a5c; }
+body.theme-dark .pv-unidad-titulo { color: #ebeefd; }
+body.theme-dark .pv-archivo { color: #c2c6dc; }
+body.theme-dark .pv-archivo-icono { color: #9aa3c7; }
+body.theme-dark .pv-boton-sec { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pv-boton-sec:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .pv-no { color: #9aa3c7; }
+/* ==== fin modo oscuro ==== */
+</style>
+
+<style>
+.caja-texto {
+    border: 1px solid #ccc;
+    padding: 8px;
+    border-radius: 5px;
+}
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .caja-texto { border: 1px solid #414561; }
+/* ==== fin modo oscuro ==== */
 </style>

@@ -141,4 +141,26 @@ export default {
 .gl-definiciones{ margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: #334155; }
 .gl-def{ display: block; line-height: 1.45; }
 .gl-ejemplo{ display: block; margin-top: 2px; font-size: 0.85rem; font-style: italic; color: #64748b; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .gl-desc { color: #c2c6dc; }
+body.theme-dark .gl-buscador { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .gl-campo .gl-lupa { color: #9aa3c7; }
+body.theme-dark .gl-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .gl-idioma { background: #222a5c; }
+body.theme-dark .gl-idioma-op { color: #c2c6dc; }
+body.theme-dark .gl-idioma-activo { color: #ebeefd; background: #171e49; }
+body.theme-dark .gl-aviso { color: #c2c6dc; }
+body.theme-dark .gl-vacio { border: 1px dashed #414561; background: #171e49; }
+body.theme-dark .gl-vacio-icono { background: hsla(250,100%,60%,.16); color: hsl(262,75%,74%); }
+body.theme-dark .gl-vacio-titulo { color: #ebeefd; }
+body.theme-dark .gl-resultado { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .gl-palabra { border-bottom: 1px solid #414561; }
+body.theme-dark .gl-palabra-texto { color: #ebeefd; }
+body.theme-dark .gl-fonetica { color: hsl(262,75%,74%); }
+body.theme-dark .gl-uso { color: hsl(26,75%,74%); background: hsla(48,100%,60%,.16); }
+body.theme-dark .gl-sinonimos { color: hsl(201,75%,74%); }
+body.theme-dark .gl-tipo { color: hsl(201,75%,74%); }
+body.theme-dark .gl-definiciones { color: #ebeefd; }
+body.theme-dark .gl-ejemplo { color: #c2c6dc; }
+/* ==== fin modo oscuro ==== */
 </style>

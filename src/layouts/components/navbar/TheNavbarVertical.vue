@@ -106,3 +106,61 @@ export default {
     }
 }
 </script>
+
+<style lang="scss">
+/* Desplegable de notificaciones: más limpio y con aire */
+body .notification-dropdown.vx-navbar-dropdown { width: 380px; }
+body .notification-dropdown .vs-dropdown--menu {
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18), 0 4px 10px rgba(15, 23, 42, 0.08);
+  padding: 0 !important;
+}
+body .notification-dropdown .vs-dropdown--custom { padding: 0 !important; }
+body .notification-dropdown .notification-top {
+  background: #fff !important;
+  text-align: left !important;
+  padding: 16px 20px 8px !important;
+  border-radius: 15px 15px 0 0;
+}
+body .notification-dropdown .notification-top h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  color: #0f172a !important;
+}
+body .notification-dropdown .notification-top p {
+  margin: 10px 0 4px;
+  padding: 14px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #64748b !important;
+  font-size: 13.5px;
+  text-align: center;
+  opacity: 1 !important;
+}
+body .notification-dropdown .notification-top p:not(.ntf-vacio) { display: none; }
+body .notification-dropdown .vs-dropdown--menu--after { background: #fff !important; border-color: #e2e8f0 !important; }
+body .notification-dropdown .scroll-area--nofications-dropdown {
+  max-height: 24rem;
+  margin-bottom: 0 !important;
+  min-height: 8px;
+  background: #fff;
+  border-radius: 0 0 15px 15px;
+}
+body .notification-dropdown .bordered-items > li {
+  padding: 14px 20px !important;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 0.15s ease;
+}
+body .notification-dropdown .bordered-items > li:last-child { border-bottom: 0; }
+body .notification-dropdown .bordered-items > li:hover { background: #f0fdf4; }
+body .notification-dropdown .bordered-items h4 { font-weight: 600; color: #0f172a; }
+body .notification-dropdown .bordered-items small { color: #64748b; }
+body .notification-dropdown .notification-footer {
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  padding: 10px;
+  font-weight: 600;
+}
+</style>

@@ -164,4 +164,22 @@ export default {
 .vp-nombre{ font-size: 0.95rem; font-weight: 600; line-height: 1.3; color: #0f172a; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 @media (min-width: 640px){ .vp-grid{ grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1024px){ .vp-grid{ grid-template-columns: repeat(3, 1fr); } }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .vp-desc { color: #c2c6dc; }
+body.theme-dark .vp-tabs { border-bottom: 1px solid #414561; }
+body.theme-dark .vp-tab { color: #c2c6dc; }
+body.theme-dark .vp-tab:hover { color: #ebeefd; }
+body.theme-dark .vp-tab-activa { color: hsl(201,75%,74%); }
+body.theme-dark .vp-cuenta { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .vp-tab-activa .vp-cuenta { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
+body.theme-dark .vp-aviso { color: #c2c6dc; }
+body.theme-dark .vp-vacio { border: 1px dashed #414561; background: #171e49; }
+body.theme-dark .vp-vacio-icono { background: #222a5c; color: #9aa3c7; }
+body.theme-dark .vp-vacio-titulo { color: #ebeefd; }
+body.theme-dark .vp-card { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .vp-card:hover { border-color: hsla(199,70%,60%,.45); }
+body.theme-dark .vp-portada-caja { background: #222a5c; }
+body.theme-dark .vp-fecha { color: #9aa3c7; }
+body.theme-dark .vp-nombre { color: #ebeefd; }
+/* ==== fin modo oscuro ==== */
 </style>

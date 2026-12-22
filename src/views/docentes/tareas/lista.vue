@@ -23,7 +23,7 @@
     <ul v-else class="tl-lista">
         <li v-for="it in visibles" :key="it.n" class="tl-tarjeta">
             <div class="tl-cab">
-                <span class="tl-id">T{{ it.n }}</span>
+                <span class="tl-id">Tarea {{ it.n + 1 }}</span>
                 <div class="tl-cab-texto">
                     <a v-if="it.tr.tarea.nombre != null" class="tl-nombre" :title="it.tr.tarea.nombre" :href="$data_url+'tareas/'+it.tr.tarea.url" :download="it.tr.tarea.nombre" rel="noopener noreferrer">{{ it.tr.tarea.nombre }}</a>
                 </div>
@@ -84,7 +84,7 @@ export default {
     mixins: [historicomix],
     computed: {
         ...mapState(['tareas']),
-        // Tareas con su número original (T0, T1…)
+        // Tareas con su número original (Tarea 1, Tarea 2…)
         items() {
             return (this.tareas || []).map((tr, n) => ({ tr, n }))
         },
@@ -94,7 +94,7 @@ export default {
             if (q) {
                 lista = lista.filter(({ tr, n }) => {
                     const t = tr.tarea || {}
-                    return ['T' + n, t.nombre, t.descripcion, t.fecha_inicio, t.fecha_final, t.nombres_estudiante]
+                    return ['Tarea ' + (n + 1), t.nombre, t.descripcion, t.fecha_inicio, t.fecha_final, t.nombres_estudiante]
                         .some(v => v != null && String(v).toLowerCase().includes(q))
                 })
             }
@@ -270,4 +270,29 @@ button, select, input, textarea { font-family: inherit; }
 .tl-pag-activa, .tl-pag-activa:hover { color: #fff !important; background: #0284c7; border-color: #0284c7 !important; }
 @media (min-width: 640px) { .tl-datos { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 1100px) { .tl-lista { grid-template-columns: repeat(2, 1fr); } }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .tl-cantidad { color: #c2c6dc; }
+body.theme-dark .tl-buscar .tl-buscar-icono { color: #9aa3c7; }
+body.theme-dark .tl-buscar-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .tl-orden { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .tl-vacio { color: #c2c6dc; border: 1px dashed #414561; }
+body.theme-dark .tl-tarjeta { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .tl-id { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .tl-nombre { color: #ebeefd; }
+body.theme-dark .tl-nombre:hover { color: hsl(201,75%,74%); }
+body.theme-dark .tl-chip { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .tl-chip-ambar { color: hsl(26,75%,74%); background: hsla(48,100%,60%,.16); }
+body.theme-dark .tl-desc { color: #c2c6dc; }
+body.theme-dark .tl-datos { background: #1b2252; }
+body.theme-dark .tl-etiqueta { color: #9aa3c7; }
+body.theme-dark .tl-valor { color: #ebeefd; }
+body.theme-dark .tl-estado { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .tl-estado-verde { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); border-color: hsla(152,70%,60%,.45); }
+body.theme-dark .tl-acciones { border-top: 1px solid #414561; }
+body.theme-dark .tl-icono { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .tl-icono-ambar:hover { color: hsl(26,75%,74%); border-color: hsla(48,70%,60%,.45); background: hsla(48,100%,60%,.16); }
+body.theme-dark .tl-icono-peligro:hover { color: hsl(0,75%,74%); border-color: hsla(0,70%,60%,.45); background: hsla(0,86%,60%,.16); }
+body.theme-dark .tl-pag { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .tl-pag:hover:not(:disabled) { border-color: hsla(199,70%,60%,.45); color: hsl(201,75%,74%); }
+/* ==== fin modo oscuro ==== */
 </style>

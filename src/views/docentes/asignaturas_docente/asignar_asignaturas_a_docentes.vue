@@ -1582,4 +1582,41 @@ export default {
     justify-content: space-between;
   }
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .section-title-text { color: #ebeefd; }
+body.theme-dark .card-elegant { background: #171e49; }
+body.theme-dark .elegant-header { color: hsl(216,75%,74%); border: 1px solid hsla(207,70%,60%,.45); }
+body.theme-dark .elegant-header:hover { border-color: hsla(207,70%,60%,.45); }
+body.theme-dark .global-actions { background: #1b2252; }
+body.theme-dark .danger-card { border: 1px solid hsla(0,70%,60%,.45); }
+body.theme-dark .asignatura-card { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .asignatura-card:hover { border-color: #414561; }
+body.theme-dark .card-header { border-bottom: 1px solid #414561; }
+body.theme-dark .asignatura-title { color: #ebeefd; }
+body.theme-dark .asignatura-meta { color: #c2c6dc; }
+body.theme-dark .unidades-asignadas-section { background: hsla(136,100%,60%,.16); border: 1px solid hsla(139,70%,60%,.45); }
+body.theme-dark .unidad-item { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .unidad-text { color: #c2c6dc; }
+body.theme-dark .loading-text { color: #c2c6dc; }
+body.theme-dark .error-state { background: hsla(0,95%,60%,.16); }
+body.theme-dark .select-header { background: #1b2252; border-bottom: 1px solid #414561; color: #c2c6dc; }
+body.theme-dark .empty-icon { color: #9aa3c7; }
+body.theme-dark .empty-title { color: #c2c6dc; }
+body.theme-dark .empty-description { color: #9aa3c7; }
+body.theme-dark .filter-title { color: #c2c6dc; }
+body.theme-dark .elegant-serie-header { background: #1b2252; border: 1px solid #414561; }
+body.theme-dark .elegant-serie-header:hover { background: #222a5c; }
+body.theme-dark .elegant-serie-main-header { border: 1px solid hsla(207,70%,60%,.45); color: hsl(235,75%,74%); }
+body.theme-dark .elegant-serie-main-header:hover { border-color: hsla(207,70%,60%,.45); }
+body.theme-dark .elegant-sub-header { background: #1b2252; border: 1px solid #414561; }
+body.theme-dark .elegant-area-header .chevron-icon { color: #c2c6dc; }
+body.theme-dark .elegant-serie-header .chevron-icon { color: #c2c6dc; }
+body.theme-dark .elegant-sub-header .chevron-icon { color: #c2c6dc; }
+body.theme-dark .elegant-area-header .badge-light { color: #c2c6dc; }
+body.theme-dark .elegant-sub-header .badge-light { color: #c2c6dc; }
+body.theme-dark .serie-count { color: #c2c6dc; }
+body.theme-dark .section-title-text { color: #ebeefd; }
+body.theme-dark .card-elegant { background: #171e49; }
+body.theme-dark .global-actions { background: #1b2252; }
+/* ==== fin modo oscuro ==== */
 </style>

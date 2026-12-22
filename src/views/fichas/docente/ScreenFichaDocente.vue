@@ -1,29 +1,29 @@
 <template>
-    <div>
-        <vx-card
-        :title="'Asignatura: '+nombreasignatura"
-        title-color="success"
-        >
-            <div v-if="tipo !=0">
-                <vs-button color="primary" type="border" @click="tipo = 0;">← Regresar</vs-button>
-            </div>
-            <div v-if="tipo == 0">
-                <listadoFichaVue :listaDatos="listaDatos" @recharge="recharge" @changeEdit="changeEdit"/>
-            </div>
-            <div ><New v-if="tipo == 1" :ficha="ficha" @recharge="recharge" /></div>
-        </vx-card>
+    <div class="fd">
+        <encabezado-curso titulo="Fichas" :subtitulo="'Asignatura: ' + nombreasignatura" icono="ClipboardIcon" color="azul" regresar-a="/docente/libro/desgloselibro" />
+
+        <div v-if="tipo != 0" class="fd-volver">
+            <vs-button color="primary" type="border" @click="tipo = 0;">← Regresar</vs-button>
+        </div>
+        <div v-if="tipo == 0">
+            <div v-if="cargando" class="fd-aviso">Cargando…</div>
+            <listadoFichaVue v-else :modoTarjetas="true" :listaDatos="listaDatos" @recharge="recharge" @changeEdit="changeEdit"/>
+        </div>
+        <div><New v-if="tipo == 1" :ficha="ficha" @recharge="recharge" /></div>
     </div>
-    </template>
-    
-    <script>
+</template>
+
+<script>
     import vSelect from 'vue-select';
     import New from '../new.vue';
     import listadoFichaVue from '../listadoFicha.vue';
+    import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue';
     export default {
         components: {
             "v-select": vSelect,
             New,
             listadoFichaVue,
+            EncabezadoCurso,
         },
         data() {
             return {
@@ -31,6 +31,7 @@
                 tipo:0,
                 ficha:{},
                 nombreasignatura:'',
+                cargando:true,
             }
         },
         mounted() {
@@ -59,13 +60,23 @@
                         let id_asignatura = localStorage.idasignatura
                         let datos = res.data
                         me.listaDatos = datos.filter(p => p.id_asignatura == id_asignatura && p.estado == '1')
+                        me.cargando = false
                     })
                     .catch(error => {
                         console.log(error)
                         me.$vs.loading.close();
+                        me.cargando = false
                     })
             },
         },
     }
-    </script>
-    
+</script>
+
+<style scoped>
+.fd { max-width: 1100px; }
+.fd-volver { margin-bottom: 12px; }
+.fd-aviso { padding: 24px; text-align: center; font-size: 0.875rem; color: #64748b; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .fd-aviso { color: #c2c6dc; }
+/* ==== fin modo oscuro ==== */
+</style>

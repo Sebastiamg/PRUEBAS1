@@ -11,6 +11,12 @@ export default [{
         component: () =>
             import ('@/views/pedidos2/PrincipalPedidos.vue'),
     },
+    {
+        path: '/notificaciones-leidas',
+        name: 'notificaciones-leidas',
+        component: () =>
+            import ('@/views/pedidos2/NotificacionesLeidas.vue'),
+    },
     // Otras rutas específicas de pedidos
     {
         path: "/home/libreria",

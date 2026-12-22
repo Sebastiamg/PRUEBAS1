@@ -450,6 +450,42 @@ export default {
     .fc-buscar { width: 280px; }
     .fc-fila2 { grid-template-columns: 1fr 1fr; }
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .fc-btn { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .fc-btn:hover:not(:disabled) { background: #1b2252; }
+body.theme-dark .fc-btn-icono { color: #c2c6dc; }
+body.theme-dark .fc-btn-icono:hover:not(:disabled) { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); background: hsla(204,100%,60%,.16); }
+body.theme-dark .fc-btn-peligro:hover:not(:disabled) { color: hsl(0,75%,74%); border-color: hsla(0,70%,60%,.45); background: hsla(0,86%,60%,.16); }
+body.theme-dark .fc-panel { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .fc-barra-titulo { color: #ebeefd; }
+body.theme-dark .fc-cuenta { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .fc-buscar-icono { color: #9aa3c7; }
+body.theme-dark .fc-buscar-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .fc-lista { border: 1px solid #414561; }
+body.theme-dark .fc-fila + .fc-fila { border-top: 1px solid #414561; }
+body.theme-dark .fc-fila:hover { background: #1b2252; }
+body.theme-dark .fc-fila-icono { color: hsl(263,75%,74%); background: hsla(250,100%,60%,.16); }
+body.theme-dark .fc-fila-titulo { color: #ebeefd; }
+body.theme-dark .fc-fila-sub { color: #c2c6dc; }
+body.theme-dark .fc-estado-ok { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .fc-estado-no { color: hsl(0,75%,74%); background: hsla(0,86%,60%,.16); }
+body.theme-dark .fc-vacio { color: #c2c6dc; border: 1px dashed #414561; }
+body.theme-dark .fc-paginas-txt { color: #c2c6dc; }
+body.theme-dark .fc-modal { background: #171e49; }
+body.theme-dark .fc-modal-titulo { color: #ebeefd; }
+body.theme-dark .fc-modal-x { color: #c2c6dc; }
+body.theme-dark .fc-modal-x:hover { color: #ebeefd; background: #222a5c; }
+body.theme-dark .fc-modal-error { color: hsl(0,75%,74%); background: hsla(0,86%,60%,.16); border: 1px solid hsla(0,70%,60%,.45); }
+body.theme-dark .fc-label { color: #c2c6dc; }
+body.theme-dark .fc-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .fc-input::placeholder { color: #9aa3c7; }
+body.theme-dark .fc-opcion { background: #1b2252; border: 1px solid #414561; }
+body.theme-dark .fc-opcion-titulo { color: #ebeefd; }
+body.theme-dark .fc-opcion-sub { color: #c2c6dc; }
+body.theme-dark .fc-switch-bola { background: #171e49; }
+body.theme-dark .fc-btn-sec { color: #c2c6dc; background: #171e49; border-color: #414561; }
+body.theme-dark .fc-btn-sec:hover { background: #1b2252; }
+/* ==== fin modo oscuro ==== */
 </style>
 
 <style>
@@ -457,4 +493,8 @@ export default {
 .fc .fc-editor .ql-container { height: 220px; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; font-size: 0.9rem; }
 .fc .fc-editor .ql-toolbar { border-top-left-radius: 10px; border-top-right-radius: 10px; }
 .fc .fc-editor .ql-toolbar.ql-snow, .fc .fc-editor .ql-container.ql-snow { border-color: #cbd5e1; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .fc .fc-editor .ql-toolbar.ql-snow,
+body.theme-dark .fc .fc-editor .ql-container.ql-snow { border-color: #414561; }
+/* ==== fin modo oscuro ==== */
 </style>

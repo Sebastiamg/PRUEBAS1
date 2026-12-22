@@ -279,6 +279,12 @@ export default {
 .et .vs__dropdown-option--highlight { background: #0284c7; }
 .et .vs--multiple .vs__selected { padding: 1px 8px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 999px; color: #0369a1; }
 .et .vs--multiple .vs__deselect { fill: #0369a1; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .et .vs__dropdown-toggle { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .et .vs__selected { color: #ebeefd; }
+body.theme-dark .et .vs__dropdown-menu { border-color: #414561; }
+body.theme-dark .et .vs--multiple .vs__selected { background: hsla(204,100%,60%,.16); border: 1px solid hsla(201,70%,60%,.45); color: hsl(201,75%,74%); }
+/* ==== fin modo oscuro ==== */
 </style>
 
 <style scoped>
@@ -305,4 +311,19 @@ textarea.et-input { height: auto; min-height: 150px; padding: 10px 12px; line-he
 .et-btn-pri:hover { background: #0369a1; }
 @media (min-width: 640px) { .et-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .et-btn { flex: 1; justify-content: center; } }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .et-volver { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .et-volver:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .et-tarjeta { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .et-titulo { color: #ebeefd; }
+body.theme-dark .et-etiqueta { color: #ebeefd; }
+body.theme-dark .et-ayuda { color: #c2c6dc; }
+body.theme-dark .et-segmento { background: #222a5c; }
+body.theme-dark .et-seg { color: #c2c6dc; }
+body.theme-dark .et-seg-activo { color: #ebeefd; background: #171e49; }
+body.theme-dark .et-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .et-pie { border-top: 1px solid #414561; }
+body.theme-dark .et-btn-sec { color: #ebeefd; background: #171e49; border-color: #414561; }
+body.theme-dark .et-btn-sec:hover { background: #1b2252; }
+/* ==== fin modo oscuro ==== */
 </style>

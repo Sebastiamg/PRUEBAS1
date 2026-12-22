@@ -36,6 +36,11 @@
         <!-- Libros: un clic para entrar -->
         <section class="dh-libros" aria-labelledby="dh-t-libros">
           <h2 id="dh-t-libros" class="dh-titulo">Continúa con tus libros</h2>
+          <div v-if="seriesDisponibles.length > 1" class="dh-series" role="group" aria-label="Filtrar por serie">
+            <button type="button" class="dh-serie" :class="{ 'dh-serie-activa': !serie }" @click="serie = null">Todos</button>
+            <button v-for="s in seriesDisponibles" :key="s.id" type="button" class="dh-serie dh-serie-cap"
+              :class="{ 'dh-serie-activa': serie === s.id }" @click="serie = s.id">{{ s.nombre.toLowerCase() }}</button>
+          </div>
           <div v-if="!librosCargados" class="dh-grid-libros">
             <div v-for="i in 6" :key="i" class="dh-esqueleto dh-esqueleto-libro"></div>
           </div>
@@ -43,7 +48,7 @@
             Aún no tienes libros en este periodo. Cuando tu institución te los asigne aparecerán aquí.
           </p>
           <ul v-else class="dh-grid-libros">
-            <li v-for="l in librosVisibles.slice(0, 6)" :key="l.idlibro">
+            <li v-for="l in librosFiltrados.slice(0, 6)" :key="l.idlibro">
               <a href="#" class="dh-libro" :title="l.nombrelibro" @click.prevent="irDesgloseLibro(l)">
                 <img class="dh-portada" :src="portada(l)" :alt="l.nombrelibro" loading="lazy" @error="$event.target.style.visibility = 'hidden'">
                 <p class="dh-libro-nombre">{{ l.nombrelibro }}</p>
@@ -116,6 +121,8 @@ export default {
         usuario: {},
         libros: [],
         librosCargados: false,
+        serie: null,
+        series: [],
         agendaCargada: false,
         tickets: [],
         //variables para necesidades educativas
@@ -155,6 +162,17 @@ export default {
       // Misma regla que docentes/libros2.vue: solo libros con libro web
       librosVisibles() {
         return this.libros.filter(l => l.weblibro && String(l.weblibro).length > 3)
+      },
+      // Series de los libros del docente (filtro pequeño sobre los libros)
+      seriesDisponibles() {
+        const vistas = {}
+        this.series.forEach(s => {
+          if (this.librosVisibles.some(l => Number(l.id_serie) === Number(s.id_serie))) vistas[Number(s.id_serie)] = String(s.nombre_serie)
+        })
+        return Object.keys(vistas).map(id => ({ id: Number(id), nombre: vistas[id] }))
+      },
+      librosFiltrados() {
+        return this.serie ? this.librosVisibles.filter(l => Number(l.id_serie) === this.serie) : this.librosVisibles
       },
       proximos() {
         const hoy = new Date()
@@ -229,6 +247,13 @@ export default {
           })
           .catch(function () { me.librosCargados = true })
       },
+      // nombres de las series (mismo servicio que docentes/libros2.vue)
+      getSeries() {
+        const me = this
+        this.$http.get(this.$server_url + 'series_libros_doc/' + me.usuario.idusuario)
+          .then(function (r) { me.series = Array.isArray(r.data) ? r.data : [] })
+          .catch(function () {})
+      },
       getAgenda() {
         const me = this
         this.$store.dispatch('calendar/fetchEvents')
@@ -286,10 +311,10 @@ export default {
       let getPeriodo = localStorage.periodo_id
       if(getPeriodo == undefined || getPeriodo == ""){
         setTimeout(function(){
-          me.getLibros();
+          me.getLibros(); me.getSeries();
         }, 5000);
       }else{
-        me.getLibros();
+        me.getLibros(); me.getSeries();
       }
     },
 }
@@ -628,4 +653,15 @@ export default {
   .dh-agenda #simple-calendar-app .theme-default.cv-wrapper{ padding: 12px; }
   .dh-agenda #simple-calendar-app .theme-default .cv-weeks .cv-week{ min-height: 4.5rem; }
 }
+
+/* Filtro de series: píldoras pequeñas y discretas */
+.dh-series { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px; }
+.dh-serie {
+  border: 1px solid #e5e9f0; background: #fff; color: #94a3b8;
+  font-size: 11px; line-height: 1; padding: 5px 10px; border-radius: 999px;
+  cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+}
+.dh-serie-cap { text-transform: capitalize; }
+.dh-serie:hover { color: #475569; border-color: #cbd5e1; }
+.dh-serie-activa { background: #eef3fb; border-color: #c7d6ee; color: #1f4e9e; }
 </style>

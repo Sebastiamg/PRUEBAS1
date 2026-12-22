@@ -1,7 +1,7 @@
 <template>
 <div>
 <vx-card>
-    <div class="vx-row text-center mt-2">
+    <div class="vx-row text-center mt-2 cj-pasos">
     <div class="vx-col md:w-1/3" align="center">
         <button class="btnwizardSelect" id="btnNav1">1</button><br>
         Juego
@@ -20,17 +20,17 @@
 
 <div class="vx-row" v-if="tabActivo===1">
     <div class="vx-col md:w-1/2 w-full mt-5">
-    Asignatura:
+    <label class="cj-label">Asignatura</label>
     <v-select v-if="tipoUsuario===6" v-model="asignaturaSelected" :options="asignaturas" :dir="$vs.rtl ? 'rtl' : 'ltr'" disabled />
     <v-select v-else v-model="asignaturaSelected" :options="asignaturas" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
     </div>
     <div class="vx-col md:w-1/2 w-full mt-5">
-        Unidad
+        <label class="cj-label">Unidad</label>
         <v-select v-model="unidadSelected" :options="unidades" @input="getTemas()" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
     </div>
 
     <div class="vx-col w-full mt-5">
-        Temas:
+        <label class="cj-label">Temas</label>
         <v-select multiple :closeOnSelect="false" :options="temas" :reduce="temas => temas" label="nombre_tema" class="w-full" v-model="id_temas" />
     </div>
 
@@ -51,7 +51,7 @@
     </div>
 
     <div class="vx-col md:w-1/3 w-full mt-5">
-        Estado:
+        <label class="cj-label">Estado</label>
         <vs-switch vs-icon-on="check" color="success" v-model="juego.estado_juego" class="mt-2 w-full">
             <span slot="on">Activo</span>
             <span slot="off">Inactivo</span>
@@ -69,10 +69,10 @@
 
     <vs-divider></vs-divider>
 
-    <div class="vx-col md:w-1/2 w-full text-left">
-        <vs-button type="filled" @click="$router.go(-1)">Volver</vs-button>
+    <div class="vx-col md:w-1/2 w-full text-left cj-pie">
+        <vs-button type="border" color="dark" @click="volverJuegos()">Volver</vs-button>
     </div>
-    <div class="vx-col md:w-1/2 w-full text-right">
+    <div class="vx-col md:w-1/2 w-full text-right cj-pie">
         <vs-button type="filled" v-if="juego.id_juego==='' || juego.id_juego===undefined" @click="agregarJuego(1); pintartab(1)">Siguiente</vs-button>
         <vs-button type="filled" v-else @click="editarJuego(1); pintartab(2)">Siguiente</vs-button>
     </div>
@@ -86,10 +86,10 @@
     <div class="vx-row w-full">
         <vs-divider></vs-divider>
 
-        <div class="vx-col sm:w-1/2 w-full text-left">
-            <vs-button type="filled" @click="tabActivo=1; pintartab(1)">Atrás</vs-button>
+        <div class="vx-col sm:w-1/2 w-full text-left cj-pie">
+            <vs-button type="border" color="dark" @click="tabActivo=1; pintartab(1)">Atrás</vs-button>
         </div>
-        <div class="vx-col sm:w-1/2 w-full text-right">
+        <div class="vx-col sm:w-1/2 w-full text-right cj-pie">
             <vs-button type="filled" @click="tabActivo=3; getFicha(); pintartab(3)">Siguiente</vs-button>
         </div>
     </div>
@@ -156,10 +156,10 @@
 
     <vs-divider></vs-divider>
 
-    <div class="vx-col sm:w-1/2 w-full text-left">
-        <vs-button type="filled" @click="editarJuego(2); pintartab(2)">Atrás</vs-button>
+    <div class="vx-col sm:w-1/2 w-full text-left cj-pie">
+        <vs-button type="border" color="dark" @click="editarJuego(2); pintartab(2)">Atrás</vs-button>
     </div>
-    <div class="vx-col sm:w-1/2 w-full text-right">
+    <div class="vx-col sm:w-1/2 w-full text-right cj-pie">
         <vs-button type="filled" @click="guardarFicha(3);">Guardar Ficha</vs-button>
     </div>
 </div>
@@ -179,6 +179,8 @@
     import formrompecabezas from './form_rompecabezas.vue'
     import $ from 'jquery'
     export default {
+    // En modal: en lugar de volver con el historial, avisa a la pantalla que lo abrió
+    props: { enModal: { type: Boolean, default: false } },
         data(){
             return {
                 asignaturaSelected: '',
@@ -231,6 +233,10 @@
             me.getAsignaturas()
         },
         methods: {
+        volverJuegos() {
+            if (this.enModal) this.$emit('cerrar')
+            else this.$router.go(-1)
+        },
             getAsignaturas(){
                 let me = this
                 if( me.tipoUsuario === 1 ){
@@ -523,7 +529,7 @@
                         color:'success',
                         iconPack: 'feather',
                         icon:'icon-check'})
-                        me.$router.go(-1)
+                        me.volverJuegos()
                     })
                 .catch(function (error) {
                     me.$vs.loading.close()
@@ -574,4 +580,7 @@
         text-decoration: underline;
         cursor: pointer;
     }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .btnwizard { background-color: #171e49; }
+/* ==== fin modo oscuro ==== */
 </style>

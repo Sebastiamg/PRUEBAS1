@@ -203,6 +203,22 @@ export default {
     .rf-datos { grid-template-columns: 1fr 1fr; }
     .rf-dato-ancho { grid-column: 1 / -1; }
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .rf-tarjeta,
+body.theme-dark .rf-respuesta { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .rf-foro-titulo { color: #ebeefd; }
+body.theme-dark .rf-dato { background: #1b2252; border: 1px solid #414561; }
+body.theme-dark .rf-dato dt { color: #c2c6dc; }
+body.theme-dark .rf-dato dd { color: #ebeefd; }
+body.theme-dark .rf-seccion-titulo { color: #ebeefd; }
+body.theme-dark .rf-cuenta { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .rf-avatar { color: hsl(263,75%,74%); background: hsla(250,100%,60%,.16); }
+body.theme-dark .rf-resp-nombre { color: #ebeefd; }
+body.theme-dark .rf-resp-fecha { color: #c2c6dc; }
+body.theme-dark .rf-resp-pie { border-top: 1px solid #414561; }
+body.theme-dark .rf-puntaje-label { color: #c2c6dc; }
+body.theme-dark .rf-vacio { color: #c2c6dc; border: 1px dashed #414561; }
+/* ==== fin modo oscuro ==== */
 </style>
 
 <style>
@@ -210,4 +226,8 @@ export default {
 .rf .foro-detalle { border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
 .rf .foro-detalle .ql-container, .rf .rf-resp-texto .ql-container { border: 0; font-size: 0.9rem; }
 .rf .rf-resp-texto { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .rf .foro-detalle { border: 1px solid #414561; background: #171e49; }
+body.theme-dark .rf .rf-resp-texto { background: #1b2252; border: 1px solid #414561; }
+/* ==== fin modo oscuro ==== */
 </style>

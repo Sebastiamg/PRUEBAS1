@@ -458,6 +458,12 @@ export default {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .carga-drop { border: 2px dashed #555b82; color: #c2c6dc; }
+body.theme-dark .carga-drop-activo { background: hsla(219,100%,60%,.16); }
+body.theme-dark .carga-drop-icono { color: #9aa3c7; }
+body.theme-dark .carga-label { color: #c2c6dc; }
+/* ==== fin modo oscuro ==== */
 </style>
 
 <style>

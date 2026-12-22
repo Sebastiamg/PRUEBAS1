@@ -4,27 +4,32 @@
 
         <!-- ─── PANEL DE MARCA (izquierda) ─── -->
         <div class="brand-panel">
-            <div class="bp-shapes">
-                <div class="bp-shape s1"></div>
-                <div class="bp-shape s2"></div>
-                <div class="bp-shape s3"></div>
-                <div class="bp-shape s4"></div>
+            <div class="bp-glow g1"></div>
+            <div class="bp-glow g2"></div>
+
+            <div class="bp-top">
+                <img :src="logoBlanco" alt="Prolipa" class="bp-logo" />
             </div>
-            <div class="bp-content">
-                <div class="bp-logo-wrap">
-                    <i class="feather icon-book-open"></i>
+
+            <div class="bp-texto">
+                <h1 class="bp-titular">Tus libros, tus clases y tu gestión en un solo lugar.</h1>
+                <p class="bp-sub">Ingresa con tu usuario de Prolipa y continúa donde lo dejaste.</p>
+            </div>
+
+            <!-- Mosaico de portadas que sube despacio -->
+            <div class="bp-mosaico" aria-hidden="true">
+                <div class="bp-cols">
+                    <div v-for="(col, i) in columnas" :key="i" class="bp-col" :class="'c' + i">
+                        <img v-for="(src, j) in col.concat(col)" :key="j" :src="src" alt="" loading="lazy"
+                            @error="$event.target.style.display = 'none'" />
+                    </div>
                 </div>
-                <div class="bp-brand">Prolipa</div>
-                <p class="bp-tagline">Plataforma Educativa Digital</p>
-                <div class="bp-sep"></div>
-                <h3 class="bp-cta-title">¿Eres estudiante nuevo?</h3>
-                <p class="bp-cta-text">Regístrate para acceder a tareas, evaluaciones y contenido exclusivo de tu institución</p>
-                <button class="bp-btn" @click="showRegistro=1; sign_up_btn()">
-                    <i class="feather icon-user-plus"></i>
-                    Registrarme
-                </button>
-                <img src="./img/log.svg" class="bp-img" alt="" />
+                <div class="bp-fade bp-fade-top"></div>
+                <div class="bp-fade bp-fade-bottom"></div>
             </div>
+
+            <img src="/erik/login-eri.webp" class="bp-eri" alt="Eri, tu asistente Prolipa" />
+            <p class="bp-pie">© {{ new Date().getFullYear() }} Prolipa · Vanguardia en educación</p>
         </div>
 
         <!-- ─── PANEL DE CONTENIDO (derecha) ─── -->
@@ -44,66 +49,64 @@
             <!-- FORMULARIO LOGIN -->
             <div class="sign-in-panel">
                 <div class="login-card">
-                    <div class="lc-header">
-                        <!-- <div class="lc-icon"><i class="feather icon-log-in"></i></div> -->
-                        <img src="/logo.png" alt="Prolipa Logo" class="lc-main-logo" />
-                        <h2 class="lc-title">Bienvenidos a Prolipa</h2>
-                        <p class="lc-sub">Ingresa tus credenciales para continuar</p>
-                    </div>
+                    <img :src="logoNav" alt="Prolipa" class="lc-main-logo lc-logo-movil" />
 
-                    <div class="lc-fields">
+                    <div class="lc-tarjeta">
+                        <h2 class="lc-title">Bienvenido</h2>
+                        <p class="lc-sub">Ingresa con tu usuario y contraseña.</p>
+
+                        <div v-if="errors" class="lc-error">
+                            <i class="feather icon-alert-circle"></i> {{ errors }}
+                        </div>
+
+                        <label class="lc-label">Usuario</label>
                         <div class="lf-wrap" :class="{'lf-active': focusEmail}">
                             <i class="feather icon-user lf-ico"></i>
-                            <input class="lf-inp" type="text" v-model="user.email" placeholder="Usuario"
+                            <input class="lf-inp" type="text" v-model="user.email" placeholder="Tu usuario" autofocus
+                                autocomplete="username" autocapitalize="none" spellcheck="false" v-on:keyup.enter="login"
                                 @focus="focusEmail=true" @blur="focusEmail=false" />
                         </div>
+
+                        <label class="lc-label">Contraseña</label>
                         <div class="lf-wrap" :class="{'lf-active': focusPass}">
                             <i class="feather icon-lock lf-ico"></i>
-                            <input class="lf-inp" :type="showPassword ? 'text' : 'password'"
-                                v-on:keyup.enter="login" v-model="user.password" placeholder="Contraseña"
+                            <input class="lf-inp" :type="showPassword ? 'text' : 'password'" autocomplete="current-password"
+                                v-on:keyup.enter="login" v-model="user.password" placeholder="Tu contraseña"
                                 @focus="focusPass=true" @blur="focusPass=false" />
                             <i class="feather lf-eye" :class="showPassword ? 'icon-eye-off' : 'icon-eye'"
                                 @click="togglePassword"></i>
                         </div>
-                    </div>
 
-                    <div v-if="errors" class="lc-error">
-                        <i class="feather icon-alert-circle"></i> {{ errors }}
-                    </div>
+                        <div class="lc-forgot">
+                            <router-link to="/restaurar" class="forgot-lnk">¿Olvidaste tu contraseña?</router-link>
+                        </div>
 
-                    <button type="button" class="lc-btn" @click="login" :disabled="isLoading">
-                        <svg v-if="isLoading" class="lc-spin" viewBox="0 0 24 24" fill="none">
-                            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="30 70"/>
-                        </svg>
-                        <i v-else class="feather icon-arrow-right"></i>
-                        {{ isLoading ? 'Entrando...' : 'Iniciar sesión' }}
-                    </button>
-
-                    <div class="lc-forgot">
-                        <router-link to="/restaurar" class="forgot-lnk">
-                            <i class="feather icon-help-circle"></i> Olvidé mi contraseña
-                        </router-link>
+                        <button type="button" class="lc-btn" @click="login" :disabled="isLoading">
+                            <svg v-if="isLoading" class="lc-spin" viewBox="0 0 24 24" fill="none">
+                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="30 70"/>
+                            </svg>
+                            <i v-else class="feather icon-log-in"></i>
+                            {{ isLoading ? 'Ingresando…' : 'Ingresar' }}
+                        </button>
                     </div>
 
                     <div class="lc-services">
-                        <div class="srv-label">O accede a nuestros servicios</div>
                         <div class="srv-row">
-                            <div class="srv-card" @click="popupPreguntasFaq=true">
-                                <div class="srv-ico"><img width="28" height="28" src="https://cdn-icons-png.flaticon.com/512/9210/9210850.png" alt="FAQ"/></div>
-                                <span>Preguntas Frecuentes</span>
-                            </div>
-                            <div class="srv-card" @click="irRecursos()">
-                                <div class="srv-ico"><img width="28" height="28" src="https://cdn-icons-png.flaticon.com/128/4714/4714654.png" alt="Recursos"/></div>
+                            <button type="button" class="srv-card" @click="popupPreguntasFaq=true">
+                                <img width="22" height="22" src="https://cdn-icons-png.flaticon.com/512/9210/9210850.png" alt=""/>
+                                <span>Preguntas frecuentes</span>
+                            </button>
+                            <button type="button" class="srv-card" @click="irRecursos()">
+                                <img width="22" height="22" src="https://cdn-icons-png.flaticon.com/128/4714/4714654.png" alt=""/>
                                 <span>Recursos</span>
-                            </div>
+                            </button>
                         </div>
                     </div>
 
-                    <!-- Solo mobile -->
-                    <div class="mobile-reg">
-                        ¿Estudiante nuevo?
-                        <button class="mobile-reg-btn" @click="showRegistro=1; sign_up_btn()">Registrarme aquí</button>
-                    </div>
+                    <p class="mobile-reg">
+                        ¿Eres estudiante nuevo?
+                        <button class="mobile-reg-btn" @click="showRegistro=1; sign_up_btn()">Regístrate aquí</button>
+                    </p>
                 </div>
             </div>
 
@@ -151,6 +154,8 @@
 
 <script>
 import RegistroEstudiante from './RegistroEstudiante.vue'
+import logoNav from '@/assets/images/logo/logo-prolipa.png'
+import logoBlanco from '@/assets/images/logo/logo-prolipa-blanco.png'
 import { mapState, mapActions } from 'vuex'
 import Vue from 'vue'
 import Embed from 'v-video-embed'
@@ -160,6 +165,8 @@ import CarouselSlide from './components/carousel/CarouselSlide';
 export default {
     data() {
         return {
+            logoNav,
+            logoBlanco,
             popupPreguntasFaq: false,
             user: { email: '', password: '' },
             showPassword: false,
@@ -176,6 +183,12 @@ export default {
     },
     components: { Carousel, CarouselSlide, RegistroEstudiante },
     computed: {
+        // Portadas reales de libros Prolipa para el mosaico (si alguna no carga se oculta)
+        columnas() {
+            const carpetas = ['SinapsisLengua6_V2','TimeToLearn6','SinapsisNaturales6_V2','Iluminar_Robotica_Creativa_6_SG','SinapsisMatematica6_V2','Travel_for_English-6','DHI_6','Proyecto_el_arte_de_crear6','SinapsisSociales8_V2']
+            const urls = carpetas.map(c => this.$data_url + 'archivos/upload/libro/' + c + '/portada.png')
+            return [urls.slice(0,3), urls.slice(3,6), urls.slice(6,9)]
+        },
         ...mapState(['usuario']),
         ...mapState(['auth']),
         ...mapState(['errors']),
@@ -308,117 +321,42 @@ export default {
 .brand-panel {
     position: absolute;
     left: 0; top: 0; bottom: 0;
-    width: 42%;
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    width: 50%;
+    background: #0a55c0;
+    color: #fff;
     overflow: hidden;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
     transition: transform 0.9s cubic-bezier(0.77, 0, 0.175, 1);
     z-index: 10;
 }
-
-.bp-shapes { position: absolute; inset: 0; pointer-events: none; }
-
-.bp-shape {
-    position: absolute;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.06);
-}
-.s1 { width: 380px; height: 380px; top: -130px; right: -90px; }
-.s2 { width: 250px; height: 250px; bottom: -80px; left: -70px; opacity: 0.04; }
-.s3 { width: 110px; height: 110px; top: 52%; right: 12%; opacity: 0.05; }
-.s4 { width: 60px; height: 60px; top: 25%; left: 10%; opacity: 0.08; }
-
-.bp-content {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 40px 32px;
-    color: white;
-    gap: 0;
-    width: 100%;
-}
-
-.bp-logo-wrap {
-    width: 72px; height: 72px;
-    background: rgba(255,255,255,0.1);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 22px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 30px; color: #7dd3fc;
-    margin-bottom: 16px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
-}
-
-.bp-brand {
-    font-size: 30px; font-weight: 800;
-    color: white; letter-spacing: -0.5px;
-    margin-bottom: 6px;
-}
-
-.bp-tagline {
-    font-size: 13px;
-    color: rgba(255,255,255,0.55);
-    margin-bottom: 28px;
-}
-
-.bp-sep {
-    width: 48px; height: 2px;
-    background: rgba(255,255,255,0.18);
-    border-radius: 2px;
-    margin-bottom: 24px;
-}
-
-.bp-cta-title {
-    font-size: 18px; font-weight: 700;
-    color: white;
-    margin-bottom: 10px;
-}
-
-.bp-cta-text {
-    font-size: 13px;
-    color: rgba(255,255,255,0.62);
-    line-height: 1.65;
-    margin-bottom: 22px;
-    max-width: 240px;
-}
-
-.bp-btn {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 12px 28px;
-    background: rgba(255,255,255,0.11);
-    border: 1.5px solid rgba(255,255,255,0.28);
-    border-radius: 10px;
-    color: white; font-size: 14px; font-weight: 600;
-    cursor: pointer;
-    transition: all 0.25s ease;
-    font-family: 'Inter', sans-serif;
-    margin-bottom: 28px;
-    backdrop-filter: blur(4px);
-}
-
-.bp-btn:hover {
-    background: rgba(255,255,255,0.2);
-    border-color: rgba(255,255,255,0.5);
-    transform: translateY(-2px);
-}
-
-.bp-img {
-    width: 210px;
-    opacity: 0.65;
-    pointer-events: none;
-}
+.bp-glow { position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; }
+.g1 { width: 380px; height: 380px; left: -120px; top: -120px; background: rgba(47,127,251,0.45); }
+.g2 { width: 440px; height: 440px; right: -60px; bottom: -160px; background: rgba(56,189,248,0.2); }
+.bp-top { position: relative; z-index: 2; padding: 40px 48px 0; }
+.bp-logo { height: 46px; width: auto; display: block; }
+.bp-texto { position: relative; z-index: 2; padding: 48px 48px 0; }
+.bp-titular { font-size: 2.3rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.5px; max-width: 28rem; color: #fff; margin: 0; }
+.bp-sub { margin-top: 14px; max-width: 28rem; font-size: 15px; color: #d9eaff; line-height: 1.6; }
+.bp-mosaico { position: relative; flex: 1; margin-top: 32px; overflow: hidden; }
+.bp-cols { position: absolute; left: 48px; right: 48px; top: -16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.bp-col { display: flex; flex-direction: column; gap: 16px; animation: bpSubir 36s linear infinite; }
+.bp-col.c1 { margin-top: 48px; animation-delay: -6s; }
+.bp-col.c2 { animation-delay: -12s; }
+.bp-col img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 12px; box-shadow: 0 12px 28px rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.06); }
+@keyframes bpSubir { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+.bp-fade { position: absolute; left: 0; right: 0; pointer-events: none; }
+.bp-fade-top { top: 0; height: 64px; background: linear-gradient(to bottom, #0a55c0, rgba(10,85,192,0)); }
+.bp-fade-bottom { bottom: 0; height: 120px; background: linear-gradient(to top, #0a55c0, rgba(10,85,192,0)); }
+.bp-eri { position: absolute; right: 36px; bottom: 34px; height: 200px; width: auto; z-index: 3; pointer-events: none; filter: drop-shadow(0 12px 18px rgba(0,0,0,0.35)); }
+.bp-pie { position: relative; z-index: 2; padding: 0 48px 28px; font-size: 13px; color: #bcdaff; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .bp-col { animation: none; } }
 
 /* ─── CONTENT PANEL ─── */
 .content-panel {
     position: absolute;
     top: 0; bottom: 0; right: 0;
-    left: 42%;
+    left: 50%;
     background: #f8fafc;
     display: flex;
     flex-direction: column;
@@ -507,175 +445,57 @@ export default {
 }
 
 /* ─── LOGIN CARD ─── */
-.login-card {
-    width: 100%;
-    max-width: 400px;
-    display: flex; flex-direction: column; align-items: center;
-}
-
-.lc-header {
-    display: flex; flex-direction: column; align-items: center;
-    margin-bottom: 28px;
-}
-
-.lc-main-logo {
-    height: 48px;
-    width: auto;
-    object-fit: contain;
-    margin-bottom: 20px;
-}
-
-.lc-title {
-    font-size: 26px; font-weight: 800;
-    color: #1e293b; letter-spacing: -0.5px;
-    margin-bottom: 4px;
-}
-
-.lc-sub { font-size: 13px; color: #94a3b8; }
-
-.lc-fields {
-    width: 100%;
-    display: flex; flex-direction: column; gap: 12px;
-    margin-bottom: 16px;
-}
-
-.lf-wrap {
-    display: flex; align-items: center;
-    background: white;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 0 14px; height: 50px;
-    transition: all 0.2s ease;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-}
-
-.lf-wrap.lf-active {
-    border-color: #0ea5e9;
-    box-shadow: 0 0 0 3px rgba(14,165,233,0.12);
-}
-
-.lf-ico { font-size: 16px; color: #94a3b8; margin-right: 10px; flex-shrink: 0; }
-
-.lf-inp {
-    flex: 1; background: none; border: none; outline: none;
-    font-size: 14px; font-weight: 500; color: #1e293b;
-    font-family: 'Inter', sans-serif;
-}
-
-.lf-inp::placeholder { color: #aab4be; font-weight: 400; }
-
-.lf-eye {
-    font-size: 16px; color: #94a3b8; cursor: pointer;
-    margin-left: 8px; transition: color 0.2s;
-}
-.lf-eye:hover { color: #0ea5e9; }
-
-.lc-error {
-    width: 100%; font-size: 12.5px; color: #ef4444;
-    background: #fef2f2; border: 1px solid #fecaca;
-    border-radius: 8px; padding: 8px 12px; margin-bottom: 12px;
-    display: flex; align-items: center; gap: 6px;
-    font-family: 'Inter', sans-serif;
-}
-
-.lc-btn {
-    width: 100%; height: 50px;
-    background: linear-gradient(135deg, #1a1a2e, #0f3460);
-    color: white; border: none; border-radius: 12px;
-    font-size: 15px; font-weight: 700; font-family: 'Inter', sans-serif;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    cursor: pointer; transition: all 0.25s ease;
-    box-shadow: 0 4px 16px rgba(15,52,96,0.28);
-    margin-bottom: 14px;
-}
-
-.lc-btn:hover:not(:disabled) {
-    background: linear-gradient(135deg, #16213e, #1a4080);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(15,52,96,0.4);
-}
-
-.lc-btn:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
-.lc-btn i { font-size: 16px; }
-
-.lc-spin {
-    width: 18px; height: 18px;
-    animation: lspin 0.9s linear infinite;
-}
-
+.login-card { width: 100%; max-width: 416px; display: flex; flex-direction: column; align-items: stretch; }
+.lc-main-logo { height: 46px; width: auto; object-fit: contain; margin: 0 auto 28px; }
+.lc-tarjeta { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 32px; box-shadow: 0 1px 3px rgba(15,23,42,0.06); }
+.lc-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.3px; color: #0f172a; margin: 0; }
+.lc-sub { margin: 4px 0 0; font-size: 15px; color: #64748b; }
+.lc-label { display: block; margin: 20px 0 6px; font-size: 14px; font-weight: 500; color: #334155; }
+.lf-wrap { display: flex; align-items: center; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 0 14px; height: 48px; transition: all .2s ease; }
+.lf-wrap.lf-active { border-color: #2f7ffb; box-shadow: 0 0 0 4px #d9eaff; }
+.lf-ico { font-size: 18px; color: #94a3b8; margin-right: 10px; flex-shrink: 0; }
+.lf-inp { flex: 1; background: none; border: none; outline: none; font-size: 15px; color: #0f172a; font-family: 'Inter', sans-serif; }
+.lf-inp::placeholder { color: #94a3b8; }
+.lf-eye { font-size: 18px; color: #94a3b8; cursor: pointer; margin-left: 8px; transition: color .2s; }
+.lf-eye:hover { color: #0a55c0; }
+.lc-error { margin-top: 18px; font-size: 13.5px; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; }
+.lc-forgot { text-align: right; margin: 10px 0 0; }
+.forgot-lnk { font-size: 14px; font-weight: 500; color: #0a55c0; text-decoration: none; }
+.forgot-lnk:hover { text-decoration: underline; }
+.lc-btn { width: 100%; height: 48px; margin-top: 22px; background: #046ae7; color: #fff; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; font-family: 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: background .2s; box-shadow: 0 1px 2px rgba(15,23,42,0.1); }
+.lc-btn:hover:not(:disabled) { background: #0a55c0; }
+.lc-btn:disabled { opacity: .6; cursor: not-allowed; }
+.lc-btn i { font-size: 18px; }
+.lc-spin { width: 18px; height: 18px; animation: lspin .9s linear infinite; }
 @keyframes lspin { to { transform: rotate(360deg); } }
 
-.lc-forgot { width: 100%; text-align: right; margin-bottom: 24px; }
+.lc-services { margin-top: 18px; }
+.srv-row { display: flex; gap: 10px; }
+.srv-card { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; cursor: pointer; font-size: 13.5px; font-weight: 500; color: #475569; font-family: 'Inter', sans-serif; transition: all .2s; }
+.srv-card:hover { border-color: #59a2ff; color: #0a55c0; }
 
-.forgot-lnk {
-    font-size: 13px; color: #0ea5e9; text-decoration: none;
-    font-family: 'Inter', sans-serif;
-    display: inline-flex; align-items: center; gap: 4px;
-    transition: color 0.2s;
-}
-.forgot-lnk:hover { color: #0284c7; text-decoration: underline; }
-
-/* Servicios rápidos */
-.lc-services { width: 100%; }
-
-.srv-label {
-    font-size: 12px; color: #94a3b8; text-align: center;
-    font-family: 'Inter', sans-serif; margin-bottom: 12px;
-    display: flex; align-items: center; gap: 10px;
-}
-.srv-label::before, .srv-label::after {
-    content: ''; flex: 1; height: 1px; background: #e2e8f0;
-}
-
-.srv-row { display: flex; gap: 12px; justify-content: center; }
-
-.srv-card {
-    display: flex; flex-direction: column; align-items: center; gap: 6px;
-    cursor: pointer; transition: transform 0.2s; flex: 1; max-width: 150px;
-}
-.srv-card:hover { transform: translateY(-3px); }
-
-.srv-ico {
-    width: 58px; height: 58px; border-radius: 14px;
-    background: white; border: 1.5px solid #e2e8f0;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    transition: all 0.2s;
-}
-.srv-card:hover .srv-ico { border-color: #0ea5e9; box-shadow: 0 4px 14px rgba(14,165,233,0.18); }
-
-.srv-card span {
-    font-size: 11px; color: #64748b; text-align: center;
-    font-family: 'Inter', sans-serif;
-}
-
-/* Solo mobile */
-.mobile-reg {
-    margin-top: 20px; font-size: 13px; color: #64748b;
-    font-family: 'Inter', sans-serif; display: none; text-align: center;
-}
-.mobile-reg-btn {
-    background: none; border: none; color: #0ea5e9;
-    font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 13px;
-}
+.mobile-reg { margin: 22px 0 0; text-align: center; font-size: 14px; color: #64748b; font-family: 'Inter', sans-serif; }
+.mobile-reg-btn { background: none; border: none; color: #0a55c0; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 14px; }
+.mobile-reg-btn:hover { text-decoration: underline; }
+.lc-logo-movil { display: none; }
 
 /* ─── RESPONSIVE ─── */
-@media (max-width: 900px) {
-    .brand-panel { width: 38%; }
-    .content-panel { left: 38%; }
-    .bp-img { width: 160px; }
-    .bp-cta-text { font-size: 12px; }
+@media (max-width: 1100px) {
+    .bp-titular { font-size: 1.9rem; }
+    .bp-eri { height: 150px; right: 20px; }
 }
-
+@media (max-width: 900px) {
+    .brand-panel { width: 42%; }
+    .content-panel { left: 42%; }
+    .bp-eri { display: none; }
+    .bp-top, .bp-texto, .bp-pie { padding-left: 28px; padding-right: 28px; }
+    .bp-cols { left: 28px; right: 28px; }
+}
 @media (max-width: 680px) {
     .brand-panel { display: none; }
-    .mobile-reg { display: block; }
     .content-panel { left: 0; }
+    .lc-logo-movil { display: block; }
     .sign-in-panel { padding: 24px 16px; }
-}
-
-@media (max-width: 420px) {
-    .lc-title { font-size: 22px; }
-    .login-card { max-width: 100%; }
+    .lc-tarjeta { padding: 24px; }
 }
 </style>

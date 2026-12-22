@@ -463,6 +463,10 @@ export default {
     padding: 6px;
     cursor: pointer;
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .caja-texto { border: 1px solid #414561; }
+body.theme-dark .borde-unidad { border: 1px dashed #414561; }
+/* ==== fin modo oscuro ==== */
 </style>
 
 <style scoped>
@@ -535,6 +539,45 @@ export default {
 .pl-form .pl-modal-acciones { padding: 4px 0 20px; }
 @media (min-width: 768px) { .pl-lista { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1536px) { .pl-lista { grid-template-columns: repeat(3, 1fr); } }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .pl { color: #ebeefd; }
+body.theme-dark .pl-cantidad { color: #c2c6dc; }
+body.theme-dark .pl-buscar .pl-buscar-icono { color: #9aa3c7; }
+body.theme-dark .pl-buscar-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pl-vacio { color: #c2c6dc; border: 1px dashed #414561; }
+body.theme-dark .pl-tarjeta { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pl-avatar { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .pl-nombre { color: #ebeefd; }
+body.theme-dark .pl-fecha { color: #9aa3c7; }
+body.theme-dark .pl-nota-fila { background: #1b2252; }
+body.theme-dark .pl-etiqueta { color: #9aa3c7; }
+body.theme-dark .pl-nota { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .pl-nota-sin { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .pl-acciones { border-top: 1px solid #414561; }
+body.theme-dark .pl-btn-sec { color: #ebeefd; background: #171e49; border-color: #414561; }
+body.theme-dark .pl-btn-sec:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); background: hsla(204,100%,60%,.16); }
+body.theme-dark .pl-pag { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pl-pag:hover:not(:disabled) { border-color: hsla(199,70%,60%,.45); color: hsl(201,75%,74%); }
+body.theme-dark .pl-modal { background: #171e49; }
+body.theme-dark .pl-modal-titulo { color: #ebeefd; }
+body.theme-dark .pl-modal-sub { color: #c2c6dc; }
+body.theme-dark .pl-modal-x { color: #c2c6dc; }
+body.theme-dark .pl-modal-x:hover { background: #222a5c; color: #ebeefd; }
+body.theme-dark .pl-tabs { border-bottom: 1px solid #414561; }
+body.theme-dark .pl-tab { color: #c2c6dc; }
+body.theme-dark .pl-tab:hover { color: #ebeefd; }
+body.theme-dark .pl-tab-activa { color: hsl(201,75%,74%); }
+body.theme-dark .pl-archivo { background: #1b2252; border: 1px solid #414561; }
+body.theme-dark .pl-archivo-ico { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .pl-archivo-nom { color: #ebeefd; }
+body.theme-dark .pl-icono-btn { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pl-icono-btn:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); background: hsla(204,100%,60%,.16); }
+body.theme-dark .pl-contenido { color: #ebeefd; border: 1px solid #414561; }
+body.theme-dark .pl-form-error { color: hsl(0,75%,74%); background: hsla(0,86%,60%,.16); border: 1px solid hsla(0,70%,60%,.45); }
+body.theme-dark .pl-label { color: #c2c6dc; }
+body.theme-dark .pl-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pl-input::placeholder { color: #9aa3c7; }
+/* ==== fin modo oscuro ==== */
 </style>
 
 <style>
@@ -548,4 +591,8 @@ export default {
 .pl .pl-contenido p { margin: 0.4em 0; }
 .pl .pl-contenido a { color: #0284c7; text-decoration: underline; }
 .pl .pl-contenido blockquote { margin: 0.6em 0; padding-left: 12px; color: #475569; border-left: 3px solid #cbd5e1; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .pl .pl-contenido a { color: hsl(200,75%,74%); }
+body.theme-dark .pl .pl-contenido blockquote { color: #c2c6dc; border-left: 3px solid #414561; }
+/* ==== fin modo oscuro ==== */
 </style>

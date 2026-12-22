@@ -290,4 +290,38 @@ export default {
 @media (min-width: 1100px){
   .ca-cursos{ grid-template-columns: repeat(3, 1fr); }
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .ca-volver { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ca-volver:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .ca-desc { color: #c2c6dc; }
+body.theme-dark .ca-aviso { color: #c2c6dc; }
+body.theme-dark .ca-cab { border: 1px solid #414561; }
+body.theme-dark .ca-etiqueta { color: hsl(201,75%,74%); }
+body.theme-dark .ca-h1 { color: #ebeefd; }
+body.theme-dark .ca-resumen { color: #c2c6dc; }
+body.theme-dark .ca-h2 { color: #ebeefd; }
+body.theme-dark .ca-cuenta { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
+body.theme-dark .ca-vacio { border: 1px dashed #414561; background: #171e49; }
+body.theme-dark .ca-vacio-icono { background: #222a5c; color: #9aa3c7; }
+body.theme-dark .ca-vacio-titulo { color: #ebeefd; }
+body.theme-dark .ca-curso { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ca-curso-codigo-etq { color: #c2c6dc; }
+body.theme-dark .ca-curso-codigo { color: #ebeefd; }
+body.theme-dark .ca-curso-pie { border-top: 1px solid #414561; }
+body.theme-dark .ca-accion { color: hsl(201,75%,74%); }
+body.theme-dark .ca-accion:hover { background: hsla(204,100%,60%,.16); }
+body.theme-dark .ca-accion-peligro { color: hsl(0,75%,74%); }
+body.theme-dark .ca-accion-peligro:hover { background: hsla(0,86%,60%,.16); }
+body.theme-dark .ca-tabs { border-bottom: 1px solid #414561; }
+body.theme-dark .ca-tab { color: #c2c6dc; }
+body.theme-dark .ca-tab:hover { color: #ebeefd; }
+body.theme-dark .ca-tab-activa { color: hsl(201,75%,74%); }
+body.theme-dark .ca-recurso { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ca-recurso:hover { border-color: hsla(199,70%,60%,.45); }
+body.theme-dark .ca-flecha { color: #9aa3c7; }
+body.theme-dark .ca-azul { background: hsla(204,100%,60%,.16); color: hsl(200,75%,74%); }
+body.theme-dark .ca-violeta { background: hsla(250,100%,60%,.16); color: hsl(262,75%,74%); }
+body.theme-dark .ca-recurso-nombre { color: #ebeefd; }
+body.theme-dark .ca-recurso-sub { color: #c2c6dc; }
+/* ==== fin modo oscuro ==== */
 </style>

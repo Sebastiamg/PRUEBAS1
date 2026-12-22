@@ -150,4 +150,9 @@ export default {
     background-color: #f5f5f5;
     border-bottom: 1px solid #ddd;
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .width-libro-select { border: 1px solid #555b82; }
+body.theme-dark .docente-item { border: 1px solid #555b82; }
+body.theme-dark .docente-header { background-color: #222a5c; border-bottom: 1px solid #414561; }
+/* ==== fin modo oscuro ==== */
 </style>

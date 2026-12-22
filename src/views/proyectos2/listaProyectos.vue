@@ -55,7 +55,9 @@
                 <div class="pr-acciones">
                     <button type="button" class="pr-btn pr-btn-sec" title="Visualizar proyecto" @click="verWebQ(item)"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Ver</button>
                     <button type="button" class="pr-btn pr-btn-sec" title="Editar proyecto" @click="editaWebQ(item)"><feather-icon icon="EditIcon" svgClasses="w-4 h-4" /> Editar</button>
-                    <button type="button" class="pr-btn pr-btn-pri" title="Asignar proyecto a este curso" @click="confirmarAsignar(item)"><feather-icon icon="LinkIcon" svgClasses="w-4 h-4" /> Asignar al curso</button>
+                    <span v-if="!asignadosListos" class="pr-asignado pr-verificando">Verificando…</span>
+                    <span v-else-if="yaAsignado(item)" class="pr-asignado"><feather-icon icon="CheckCircleIcon" svgClasses="w-4 h-4" /> Ya asignado</span>
+                    <button v-else type="button" class="pr-btn pr-btn-pri" title="Asignar proyecto a este curso" @click="confirmarAsignar(item)"><feather-icon icon="LinkIcon" svgClasses="w-4 h-4" /> Asignar al curso</button>
                     <span class="pr-espacio"></span>
                     <button v-if="item.idusuario == miusuario.idusuario" type="button" class="pr-icono-btn pr-icono-btn-peligro" title="Eliminar proyecto" aria-label="Eliminar proyecto" @click="openConfirmEliminar(item)"><feather-icon icon="Trash2Icon" svgClasses="w-4 h-4" /></button>
                 </div>
@@ -83,7 +85,9 @@
                 </p>
                 <div class="pr-acciones">
                     <button type="button" class="pr-btn pr-btn-sec" title="Visualizar proyecto" @click="verWebQ(item)"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Ver</button>
-                    <button type="button" class="pr-btn pr-btn-pri" title="Asignar proyecto a este curso" @click="confirmarAsignar(item)"><feather-icon icon="LinkIcon" svgClasses="w-4 h-4" /> Asignar al curso</button>
+                    <span v-if="!asignadosListos" class="pr-asignado pr-verificando">Verificando…</span>
+                    <span v-else-if="yaAsignado(item)" class="pr-asignado"><feather-icon icon="CheckCircleIcon" svgClasses="w-4 h-4" /> Ya asignado</span>
+                    <button v-else type="button" class="pr-btn pr-btn-pri" title="Asignar proyecto a este curso" @click="confirmarAsignar(item)"><feather-icon icon="LinkIcon" svgClasses="w-4 h-4" /> Asignar al curso</button>
                     <template v-if="grupo_usuario == 1 && item.idusuario == miusuario.idusuario">
                         <button type="button" class="pr-btn pr-btn-sec" title="Editar proyecto" @click="editaWebQ(item)"><feather-icon icon="EditIcon" svgClasses="w-4 h-4" /> Editar</button>
                         <span class="pr-espacio"></span>
@@ -133,6 +137,11 @@
         <button v-for="p in totalPaginas" :key="p" type="button" class="pr-pag" :class="{ 'pr-pag-activa': p === pagina }" @click="pagina = p">{{ p }}</button>
         <button type="button" class="pr-pag" :disabled="pagina === totalPaginas" aria-label="Página siguiente" @click="pagina++"><feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" /></button>
     </div>
+
+    <!-- Crear / editar proyecto sin salir del listado -->
+    <vs-popup class="pr-popup" :title="editandoProyecto ? 'Editar proyecto' : 'Nuevo proyecto'" :active.sync="modalProyecto">
+        <docente-crea-proyecto v-if="modalProyecto" :en-modal="true" @cerrar="cerrarProyecto" />
+    </vs-popup>
 </div>
 </template>
 
@@ -152,6 +161,7 @@ export default {
     components: {
         'v-select': vSelect,
         EncabezadoCurso,
+        DocenteCreaProyecto: () => import('./docenteCreaProyecto.vue'),
     },
     mixins: [historicoMixin],
     data() {
@@ -171,6 +181,9 @@ export default {
             tmp_asignar: {},
             datos: {},
             proyectos_asignados: [],
+            asignadosListos: false,
+            modalProyecto: false,
+            editandoProyecto: false,
             datos: {},
             nombre_curso: '',
             tipo_asignatura: '',
@@ -287,7 +300,10 @@ export default {
                 return
             }
 
-            this.$router.push('/docente/crearProyecto2');
+            localStorage.removeItem('edita')
+            localStorage.removeItem('webq')
+            this.editandoProyecto = false
+            this.modalProyecto = true
         },
         editaWebQ(item) {
             let me = this;
@@ -302,7 +318,19 @@ export default {
             }
             localStorage.edita = true;
             localStorage.webq = JSON.stringify(item);
-            this.$router.push('/docente/crearProyecto2');
+            this.editandoProyecto = true
+            this.modalProyecto = true
+        },
+        // Cierra la ventana; si se guardó, se vuelve a cargar el listado
+        cerrarProyecto(guardado) {
+            this.modalProyecto = false
+            if (guardado) {
+                this.getProyectos()
+                this.proyectosAsignados()
+            }
+        },
+        yaAsignado(item) {
+            return this.proyectos_asignados.some(a => a.proyecto_id == item.id)
         },
           openConfirmEliminar(item) {
             let me = this;
@@ -508,12 +536,14 @@ export default {
             this.$http.get(this.$server_url + 'proyectos?curso='+me.tmp_asignar.curso)
             // axios.get('https://foro.prolipadigital.com.ec/cursos-proyectos?curso=' + me.tmp_asignar.curso)
                 .then(function (response) {
-                    me.proyectos_asignados = response.data
+                    me.proyectos_asignados = Array.isArray(response.data) ? response.data : []
+                    me.asignadosListos = true
                     // console.log(me.proyectos_asignados);
                     me.$vs.loading.close()
                 })
                 .catch(function (error) {
                     console.log(error + ' no se enlazo a la base a buscar proyectos asignados')
+                    me.asignadosListos = true
                     me.$vs.loading.close()
                 })
         },
@@ -787,7 +817,23 @@ export default {
 }
 </script>
 
+<style>
+.pr-popup .vs-popup { width: 980px; max-width: 96vw; border-radius: 16px; overflow: visible; background: #fff; }
+.pr-popup .vs-popup--header { border-radius: 16px 16px 0 0; }
+.pr-popup .vs-popup--content { border-radius: 0 0 16px 16px; }
+.pr-popup .vs-popup--header { background: #fff; border-bottom: 1px solid #e2e8f0; }
+.pr-popup .vs-popup--title h3 { font-size: 1.05rem; font-weight: 600; color: #0f172a; }
+.pr-popup .vs-popup--content { max-height: 80vh; overflow-y: auto; margin: 0; padding: 18px 24px 0; width: auto; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .pr-popup .vs-popup { background: #171e49; }
+body.theme-dark .pr-popup .vs-popup--header { background: #171e49; border-bottom: 1px solid #414561; }
+body.theme-dark .pr-popup .vs-popup--title h3 { color: #ebeefd; }
+/* ==== fin modo oscuro ==== */
+</style>
+
 <style scoped>
+.pr-asignado { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; font-size: 0.82rem; font-weight: 600; color: #047857; background: #ecfdf5; border-radius: 10px; }
+.pr-verificando { color: #64748b; background: #f1f5f9; }
 .pr { color: #0f172a; }
 /* Pestañas */
 .pr-tabs { display: flex; gap: 4px; margin-bottom: 18px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; }
@@ -851,4 +897,40 @@ export default {
 @media (min-width: 768px) { .pr-lista { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1536px) { .pr-lista { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 640px) { .pr-buscar, .pr-buscar-input, .pr-barra-der { width: 100%; } .pr-select { flex: 0 0 auto; } }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .pr-asignado { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .pr-verificando { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .pr { color: #ebeefd; }
+body.theme-dark .pr-tabs { border-bottom: 1px solid #414561; }
+body.theme-dark .pr-tab { color: #c2c6dc; }
+body.theme-dark .pr-tab:hover { color: #ebeefd; }
+body.theme-dark .pr-tab-activa { color: hsl(201,75%,74%); }
+body.theme-dark .pr-tab-n { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .pr-tab-activa .pr-tab-n { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
+body.theme-dark .pr-cantidad { color: #c2c6dc; }
+body.theme-dark .pr-select { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pr-buscar .pr-buscar-icono { color: #9aa3c7; }
+body.theme-dark .pr-buscar-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pr-vacio { color: #c2c6dc; border: 1px dashed #414561; }
+body.theme-dark .pr-tarjeta { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pr-icono-azul { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .pr-icono-violeta { color: hsl(263,75%,74%); background: hsla(250,100%,60%,.16); }
+body.theme-dark .pr-icono-verde { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .pr-nombre { color: #ebeefd; }
+body.theme-dark .pr-desc { color: #c2c6dc; }
+body.theme-dark .pr-chip-verde { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .pr-chip-rojo { color: hsl(0,75%,74%); background: hsla(0,86%,60%,.16); }
+body.theme-dark .pr-fechas { color: #9aa3c7; }
+body.theme-dark .pr-fechas b { color: #c2c6dc; }
+body.theme-dark .pr-aviso { color: hsl(0,75%,74%); }
+body.theme-dark .pr-acciones { border-top: 1px solid #414561; }
+body.theme-dark .pr-btn-sec { color: #ebeefd; background: #171e49; border-color: #414561; }
+body.theme-dark .pr-btn-sec:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); background: hsla(204,100%,60%,.16); }
+body.theme-dark .pr-btn-peligro { color: hsl(0,75%,74%); background: #171e49; border-color: hsla(0,70%,60%,.45); }
+body.theme-dark .pr-btn-peligro:hover { background: hsla(0,86%,60%,.16); border-color: hsla(0,70%,60%,.45); }
+body.theme-dark .pr-icono-btn { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pr-icono-btn-peligro:hover { color: hsl(0,75%,74%); border-color: hsla(0,70%,60%,.45); background: hsla(0,86%,60%,.16); }
+body.theme-dark .pr-pag { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pr-pag:hover:not(:disabled) { border-color: hsla(199,70%,60%,.45); color: hsl(201,75%,74%); }
+/* ==== fin modo oscuro ==== */
 </style>

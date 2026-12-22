@@ -1,6 +1,6 @@
 <template>
 <div v-if="usuario.id_group == '1'" class="sm">
-    <encabezado-curso titulo="Simuladores" subtitulo="Simuladores por asignatura y unidad, con enlace externo o HTML propio." icono="MonitorIcon" color="violeta" regresar-a="/home">
+    <encabezado-curso titulo="Simuladores" subtitulo="Simuladores por asignatura y unidad, con enlace externo o HTML propio." icono="MonitorIcon" color="violeta" :con-regresar="false">
         <button type="button" class="sm-btn sm-btn-sec" :disabled="cargando" @click="getSimuladores()"><feather-icon icon="RefreshCwIcon" svgClasses="w-4 h-4" /> Recargar</button>
         <button type="button" class="sm-btn sm-btn-pri" @click="abrirModalCrear()"><feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Crear simulador</button>
     </encabezado-curso>
@@ -47,9 +47,9 @@
                 <button type="button" class="sm-btn sm-btn-pri sm-btn-peq" @click="abrirSimulador(s)"><feather-icon icon="PlayIcon" svgClasses="w-4 h-4" /> Abrir</button>
                 <a v-if="tieneTutorial(s)" :href="s.link_tutorial" target="_blank" rel="noopener noreferrer" class="sm-btn sm-btn-sec sm-btn-peq"><feather-icon icon="VideoIcon" svgClasses="w-4 h-4" /> Tutorial</a>
                 <span class="sm-espacio"></span>
-                <button type="button" class="sm-icono sm-icono-ambar" title="Editar simulador" aria-label="Editar simulador" @click="abrirModalEditar(s)"><feather-icon icon="EditIcon" svgClasses="w-4 h-4" /></button>
-                <button v-if="s.estado == '1'" type="button" class="sm-icono sm-icono-peligro" title="Desactivar simulador" aria-label="Desactivar simulador" @click="pedirCambioEstado(s, 0)"><feather-icon icon="SlashIcon" svgClasses="w-4 h-4" /></button>
-                <button v-else type="button" class="sm-icono sm-icono-ok" title="Activar simulador" aria-label="Activar simulador" @click="pedirCambioEstado(s, 1)"><feather-icon icon="CheckCircleIcon" svgClasses="w-4 h-4" /></button>
+                <button type="button" class="sm-btn sm-btn-sec sm-btn-peq sm-tono-ambar" @click="abrirModalEditar(s)"><feather-icon icon="EditIcon" svgClasses="w-4 h-4" /> Editar</button>
+                <button v-if="s.estado == '1'" type="button" class="sm-btn sm-btn-sec sm-btn-peq sm-tono-peligro" @click="pedirCambioEstado(s, 0)"><feather-icon icon="SlashIcon" svgClasses="w-4 h-4" /> Desactivar</button>
+                <button v-else type="button" class="sm-btn sm-btn-sec sm-btn-peq sm-tono-ok" @click="pedirCambioEstado(s, 1)"><feather-icon icon="CheckCircleIcon" svgClasses="w-4 h-4" /> Activar</button>
             </div>
         </li>
     </ul>
@@ -514,15 +514,14 @@ export default {
 .sm-unidad { max-width: 100%; padding: 2px 9px; font-size: 0.72rem; font-weight: 500; color: #1d4ed8; background: #eff6ff; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sm-unidad-mas { color: #475569; background: #f1f5f9; cursor: help; }
 .sm-unidad-ninguna { color: #64748b; background: #f1f5f9; }
-.sm-acciones { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 14px; border-top: 1px solid #f1f5f9; }
+.sm-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 14px; border-top: 1px solid #f1f5f9; }
 .sm-espacio { flex: 1; }
-.sm-icono { display: grid; place-items: center; width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 9px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
-.sm-icono-ambar { color: #b45309; }
-.sm-icono-ambar:hover { background: #fffbeb; border-color: #fde68a; }
-.sm-icono-peligro { color: #dc2626; }
-.sm-icono-peligro:hover { background: #fef2f2; border-color: #fecaca; }
-.sm-icono-ok { color: #059669; }
-.sm-icono-ok:hover { background: #ecfdf5; border-color: #a7f3d0; }
+.sm-btn.sm-tono-ambar { color: #b45309; }
+.sm-btn.sm-tono-ambar:hover:not(:disabled) { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+.sm-btn.sm-tono-peligro { color: #dc2626; }
+.sm-btn.sm-tono-peligro:hover:not(:disabled) { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+.sm-btn.sm-tono-ok { color: #059669; }
+.sm-btn.sm-tono-ok:hover:not(:disabled) { background: #ecfdf5; border-color: #a7f3d0; color: #059669; }
 
 /* Paginación */
 .sm-paginas { display: flex; justify-content: center; gap: 6px; margin-top: 20px; }
@@ -583,4 +582,67 @@ export default {
     .sm-buscar { max-width: none; }
     .sm-modal-cuerpo { padding: 8px 16px 20px; }
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .sm-desc { color: #c2c6dc; }
+body.theme-dark .sm-aviso { color: #c2c6dc; }
+body.theme-dark .sm-btn-sec { color: #ebeefd; background: #171e49; border-color: #414561; }
+body.theme-dark .sm-btn-sec:hover:not(:disabled) { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .sm-barra { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .sm-chip { color: #c2c6dc; background: #1b2252; border: 1.5px solid #414561; }
+body.theme-dark .sm-chip:hover { border-color: #414561; }
+body.theme-dark .sm-chip-verde { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .sm-chip-rojo { color: hsl(0,75%,74%); background: hsla(0,86%,60%,.16); border-color: hsla(0,70%,60%,.45); }
+body.theme-dark .sm-chip-azul { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .sm-buscar .sm-buscar-icono { color: #9aa3c7; }
+body.theme-dark .sm-buscar-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .sm-vacio { background: #171e49; border: 1px dashed #414561; }
+body.theme-dark .sm-vacio-icono { color: hsl(262,75%,74%); background: hsla(250,100%,60%,.16); }
+body.theme-dark .sm-vacio-titulo { color: #ebeefd; }
+body.theme-dark .sm-tarjeta { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .sm-tarjeta-inactiva { background: #1b2252; }
+body.theme-dark .sm-tipo-externa { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .sm-tipo-html { color: hsl(263,75%,74%); background: hsla(250,100%,60%,.16); }
+body.theme-dark .sm-tipo-ruta { color: hsl(26,75%,74%); background: hsla(48,100%,60%,.16); }
+body.theme-dark .sm-estado-ok { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .sm-estado-off { color: hsl(0,75%,74%); background: hsla(0,86%,60%,.16); }
+body.theme-dark .sm-asignatura { color: hsl(201,75%,74%); }
+body.theme-dark .sm-nombre { color: #ebeefd; }
+body.theme-dark .sm-descripcion { color: #c2c6dc; }
+body.theme-dark .sm-unidad { color: hsl(224,75%,74%); background: hsla(214,100%,60%,.16); }
+body.theme-dark .sm-unidad-mas { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .sm-unidad-ninguna { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .sm-acciones { border-top: 1px solid #414561; }
+body.theme-dark .sm-btn.sm-tono-ambar { color: hsl(26,75%,74%); }
+body.theme-dark .sm-btn.sm-tono-ambar:hover:not(:disabled) { background: hsla(48,100%,60%,.16); border-color: hsla(48,70%,60%,.45); color: hsl(26,75%,74%); }
+body.theme-dark .sm-btn.sm-tono-peligro { color: hsl(0,75%,74%); }
+body.theme-dark .sm-btn.sm-tono-peligro:hover:not(:disabled) { background: hsla(0,86%,60%,.16); border-color: hsla(0,70%,60%,.45); color: hsl(0,75%,74%); }
+body.theme-dark .sm-btn.sm-tono-ok { color: hsl(161,75%,74%); }
+body.theme-dark .sm-btn.sm-tono-ok:hover:not(:disabled) { background: hsla(152,81%,60%,.16); border-color: hsla(152,70%,60%,.45); color: hsl(161,75%,74%); }
+body.theme-dark .sm-pag { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .sm-pag:hover:not(:disabled) { color: hsl(201,75%,74%); border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .sm-modal { background: #171e49; }
+body.theme-dark .sm-modal-titulo { color: #ebeefd; }
+body.theme-dark .sm-modal-x { color: #c2c6dc; }
+body.theme-dark .sm-modal-x:hover { color: #ebeefd; background: #222a5c; }
+body.theme-dark .sm-confirma-texto { color: #c2c6dc; }
+body.theme-dark .sm-label { color: #c2c6dc; }
+body.theme-dark .sm-opcional { color: #9aa3c7; }
+body.theme-dark .sm-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .sm-input::placeholder { color: #9aa3c7; }
+body.theme-dark .sm-contador { color: #9aa3c7; }
+body.theme-dark .sm-ayuda { color: #c2c6dc; }
+body.theme-dark .sm-ayuda code { background: #222a5c; }
+body.theme-dark .sm-origen { color: #c2c6dc; background: #171e49; border: 1.5px solid #414561; }
+body.theme-dark .sm-origen:hover { border-color: hsla(201,70%,60%,.45); background: #1b2252; }
+body.theme-dark .sm-origen-activo,
+body.theme-dark .sm-origen-activo:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .sm-origen-t { color: #ebeefd; }
+body.theme-dark .sm-origen-d { color: #c2c6dc; }
+body.theme-dark .sm-zona { color: #c2c6dc; background: #1b2252; border: 2px dashed #414561; }
+body.theme-dark .sm-zona:hover,
+body.theme-dark .sm-zona-arrastre { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .sm-zona-lleno { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .sm-zona-t { color: #ebeefd; }
+body.theme-dark .sm-vista { background: #171e49; border: 1px solid #414561; }
+/* ==== fin modo oscuro ==== */
 </style>

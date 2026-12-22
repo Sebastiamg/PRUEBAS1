@@ -1042,6 +1042,10 @@ export default {
     padding: 6px;
     cursor: pointer;
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .caja-texto { border: 1px solid #414561; }
+body.theme-dark .borde-unidad { border: 1px dashed #414561; }
+/* ==== fin modo oscuro ==== */
 </style>
 
 <style scoped>
@@ -1072,6 +1076,25 @@ export default {
 .vp-contenido img { max-width: 100%; height: auto; }
 .vp-sin { margin: 0; padding: 24px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
 @media (min-width: 768px) { .vp-fila { grid-template-columns: repeat(2, 1fr); } }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .vp { color: #ebeefd; }
+body.theme-dark .vp-tabs { border-bottom: 1px solid #414561; }
+body.theme-dark .vp-tab { color: #c2c6dc; }
+body.theme-dark .vp-tab:hover { color: #ebeefd; }
+body.theme-dark .vp-tab-activa { color: hsl(201,75%,74%); }
+body.theme-dark .vp-titulo { color: #ebeefd; }
+body.theme-dark .vp-tarjeta { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .vp-etiqueta { color: #9aa3c7; }
+body.theme-dark .vp-valor { color: #ebeefd; }
+body.theme-dark .vp-archivo { background: #1b2252; border: 1px solid #414561; }
+body.theme-dark .vp-archivo-ico { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .vp-archivo-nom { color: #ebeefd; }
+body.theme-dark .vp-icono-btn { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .vp-icono-btn:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); background: hsla(204,100%,60%,.16); }
+body.theme-dark .vp-chip { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .vp-contenido { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .vp-sin { color: #c2c6dc; border: 1px dashed #414561; }
+/* ==== fin modo oscuro ==== */
 </style>
 
 <style>
@@ -1085,4 +1108,8 @@ export default {
 .vp .vp-contenido p { margin: 0.4em 0; }
 .vp .vp-contenido a { color: #0284c7; text-decoration: underline; }
 .vp .vp-contenido blockquote { margin: 0.6em 0; padding-left: 12px; color: #475569; border-left: 3px solid #cbd5e1; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .vp .vp-contenido a { color: hsl(200,75%,74%); }
+body.theme-dark .vp .vp-contenido blockquote { color: #c2c6dc; border-left: 3px solid #414561; }
+/* ==== fin modo oscuro ==== */
 </style>

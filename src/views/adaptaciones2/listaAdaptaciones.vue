@@ -1,62 +1,59 @@
 <template>
-<div class="vx-col md:w-full w-full mb-base">
-    <vx-card>
-        <!-- <vs-button v-if="grupo_usuario==6" @click="$router.go(-1);" color="dark" type="border">Volver</vs-button> &nbsp; -->
-        <vs-button v-if="grupo_usuario==1" class="m-1" @click="crearAdaptacion()" color="success">Agregar</vs-button>
-        <vs-table max-items="20" search pagination :data="adaptaciones" style="margin-top:-20px" class="stripe">
-            <template slot="header">
-                <p>Total de adaptaciones curriculares registradas: <b>{{adaptaciones.length}}</b> </p>
-            </template>
-            <template slot="thead">
-                <vs-th>Nombre</vs-th>
-                <vs-th>Asignatura</vs-th>
-                <vs-th>Estado</vs-th>
-                <vs-th>Acciones</vs-th>
-            </template>
-            <template slot-scope="{data}">
-                <vs-tr :key="indextr" v-for="(tr, indextr) in data">
-                    <vs-td width="40%">
-                        {{data[indextr].nombre}} <br>
-                        <small>{{data[indextr].descripcion}}</small>
-                    </vs-td>
-                    <vs-td>
-                         {{tr.nombreasignatura}} <br>
-                        <label v-if="grupo_usuario == 1">
-                            <p class="text-danger" v-if="data[indextr].unidad1[0] == undefined"> Sin Unidad 1</p>
-                            <p class="text-danger" v-if="data[indextr].unidad2[0] == undefined"> Sin Unidad 2</p>
-                            <p class="text-danger" v-if="data[indextr].unidad3[0] == undefined"> Sin Unidad 3</p>
-                            <p class="text-danger" v-if="data[indextr].unidad4[0] == undefined"> Sin Unidad 4</p>
-                            <p class="text-danger" v-if="data[indextr].unidad5[0] == undefined"> Sin Unidad 5</p>
-                            <p class="text-danger" v-if="data[indextr].unidad6[0] == undefined"> Sin Unidad 6</p>
-                        </label>
-                    </vs-td>
-                    <vs-td>
-                        <small v-if="data[indextr].estado" class="text-success"> Publicado</small>
-                        <small v-else class="text-danger">Inactivo</small><br>
-                        <small> Actualizada: {{data[indextr].updated_at | fecha}} </small>
-                    </vs-td>
-                    <vs-td>
-                        <vx-tooltip v-if="grupo_usuario == 1" style="display: inline-block;" text="editar contenido" position="top" color="success">
-                            <vs-button @click="editarAdaptacion(data[indextr])" size="small" radius icon-pack="feather" icon="icon-edit" color="success" type="gradient"></vs-button>
-                        </vx-tooltip>
-                        <div v-if="usuario.id_group == 16">
-                            <vx-tooltip v-if="adaptacion.ver == '1'" style="display: inline-block;" text="ver contenido" position="top" color="primary">
-                                <vs-button @click="verAdaptacion(data[indextr])" size="small" radius icon-pack="feather" icon="icon-eye" color="primary" type="gradient"></vs-button>
-                            </vx-tooltip>
-                        </div>
-                        <div v-else>
-                            <vx-tooltip style="display: inline-block;" text="ver contenido" position="top" color="primary">
-                                <vs-button @click="verAdaptacion(data[indextr])" size="small" radius icon-pack="feather" icon="icon-eye" color="primary" type="gradient"></vs-button>
-                            </vx-tooltip>
-                        </div>
-                        <vx-tooltip v-if="grupo_usuario == 1" style="display: inline-block;" text="eliminar contenido" position="top" color="danger">
-                            <vs-button @click="openConfirmEliminar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-trash" color="danger" type="gradient"></vs-button>
-                        </vx-tooltip>
-                    </vs-td>
-                </vs-tr>
-            </template>
-        </vs-table>
-    </vx-card>
+<div class="ad">
+    <encabezado-curso titulo="Adaptaciones curriculares" subtitulo="Documentos por unidad para adaptar tus clases." icono="LayersIcon" color="violeta" regresar-a="/docente/cursos_asig_docente" :con-regresar="grupo_usuario != 1">
+        <button v-if="grupo_usuario == 1" type="button" class="ad-boton" @click="crearAdaptacion()">
+            <feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Agregar adaptación
+        </button>
+    </encabezado-curso>
+
+    <!-- Buscador y total -->
+    <div v-if="!cargando && adaptaciones.length" class="ad-barra">
+        <div class="ad-campo">
+            <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="ad-lupa" />
+            <input v-model="busqueda" class="ad-input" type="text" placeholder="Buscar por nombre o asignatura" aria-label="Buscar adaptación" autocomplete="off">
+        </div>
+        <span class="ad-total"><b>{{ filtradas.length }}</b> de {{ adaptaciones.length }} adaptaciones</span>
+    </div>
+
+    <div v-if="cargando" class="ad-aviso">Cargando adaptaciones…</div>
+    <div v-else-if="!adaptaciones.length" class="ad-vacio">
+        <span class="ad-vacio-icono"><feather-icon icon="LayersIcon" svgClasses="w-6 h-6" /></span>
+        <p class="ad-vacio-titulo">Todavía no hay adaptaciones curriculares</p>
+        <p class="ad-desc">Cuando se publiquen para esta asignatura aparecerán aquí.</p>
+    </div>
+    <div v-else-if="!filtradas.length" class="ad-vacio">
+        <span class="ad-vacio-icono"><feather-icon icon="SearchIcon" svgClasses="w-6 h-6" /></span>
+        <p class="ad-vacio-titulo">No encontramos «{{ busqueda }}»</p>
+        <p class="ad-desc">Prueba con otra palabra.</p>
+    </div>
+    <ul v-else class="ad-grid">
+        <li v-for="item in filtradas" :key="item.id">
+            <article class="ad-card">
+                <header class="ad-card-cab">
+                    <span class="ad-card-icono"><feather-icon icon="FileTextIcon" svgClasses="w-5 h-5" /></span>
+                    <div class="ad-card-titulo">
+                        <h2 class="ad-nombre">{{ item.nombre }}</h2>
+                        <span class="ad-asig">{{ item.nombreasignatura }}</span>
+                    </div>
+                    <span v-if="grupo_usuario == 1" class="ad-estado" :class="item.estado ? 'ad-estado-on' : 'ad-estado-off'">{{ item.estado ? 'Publicado' : 'Inactivo' }}</span>
+                </header>
+                <p v-if="item.descripcion" class="ad-descripcion">{{ item.descripcion }}</p>
+
+                <div class="ad-unidades" aria-label="Unidades con archivo">
+                    <span v-for="n in 6" :key="n" class="ad-unidad" :class="item['unidad' + n].length ? 'ad-unidad-si' : 'ad-unidad-no'" :title="item['unidad' + n].length ? 'Unidad ' + n + ' disponible' : (grupo_usuario == 1 ? 'Sin Unidad ' + n : 'Unidad ' + n + ' no disponible por el momento')">U{{ n }}</span>
+                </div>
+
+                <footer class="ad-pie">
+                    <span class="ad-fecha">Actualizada: {{ item.updated_at | fecha }}</span>
+                    <span class="ad-acciones">
+                        <button v-if="grupo_usuario == 1" type="button" class="ad-icono" title="Editar contenido" aria-label="Editar contenido" @click="editarAdaptacion(item)"><feather-icon icon="EditIcon" svgClasses="w-4 h-4" /></button>
+                        <button v-if="grupo_usuario == 1" type="button" class="ad-icono ad-icono-peligro" title="Eliminar contenido" aria-label="Eliminar contenido" @click="openConfirmEliminar(item)"><feather-icon icon="Trash2Icon" svgClasses="w-4 h-4" /></button>
+                        <button v-if="puedeVer" type="button" class="ad-ver" @click="verAdaptacion(item)">Ver unidades <feather-icon icon="ArrowRightIcon" svgClasses="w-4 h-4" /></button>
+                    </span>
+                </footer>
+            </article>
+        </li>
+    </ul>
 </div>
 </template>
 
@@ -65,6 +62,7 @@ import Vue from 'vue'
 import axios from 'axios'
 import vSelect from 'vue-select'
 import moment from "moment";
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
 Vue.filter('fecha', function (value) {
     if (value) {
         return moment(String(value)).format('YYYY-MM-DD HH:mm')
@@ -73,9 +71,22 @@ Vue.filter('fecha', function (value) {
 export default {
     components: {
         'v-select': vSelect,
+        EncabezadoCurso,
+    },
+    computed: {
+        puedeVer() {
+            return this.usuario && this.usuario.id_group == 16 ? this.adaptacion.ver == '1' : true
+        },
+        filtradas() {
+            const q = this.busqueda.trim().toLowerCase()
+            if (!q) return this.adaptaciones
+            return this.adaptaciones.filter(a => ((a.nombre || '') + ' ' + (a.nombreasignatura || '') + ' ' + (a.descripcion || '')).toLowerCase().includes(q))
+        },
     },
     data() {
         return {
+            busqueda: '',
+            cargando: true,
             tmpAdaptaciones: [],
             adaptaciones: [],
             edita: '',
@@ -179,11 +190,11 @@ export default {
     methods: {
         getAdaptaciones() {
               let me = this;
-            me.$vs.loading()
+            me.cargando = true
             if (me.grupo_usuario == 1) { //todas las propuestas metodologicas, para los administradores
                 this.$http.get(this.$server_url+'adaptaciones?admin=yes')
                     .then(res => {
-                        me.$vs.loading.close()
+                        me.cargando = false
                         let datos = res.data
                         for (let i = 0; i < datos.length; i++) {
                             //files
@@ -225,7 +236,7 @@ export default {
                     })
                     .catch(error => {
                         console.log(error)
-                        me.$vs.loading.close()
+                        me.cargando = false
                     })
             }
             if (me.grupo_usuario != 1) { //propuestas metodologicas ACTIVAS para los docentes
@@ -275,12 +286,12 @@ export default {
                             }
                         }
                         // console.log(me.tmpAdaptaciones, me.adaptaciones)
-                        me.$vs.loading.close()
+                        me.cargando = false
 
                     })
                     .catch(error => {
                         console.log(error)
-                        me.$vs.loading.close()
+                        me.cargando = false
                     })
             }
         },
@@ -439,8 +450,73 @@ export default {
 }
 </script>
 
-<style lang="css">
-.text-danger {
-    font-size: 11px;
-}
+<style scoped>
+.ad{ max-width: 1100px; }
+.ad-desc{ margin: 2px 0 0; font-size: 0.875rem; color: #64748b; }
+.ad-boton{ display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 18px; font-size: 0.875rem; font-weight: 600; color: #fff; background: #0284c7; border: 0; border-radius: 10px; cursor: pointer; }
+.ad-boton:hover{ background: #0369a1; }
+.ad-barra{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 20px; padding: 14px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.ad-campo{ position: relative; flex: 1; min-width: 12rem; }
+.ad-campo .ad-lupa{ position: absolute !important; left: 12px; top: 50%; transform: translateY(-50%); display: flex; color: #94a3b8; pointer-events: none; }
+.ad-input{ width: 100%; height: 40px; padding: 9px 12px 9px 34px; font-family: inherit; font-size: 0.95rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; }
+.ad-input:focus{ border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.ad-total{ font-size: 0.85rem; color: #64748b; }
+.ad-total b{ color: #334155; }
+.ad-aviso{ padding: 24px; text-align: center; font-size: 0.875rem; color: #64748b; }
+.ad-vacio{ display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 16px; background: #fff; }
+.ad-vacio-icono{ display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: #f5f3ff; color: #7c3aed; }
+.ad-vacio-titulo{ margin: 0; font-weight: 600; color: #334155; }
+.ad-grid{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 16px; }
+.ad-card{ display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+.ad-card:hover{ transform: translateY(-2px); border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1); }
+.ad-card-cab{ display: flex; align-items: flex-start; gap: 10px; }
+.ad-card-icono{ flex-shrink: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; color: #6d28d9; background: #f5f3ff; }
+.ad-card-titulo{ flex: 1; min-width: 0; }
+.ad-nombre{ margin: 0; font-size: 0.98rem; font-weight: 600; line-height: 1.3; color: #0f172a; word-break: break-word; }
+.ad-asig{ display: block; margin-top: 2px; font-size: 0.8rem; color: #0369a1; }
+.ad-estado{ flex-shrink: 0; padding: 2px 9px; font-size: 0.7rem; font-weight: 600; border-radius: 999px; }
+.ad-estado-on{ color: #047857; background: #ecfdf5; }
+.ad-estado-off{ color: #b91c1c; background: #fef2f2; }
+.ad-descripcion{ margin: 0; font-size: 0.85rem; line-height: 1.45; color: #475569; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ad-unidades{ display: flex; flex-wrap: wrap; gap: 6px; }
+.ad-unidad{ min-width: 32px; padding: 2px 8px; text-align: center; font-size: 0.72rem; font-weight: 600; border-radius: 999px; }
+.ad-unidad-si{ color: #0369a1; background: #e0f2fe; }
+.ad-unidad-no{ color: #94a3b8; background: #f1f5f9; text-decoration: line-through; }
+.ad-pie{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid #eef2f7; }
+.ad-fecha{ font-size: 0.72rem; color: #94a3b8; }
+.ad-acciones{ display: inline-flex; align-items: center; gap: 6px; }
+.ad-ver{ display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 14px; font-size: 0.85rem; font-weight: 600; color: #fff; background: #0284c7; border: 0; border-radius: 9px; cursor: pointer; }
+.ad-ver:hover{ background: #0369a1; }
+.ad-icono{ display: grid; place-items: center; width: 34px; height: 34px; color: #64748b; background: #fff; border: 1px solid #e2e8f0; border-radius: 9px; cursor: pointer; }
+.ad-icono:hover{ color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.ad-icono-peligro:hover{ color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+@media (min-width: 640px){ .ad-grid{ grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1024px){ .ad-grid{ grid-template-columns: repeat(3, 1fr); } }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .ad-desc { color: #c2c6dc; }
+body.theme-dark .ad-barra { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ad-campo .ad-lupa { color: #9aa3c7; }
+body.theme-dark .ad-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ad-total { color: #c2c6dc; }
+body.theme-dark .ad-total b { color: #ebeefd; }
+body.theme-dark .ad-aviso { color: #c2c6dc; }
+body.theme-dark .ad-vacio { border: 1px dashed #414561; background: #171e49; }
+body.theme-dark .ad-vacio-icono { background: hsla(250,100%,60%,.16); color: hsl(262,75%,74%); }
+body.theme-dark .ad-vacio-titulo { color: #ebeefd; }
+body.theme-dark .ad-card { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ad-card:hover { border-color: hsla(199,70%,60%,.45); }
+body.theme-dark .ad-card-icono { color: hsl(263,75%,74%); background: hsla(250,100%,60%,.16); }
+body.theme-dark .ad-nombre { color: #ebeefd; }
+body.theme-dark .ad-asig { color: hsl(201,75%,74%); }
+body.theme-dark .ad-estado-on { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .ad-estado-off { color: hsl(0,75%,74%); background: hsla(0,86%,60%,.16); }
+body.theme-dark .ad-descripcion { color: #c2c6dc; }
+body.theme-dark .ad-unidad-si { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
+body.theme-dark .ad-unidad-no { color: #9aa3c7; background: #222a5c; }
+body.theme-dark .ad-pie { border-top: 1px solid #414561; }
+body.theme-dark .ad-fecha { color: #9aa3c7; }
+body.theme-dark .ad-icono { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ad-icono:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .ad-icono-peligro:hover { color: hsl(0,75%,74%); background: hsla(0,86%,60%,.16); border-color: hsla(0,70%,60%,.45); }
+/* ==== fin modo oscuro ==== */
 </style>

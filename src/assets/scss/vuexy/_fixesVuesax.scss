@@ -627,3 +627,24 @@
 .view-upload {
     z-index: 52000;
 }
+// ======================================================================================
+// Botón de cerrar de las ventanas (popup): se ve en modo claro y oscuro
+// ======================================================================================
+.con-vs-popup .vs-popup .vs-popup--close {
+    color: #334155;
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.25);
+    &:hover {
+        color: #0f172a;
+        background: #f1f5f9;
+    }
+}
+
+.theme-dark .con-vs-popup .vs-popup .vs-popup--header .vs-popup--close {
+    color: #ebeefd !important;
+    background: #2a3270 !important;
+    box-shadow: 0 0 0 1px #5560a8, 0 2px 10px rgba(0, 0, 0, 0.5) !important;
+    &:hover {
+        background: #38428a !important;
+    }
+}

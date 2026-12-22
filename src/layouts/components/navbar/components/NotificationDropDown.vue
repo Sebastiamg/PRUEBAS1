@@ -5,7 +5,7 @@
     <vs-dropdown vs-custom-content vs-trigger-click class="cursor-pointer" @click="handleClick" v-if=" usuario.id_group == 11 || userRoot == true || usuario.id_group == 23 || usuario.id_group == 22">
         <div v-if="(contadorNoLeidos + (notificacionesProformas.length?notificacionesProformas.length:0)) > 0">
             <p>
-                <feather-icon icon="BellIcon" style=" background-color: #06d755; padding: 3px; border-radius: 50%; border: 5px solid #4de346; " class="cursor-pointer mt-1 sm:mr-6 mr-2" :badge="(contadorNoLeidos + (notificacionesProformas.length?notificacionesProformas.length:0))" />
+                <feather-icon icon="BellIcon" style=" background-color: #16c05a; padding: 4px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.45); box-shadow: 0 2px 8px rgba(0,0,0,0.18); " class="cursor-pointer mt-1 sm:mr-6 mr-2" :badge="(contadorNoLeidos + (notificacionesProformas.length?notificacionesProformas.length:0))" />
             </p>
         </div>
         <div v-else>
@@ -14,7 +14,7 @@
         <vs-dropdown-menu class="notification-dropdown dropdown-custom vx-navbar-dropdown">
             <div class="notification-top text-center p-5 bg-success text-white">
                 <h3 class="text-white">Notificaciones</h3>
-                <p class="opacity-75">
+                <p class="opacity-75" :class="{ 'ntf-vacio': notificacionesProformas.length === 0 && tmparregloNotificaciones.length === 0 }">
                     {{ notificacionesProformas.length === 0
                       ? (tmparregloNotificaciones.length === 0 ? "No hay Notificaciones" : "Lista de notificaciones")
                       : "Lista de notificaciones" }}
@@ -102,7 +102,7 @@
         <div>
             <div v-if="arregloNotificacionVerificacion.length > 0">
                 <p>
-                    <feather-icon icon="ActivityIcon" style=" background-color: #06d755; padding: 3px; border-radius: 50%; border: 5px solid #4de346; " class="cursor-pointer mt-1 sm:mr-6 mr-2" :badge="arregloNotificacionVerificacion.length" />
+                    <feather-icon icon="ActivityIcon" style=" background-color: #16c05a; padding: 4px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.45); box-shadow: 0 2px 8px rgba(0,0,0,0.18); " class="cursor-pointer mt-1 sm:mr-6 mr-2" :badge="arregloNotificacionVerificacion.length" />
                 </p>
             </div>
             <div v-else>
@@ -111,7 +111,7 @@
             <vs-dropdown-menu class="notification-dropdown dropdown-custom vx-navbar-dropdown">
                 <div class="notification-top text-center p-5 bg-success text-white">
                     <h3 class="text-white">Notificaciones</h3>
-                    <p class="opacity-75">
+                    <p class="opacity-75" :class="{ 'ntf-vacio': arregloNotificacionVerificacion.length == 0 }">
                         {{ arregloNotificacionVerificacion.length == 0
                           ? "No hay Notificaciones"
                           : ""
@@ -120,7 +120,7 @@
                 </div>
                 <component :is="scrollbarTag" ref="mainSidebarPs" class="scroll-area--nofications-dropdown p-0 mb-10" :settings="settings" :key="$vs.rtl">
                     <ul class="bordered-items" v-if="arregloNotificacionVerificacion.length > 0">
-                        <li v-for="ntf in arregloNotificacionVerificacion" :key="ntf.index" class="px-4 py-5 notification cursor-pointer">
+                        <li v-for="ntf in arregloNotificacionVerificacion" :key="ntf.index" class="px-4 py-5 notification cursor-pointer" :title="ntf.contrato_generado ? 'Abrir el pedido ' + ntf.contrato_generado : ''" @click="abrirPedido(ntf, $event)">
                             <div class="flex justify-between">
                                 <div class="flex items-start">
                                     <feather-icon icon="FileTextIcon"></feather-icon>
@@ -181,8 +181,9 @@
                         </li>
                     </ul>
                 </component>
-                <div class="checkout-footer fixed bottom-0 rounded-b-lg text-primary w-full p-2 font-semibold text-center border border-b-0 border-l-0 border-r-0 border-solid d-theme-border-grey-light cursor-pointer">
-                    <span></span>
+                <div class="checkout-footer fixed bottom-0 rounded-b-lg text-primary w-full p-2 font-semibold text-center border border-b-0 border-l-0 border-r-0 border-solid d-theme-border-grey-light cursor-pointer" @click="verLeidas">
+                    <span v-if="userRoot">Ver notificaciones leídas</span>
+                    <span v-else></span>
                 </div>
             </vs-dropdown-menu>
         </div>
@@ -194,10 +195,11 @@
             <div v-if="notificacionesVerificacionesAsesor.length > 0">
                 <p>
                     <feather-icon icon="ActivityIcon" style="
-                background-color: #06d755;
+                background-color: #16c05a;
                 padding: 3px;
                 border-radius: 50%;
-                border: 5px solid #4de346;
+                border: 3px solid rgba(255,255,255,0.45);
+                box-shadow: 0 2px 8px rgba(0,0,0,0.18);
               " class="cursor-pointer mt-1 sm:mr-6 mr-2" :badge="notificacionesVerificacionesAsesor.length" />
                 </p>
             </div>
@@ -207,7 +209,7 @@
             <vs-dropdown-menu class="notification-dropdown dropdown-custom vx-navbar-dropdown">
                 <div class="notification-top text-center p-5 bg-success text-white">
                     <h3 class="text-white">Notificaciones</h3>
-                    <p class="opacity-75">
+                    <p class="opacity-75" :class="{ 'ntf-vacio': notificacionesVerificacionesAsesor.length == 0 }">
                         {{
                           notificacionesVerificacionesAsesor.length == 0
                             ? "No hay Solicitudes de verificaciones"
@@ -217,7 +219,7 @@
                 </div>
                 <component :is="scrollbarTag" ref="mainSidebarPs" class="scroll-area--nofications-dropdown p-0 mb-10" :settings="settings" :key="$vs.rtl">
                     <ul class="bordered-items" v-if="notificacionesVerificacionesAsesor.length > 0">
-                        <li v-for="ntf in notificacionesVerificacionesAsesor" :key="ntf.index" class="px-4 py-5 notification cursor-pointer">
+                        <li v-for="ntf in notificacionesVerificacionesAsesor" :key="ntf.index" class="px-4 py-5 notification cursor-pointer" :title="ntf.contrato_generado ? 'Abrir el pedido ' + ntf.contrato_generado : ''" @click="abrirPedido(ntf, $event)">
                             <div class="flex justify-between">
                                 <div class="flex items-start">
                                     <feather-icon icon="FileTextIcon"></feather-icon>
@@ -688,6 +690,53 @@ export default {
                     });
                 })
                 .catch(function (error) {});
+        },
+        // Clic en la notificación: abre el pedido del contrato (igual que "Ver pedido" en Pedidos)
+        abrirPedido(ntf, ev) {
+            const me = this;
+            // los botones de la notificación (marcar como leída, etc.) no abren el pedido
+            if (ev && ev.target && ev.target.closest && ev.target.closest("button, .vs-button, a")) return;
+            const contrato = ntf && ntf.contrato_generado;
+            if (!contrato) return;
+            me.cerrarDesplegables();
+            me.$vs.loading();
+            me.$http
+                .get(me.$server_url + "get_pedidos_periodoxContrato/" + encodeURIComponent(contrato))
+                .then((res) => {
+                    const lista = Array.isArray(res.data) ? res.data : [];
+                    const pedido = lista.find((p) => p.contrato_generado === contrato) || lista[0];
+                    if (!pedido) {
+                        me.$vs.notify({ text: "No se encontró el pedido " + contrato, color: "warning", iconPack: "feather", icon: "icon-alert-triangle" });
+                        return;
+                    }
+                    me.$store.dispatch("setPedido", pedido);
+                    localStorage.setItem("id_periodo_selected", pedido.id_periodo);
+                    localStorage.setItem("nombre_periodo_selected", pedido.periodo || "");
+                    localStorage.setItem("pid", pedido.id_periodo);
+                    if (pedido.periodo) localStorage.setItem("pnombre", pedido.periodo);
+                    localStorage.setItem("contrato_generado", pedido.contrato_generado);
+                    localStorage.setItem("pedido_desde_admin", "activo");
+                    localStorage.setItem("menuNovedad", 0);
+                    // Pedidos y su detalle leen esta marca al montarse (o el evento si ya están abiertos)
+                    localStorage.setItem("abrir_pedido_notificacion", "1");
+                    me.$root.$emit("abrir-pedido-notificacion");
+                    me.$router.push("/p_pedidos").catch(() => {});
+                })
+                .catch(() => {
+                    me.$vs.notify({ text: "No se pudo abrir el pedido", color: "danger", iconPack: "feather", icon: "icon-alert-triangle" });
+                })
+                .finally(() => me.$vs.loading.close());
+        },
+        verLeidas(ev) {
+            if (!this.userRoot) return;
+            this.cerrarDesplegables();
+            this.$router.push("/notificaciones-leidas").catch(() => {});
+        },
+        // vs-dropdown no se cierra solo al hacer clic dentro del menú
+        cerrarDesplegables() {
+            this.$children.forEach((c) => {
+                if (c.vsDropdownVisible !== undefined) c.vsDropdownVisible = false;
+            });
         },
         f_marcarComoLeida(tr) {
             let me = this;

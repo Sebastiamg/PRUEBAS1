@@ -88,7 +88,7 @@
                     </div>
                     <div v-else>
                         <p class="mb-base"> No tiene cursos creados. <br>
-                            <vs-button class="m-1" color="dark" type="relief" to="/docente/curso/nuevo" @click="nuevo()">Agregar Curso</vs-button>
+                            <vs-button class="m-1" color="dark" type="relief" @click="nuevo()">Agregar Curso</vs-button>
                         </p>
                     </div>
                 </vs-tab>
@@ -96,6 +96,11 @@
             </vs-tabs>
         </div>
     </vx-card>
+
+    <!-- Crear curso -->
+    <vs-popup title="Agregar curso" :active.sync="modalCurso">
+        <nuevo-curso-vue v-if="modalCurso" :desdeModal="1" :usarAsignaturaActual="false" @changeReturn="cursoGuardado" />
+    </vs-popup>
 </div>
 </template>
 
@@ -104,6 +109,7 @@ import Vue from 'vue'
 import axios from 'axios'
 import vSelect from 'vue-select'
 import moment from "moment";
+import nuevoCursoVue from "../docentes/nuevo.vue";
 Vue.filter('fecha', function (value) {
     if (value) {
         return moment(String(value)).format('YYYY-MM-DD HH:mm')
@@ -112,9 +118,11 @@ Vue.filter('fecha', function (value) {
 export default {
     components: {
         'v-select': vSelect,
+        nuevoCursoVue,
     },
     data() {
         return {
+            modalCurso: false,
             usuario: '',
             grupo_usuario: '',
             idasignatura: '',
@@ -190,6 +198,12 @@ export default {
         },
         nuevo() {
             localStorage.idcurso = '';
+            this.modalCurso = true
+        },
+        // 1 = se creó el curso (recarga la lista), 0 = canceló
+        cursoGuardado(r) {
+            this.modalCurso = false
+            if (r == 1) this.getCursosDocenteAsignatura()
         },
         confirmaAsignar(item) {
             let me = this;
@@ -316,4 +330,7 @@ export default {
     box-shadow: 0 4px 8px 0 rgba(253, 250, 203, 0.5), 0 6px 20px 0;
     cursor: pointer;
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .card { border: 1px solid #555b82; }
+/* ==== fin modo oscuro ==== */
 </style>

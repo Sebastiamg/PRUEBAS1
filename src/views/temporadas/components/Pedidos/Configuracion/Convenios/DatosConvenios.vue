@@ -241,7 +241,7 @@
         <div v-if="!resumenRenovar.id_pedido_nuevo" class="mb-3 text-danger text-sm">
           La institución aún no tiene un pedido en el período siguiente. Créelo y vuelva a intentar.
         </div>
-        <vs-input class="inputx mb-3 w-full" label="Valor global del convenio nuevo" v-model="renovar.nuevo_global" @keypress="validarNumeroDecimal($event)" />
+        <vs-input class="inputx mb-3 w-full" label="Valor total del convenio nuevo (incluye lo que pasa del anterior)" v-model="renovar.nuevo_global" @keypress="validarNumeroDecimal($event)" />
         <vs-input class="inputx mb-3 w-full" type="number" label="Años del convenio nuevo" v-model="renovar.nuevo_anios" @keypress="validarNumeroEntero($event)" />
         <div v-if="resumenRenovar.traspaso > 0" class="mb-3">
           <vs-checkbox v-model="renovar.liquidar">Liquidar todo el saldo en este año (${{ resumenRenovar.traspaso }} se suman al último contrato y no pasa nada al convenio nuevo)</vs-checkbox>
@@ -249,7 +249,7 @@
         <vs-input v-if="!renovar.liquidar" class="inputx mb-3 w-full" label="Valor que pasa del convenio anterior" v-model="renovar.traspaso" @keypress="validarNumeroDecimal($event)" />
         <vs-input class="inputx mb-3 w-full" label="Motivo (5 a 200 caracteres)" v-model="renovar.motivo" />
         <div class="mb-3 text-sm" v-if="renovar.nuevo_global && renovar.nuevo_anios">
-          Por entregar: <b>${{ (parseFloat(renovar.nuevo_global) - (renovar.liquidar ? 0 : parseFloat(renovar.traspaso || 0))).toFixed(2) }}</b> · Cuota anual: <b>${{ (parseFloat(renovar.nuevo_global) / parseInt(renovar.nuevo_anios)).toFixed(2) }}</b>
+          Por entregar: <b>${{ (parseFloat(renovar.nuevo_global) - (renovar.liquidar ? 0 : parseFloat(renovar.traspaso || 0))).toFixed(2) }}</b> · Cuota anual: <b>${{ ((parseFloat(renovar.nuevo_global) - (renovar.liquidar ? 0 : parseFloat(renovar.traspaso || 0))) / parseInt(renovar.nuevo_anios)).toFixed(2) }}</b>
         </div>
         <div class="flex gap-2">
           <vs-button color="primary" type="gradient" :disabled="!puedeRenovar" @click="guardarRenovarConvenio()">Cerrar y renovar</vs-button>

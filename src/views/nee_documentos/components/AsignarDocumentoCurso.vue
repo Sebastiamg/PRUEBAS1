@@ -1,92 +1,60 @@
 <template>
-  <div>
+  <div class="ad">
     <div v-if="menu == '0'">
       <!--ASIGNAR DOCUMENTO-->
-      <div style="width: 100%;" class="scroll">
-        <div>
-            <p class="font-bold letra">Libro:</p>
+      <p class="ad-guia">Elige el curso, las fechas de la tarea y, si quieres, una indicación para tus estudiantes.</p>
+      <div class="ad-form">
+        <div class="ad-campo">
+            <p class="ad-etiqueta">Libro</p>
             <v-select @input="getCursosDocente()" :disabled="desdeLibro == 1 ? true : false" :options="arregloAsignaturas" :reduce="arregloAsignaturas => arregloAsignaturas" label="nombreasignatura" class="w-full" v-model="asignaturaSelect" />
         </div>
-        <div style="margin-top: 15px;" >
-            <p class="font-bold letra">Cursos:</p>
-            <v-select :options="arreglosCurso" :reduce="arreglosCurso => arreglosCurso" label="nombreCurso" class="w-full" v-model="cursoSelect" />
+        <div class="ad-campo">
+            <p class="ad-etiqueta">Curso</p>
+            <v-select :options="arreglosCurso" :reduce="arreglosCurso => arreglosCurso" label="nombreCurso" class="w-full" v-model="cursoSelect" placeholder="Selecciona un curso" />
         </div>
-        <div class="vx-row mt-4">
-          <div class="vx-col sm:w-1/2 w-full">
-            <p class="ml-2 letra font-bold">Fecha inicio:</p>
-            <flat-pickr :config="configdateTimePicker" v-model="asignar.fecha_inicio"  placeholder="Fecha Inicio" class="m-1 w-full" style="display: inline-block;width: 100%;" />
+        <div class="vx-row">
+          <div class="vx-col sm:w-1/2 w-full ad-campo">
+            <p class="ad-etiqueta">Fecha de inicio</p>
+            <flat-pickr :config="configdateTimePicker" v-model="asignar.fecha_inicio"  placeholder="Fecha de inicio" class="w-full" style="display: inline-block;width: 100%;" />
           </div>
-          <div class="vx-col sm:w-1/2 w-full">
-            <p class="ml-2 letra font-bold">Fecha fin:</p>
-            <flat-pickr :config="configdateTimePicker" v-model="asignar.fecha_fin"  placeholder="Fecha Inicio" class="m-1 w-full" style="display: inline-block;width: 100%;" />
-          </div>
-        </div>
-        <div class="vx-row mt-4">
-          <div class="vx-col sm:w-full w-full mb-2">
-            <vs-textarea counter="500" label="Observación" :counter-danger.sync="counterDanger" v-model="asignar.observacion" />
+          <div class="vx-col sm:w-1/2 w-full ad-campo">
+            <p class="ad-etiqueta">Fecha de entrega</p>
+            <flat-pickr :config="configdateTimePicker" v-model="asignar.fecha_fin"  placeholder="Fecha de entrega" class="w-full" style="display: inline-block;width: 100%;" />
           </div>
         </div>
-        <div style="margin-top: -5px;" class="flex justify-center">
-          <button class="boton">
-            <feather-icon icon="SendIcon" svgClasses="h-4 w-4" class="ml-1" style="position: relative;top: 3px;" />
-            <span class="ml-1" @click="asignarDocumento()">Asignar al curso</span>
+        <div class="ad-campo">
+          <vs-textarea counter="500" label="Observación (opcional)" :counter-danger.sync="counterDanger" v-model="asignar.observacion" />
+        </div>
+        <div class="ad-pie">
+          <button type="button" class="ad-btn ad-btn-pri" @click="asignarDocumento()">
+            <feather-icon icon="SendIcon" svgClasses="w-4 h-4" /> Asignar al curso
           </button>
         </div>
       </div>
-      <!--TABLA ASIGNADOS-->
-      <vs-collapse >
-        <vs-collapse-item>
-          <div slot="header">
-            <vs-avatar color="success" icon-pack="feather" icon="icon-airplay" style="position:absolute;bottom:10px;" />
-            <span style="margin-left:40px;">Ver cursos asignados</span>
-          </div>
-          <vs-table max-items="5" search pagination :data="arregloAsignados">
-            <template slot="header">
-                <vs-chip  color="primary">Cantidad: <b> {{ arregloAsignados.length }}</b></vs-chip>
-            </template>
-            <template slot="thead">
-                <vs-th>Curso</vs-th>
-                <vs-th>Detalle</vs-th>
-                <vs-th>Observación</vs-th>
-                <vs-th>Acciones</vs-th>
-            </template>
-            <template slot-scope="{data}">
-                <vs-tr :data="tr" :key="indextr" v-for="(tr, indextr) in data">
-                    <vs-td>
-                      <b>Código</b>
-                      <p>{{ tr.codigo_curso }}</p><br>
-                      <b>Asignatura</b>
-                      <p>{{ tr.nombreasignatura }}</p><br>
-                    </vs-td>
-                    <vs-td>
-                      <b>Fecha inicio:</b>
-                      <p>{{ tr.fecha_inicio }}</p>
-                      <b>Fecha fin:</b>
-                      <p>{{ tr.fecha_fin }}</p>
-                    </vs-td>
-                    <vs-td>
-                      {{ tr.observacion }}
-                    </vs-td>
-                    <vs-td>
-                      <vs-button color="danger" class="p-2" type="border" @click="asignadoSelect =tr;menu = 1;">
-                        <feather-icon icon="TrashIcon" svgClasses="h-4 w-4" class="ml-1" style="position: relative;top: 3px;" />
-                        <span class="ml-1">Eliminar</span>
-                      </vs-button>
-                    </vs-td>
-                </vs-tr>
-            </template>
-          </vs-table>
-        </vs-collapse-item>
-       </vs-collapse>
 
+      <!--CURSOS ASIGNADOS-->
+      <h4 class="ad-subtitulo">Cursos donde ya está asignado <span class="ad-cuenta">{{ arregloAsignados.length }}</span></h4>
+      <p v-if="!arregloAsignados.length" class="ad-sin">Aún no lo has asignado a ningún curso.</p>
+      <ul v-else class="ad-lista">
+        <li v-for="(tr, indextr) in arregloAsignados" :key="indextr" class="ad-item">
+          <div class="ad-item-texto">
+            <p class="ad-item-titulo">{{ tr.nombreasignatura }} <span class="ad-chip">Código {{ tr.codigo_curso }}</span></p>
+            <p class="ad-item-fechas">Del {{ tr.fecha_inicio }} al {{ tr.fecha_fin }}</p>
+            <p v-if="tr.observacion" class="ad-item-obs">{{ tr.observacion }}</p>
+          </div>
+          <button type="button" class="ad-btn ad-btn-peligro" @click="asignadoSelect = tr; menu = 1;">
+            <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" /> Quitar
+          </button>
+        </li>
+      </ul>
     </div>
-    <div v-else>
-      <p class="text-center">Estás seguro de eliminar la asignación?</p>
-      <div class="vx-row mt-2" style="margin-left:-80px;">
-        <div class="vx-col sm:w-2/3 w-full ml-auto">
-          <vs-button class="mr-3 mb-2" @click="eliminarAsignacion()">Si, deseo eliminar</vs-button>
-          <vs-button color="warning" type="border" class="mb-2" @click="menu = 0;">Cancelar</vs-button>
-        </div>
+    <div v-else class="ad-confirmar">
+      <span class="ad-confirmar-icono"><feather-icon icon="AlertTriangleIcon" svgClasses="w-6 h-6" /></span>
+      <p class="ad-confirmar-titulo">¿Quitar la asignación de este curso?</p>
+      <p class="ad-sin">Tus estudiantes dejarán de ver este documento en el curso.</p>
+      <div class="ad-confirmar-botones">
+        <button type="button" class="ad-btn ad-btn-sec" @click="menu = 0;">Cancelar</button>
+        <button type="button" class="ad-btn ad-btn-peligro-lleno" @click="eliminarAsignacion()">Sí, quitar</button>
       </div>
     </div>
   </div>
@@ -323,6 +291,34 @@ export default{
 </script>
 </script>
 <style scoped>
+.ad-guia { margin: 0 0 14px; font-size: 0.875rem; color: #64748b; }
+.ad-form { padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.ad-campo { margin-bottom: 14px; }
+.ad-etiqueta { margin: 0 0 4px; font-size: 0.8rem; font-weight: 600; color: #475569; }
+.ad-pie { display: flex; justify-content: center; }
+.ad-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 0.85rem; font-weight: 500; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
+.ad-btn-pri { color: #fff; background: #7c3aed; }
+.ad-btn-pri:hover { background: #6d28d9; }
+.ad-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
+.ad-btn-sec:hover { background: #f8fafc; }
+.ad-btn-peligro { flex-shrink: 0; color: #dc2626; background: #fff; border-color: #fecaca; }
+.ad-btn-peligro:hover { background: #fef2f2; }
+.ad-btn-peligro-lleno { color: #fff; background: #dc2626; }
+.ad-btn-peligro-lleno:hover { background: #b91c1c; }
+.ad-subtitulo { display: flex; align-items: center; gap: 8px; margin: 22px 0 10px; font-size: 0.95rem; font-weight: 600; color: #0f172a; }
+.ad-cuenta { padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.4rem; color: #6d28d9; background: #ede9fe; border-radius: 999px; }
+.ad-sin { margin: 0; font-size: 0.85rem; color: #94a3b8; }
+.ad-lista { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ad-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+.ad-item-texto { flex: 1; min-width: 180px; }
+.ad-item-titulo { margin: 0; font-size: 0.9rem; font-weight: 600; color: #0f172a; }
+.ad-chip { margin-left: 6px; padding: 2px 10px; font-size: 0.72rem; font-weight: 600; color: #475569; background: #f1f5f9; border-radius: 999px; }
+.ad-item-fechas { margin: 2px 0 0; font-size: 0.8rem; color: #64748b; }
+.ad-item-obs { margin: 4px 0 0; font-size: 0.82rem; color: #475569; }
+.ad-confirmar { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 8px; text-align: center; }
+.ad-confirmar-icono { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: #fef2f2; color: #dc2626; }
+.ad-confirmar-titulo { margin: 0; font-weight: 600; color: #334155; }
+.ad-confirmar-botones { display: flex; gap: 8px; margin-top: 10px; }
 *{
     font-family: sans-serif;
 }
@@ -369,4 +365,24 @@ div.scroll {
     color:white;
     border-radius: 5px;
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .ad-guia { color: #c2c6dc; }
+body.theme-dark .ad-form { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ad-etiqueta { color: #c2c6dc; }
+body.theme-dark .ad-btn-sec { color: #ebeefd; background: #171e49; border-color: #414561; }
+body.theme-dark .ad-btn-sec:hover { background: #1b2252; }
+body.theme-dark .ad-btn-peligro { color: hsl(0,75%,74%); background: #171e49; border-color: hsla(0,70%,60%,.45); }
+body.theme-dark .ad-btn-peligro:hover { background: hsla(0,86%,60%,.16); }
+body.theme-dark .ad-subtitulo { color: #ebeefd; }
+body.theme-dark .ad-cuenta { color: hsl(263,75%,74%); background: hsla(251,91%,60%,.16); }
+body.theme-dark .ad-sin { color: #9aa3c7; }
+body.theme-dark .ad-item { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ad-item-titulo { color: #ebeefd; }
+body.theme-dark .ad-chip { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .ad-item-fechas { color: #c2c6dc; }
+body.theme-dark .ad-item-obs { color: #c2c6dc; }
+body.theme-dark .ad-confirmar-icono { background: hsla(0,86%,60%,.16); color: hsl(0,75%,74%); }
+body.theme-dark .ad-confirmar-titulo { color: #ebeefd; }
+body.theme-dark .boton { border-color: #414561 !important; }
+/* ==== fin modo oscuro ==== */
 </style>

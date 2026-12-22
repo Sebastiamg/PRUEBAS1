@@ -156,6 +156,21 @@ export default {
 .ac-btn-pri { color: #fff; background: #0284c7; border-color: #0284c7; }
 .ac-btn-pri:hover { background: #0369a1; border-color: #0369a1; }
 .ac-vacio { padding: 28px 16px; font-size: 0.875rem; color: #64748b; text-align: center; border: 1px dashed #cbd5e1; border-radius: 14px; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .ac-tarjeta { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ac-label { color: #c2c6dc; }
+body.theme-dark .ac-aviso { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border: 1px solid hsla(201,70%,60%,.45); }
+body.theme-dark .ac-seccion-titulo { color: #ebeefd; }
+body.theme-dark .ac-cuenta { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .ac-lista { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ac-fila + .ac-fila { border-top: 1px solid #414561; }
+body.theme-dark .ac-fila:hover { background: #1b2252; }
+body.theme-dark .ac-fila-icono { color: hsl(26,75%,74%); background: hsla(48,100%,60%,.16); }
+body.theme-dark .ac-fila-titulo { color: #ebeefd; }
+body.theme-dark .ac-fila-sub { color: #c2c6dc; }
+body.theme-dark .ac-btn { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ac-vacio { color: #c2c6dc; border: 1px dashed #414561; }
+/* ==== fin modo oscuro ==== */
 </style>
 
 <style>
@@ -163,4 +178,9 @@ export default {
 .ac .ac-select .vs__dropdown-toggle { min-height: 40px; padding: 0 4px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; }
 .ac .ac-select.vs--open .vs__dropdown-toggle { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
 .ac .ac-select .vs__selected, .ac .ac-select .vs__search { font-size: 0.9rem; color: #0f172a; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .ac .ac-select .vs__dropdown-toggle { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ac .ac-select .vs__selected,
+body.theme-dark .ac .ac-select .vs__search { color: #ebeefd; }
+/* ==== fin modo oscuro ==== */
 </style>

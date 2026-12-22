@@ -171,6 +171,11 @@ export default {
     },
     created() {
         this.usuario = JSON.parse(localStorage.getItem("usuario"));
+        // Si ya estamos en Pedidos y llega "abrir pedido" desde una notificación
+        this.$root.$on("abrir-pedido-notificacion", this.irAPedidosNotificacion);
+    },
+    beforeDestroy() {
+        this.$root.$off("abrir-pedido-notificacion", this.irAPedidosNotificacion);
     },
     async mounted() {
         let me = this;
@@ -199,8 +204,15 @@ export default {
             me.menu = 1; // Pedidos
             this.cambiarFiltro(this.menu);
         }
+        // Venimos de una notificación: ir a Pedidos (ScreenPedidos abre el detalle)
+        if (localStorage.getItem('abrir_pedido_notificacion') === '1') {
+            me.cambiarFiltro(1);
+        }
     },
     methods: {
+        irAPedidosNotificacion() {
+            this.cambiarFiltro(1);
+        },
         cambiarFiltro(filtro) {
             this.menu = filtro;
             localStorage.setItem('menuIndex', filtro);

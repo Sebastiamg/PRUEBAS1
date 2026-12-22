@@ -1,6 +1,6 @@
 <template>
-<div :class="'nt'">
-    <button type="button" class="nt-volver" @click="regresar">
+<div :class="['nt', { 'nt-modal': enModal }]">
+    <button v-if="!enModal" type="button" class="nt-volver" @click="regresar">
         <feather-icon icon="ArrowLeftIcon" svgClasses="w-4 h-4" /> Listado de tareas
     </button>
     <vs-popup title="Confirmar" :active.sync="popupActiveConfirm">
@@ -16,7 +16,7 @@
     </vs-popup>
 
     <div class="nt-tarjeta">
-        <h2 class="nt-titulo">Nueva tarea</h2>
+        <h2 v-if="!enModal" class="nt-titulo">Nueva tarea</h2>
 
         <div class="nt-campo">
             <span class="nt-etiqueta">Archivo de la tarea</span>
@@ -69,8 +69,13 @@ import flatPickr from 'vue-flatpickr-component';
 import 'flatpickr/dist/flatpickr.css';
 import historicomix from '../../../mixins/historicomix';
 Vue.use(axios)
+// En ventana avisa si se guardó (true/false); en pantalla completa mantiene el aviso de siempre
+function enModalOr(vm, guardado) {
+    return vm.enModal ? guardado : { plista: true, pnuevo: false, peditar: false }
+}
 export default {
     mixins: [historicomix],
+    props: { enModal: { type: Boolean, default: false } },
     components: {
         'v-select': vSelect,
         flatPickr
@@ -129,11 +134,7 @@ export default {
     },
     methods: {
         regresar() {
-            this.$emit('estado', {
-                plista: true,
-                pnuevo: false,
-                peditar: false
-            });
+            this.$emit('estado', enModalOr(this, false));
         },
         async getteletareas() {
             let me = this;
@@ -190,11 +191,7 @@ export default {
             this.$http.post(this.$server_url+"guardarTarea", formData)
                 .then(function (response) {
                     me.f_saveHistorico('Crear Tarea')
-                    me.$emit('estado', {
-                        plista: true,
-                        pnuevo: false,
-                        peditar: false
-                    });
+                    me.$emit('estado', enModalOr(me, true));
                 })
                 .catch(function (error) {
                     //alert('error');
@@ -288,12 +285,21 @@ export default {
 .nt .vs__dropdown-option--highlight { background: #0284c7; }
 .nt .vs--multiple .vs__selected { padding: 1px 8px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 999px; color: #0369a1; }
 .nt .vs--multiple .vs__deselect { fill: #0369a1; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .nt .vs__dropdown-toggle { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .nt .vs__selected { color: #ebeefd; }
+body.theme-dark .nt .vs__dropdown-menu { border-color: #414561; }
+body.theme-dark .nt .vs--multiple .vs__selected { background: hsla(204,100%,60%,.16); border: 1px solid hsla(201,70%,60%,.45); color: hsl(201,75%,74%); }
+/* ==== fin modo oscuro ==== */
 </style>
 
 <style scoped>
 button, select, input, textarea { font-family: inherit; }
 .nt-volver { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; padding: 7px 14px 7px 10px; font-size: 0.875rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
 .nt-volver:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.nt-modal textarea.nt-input { min-height: 96px; }
+.nt-modal .nt-pie { position: sticky; bottom: 0; z-index: 3; margin-top: 4px; padding: 14px 0 16px; background: #fff; }
+.nt-modal .nt-tarjeta { max-width: none; padding: 0; background: transparent; border: 0; box-shadow: none; }
 .nt-tarjeta { max-width: 860px; padding: 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
 .nt-titulo { margin: 0 0 18px; font-size: 1.1rem; font-weight: 600; color: #0f172a; }
 .nt-campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; min-width: 0; }
@@ -314,4 +320,22 @@ textarea.nt-input { height: auto; min-height: 150px; padding: 10px 12px; line-he
 .nt-btn-pri:hover { background: #0369a1; }
 @media (min-width: 640px) { .nt-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .nt-btn { flex: 1; justify-content: center; } }
+body.theme-dark .nt-modal .nt-tarjeta { background: transparent; border: 0; }
+body.theme-dark .nt-modal .nt-pie { background: #171e49; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .nt-volver { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .nt-volver:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .nt-modal .nt-pie { background: #171e49; }
+body.theme-dark .nt-tarjeta { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .nt-titulo { color: #ebeefd; }
+body.theme-dark .nt-etiqueta { color: #ebeefd; }
+body.theme-dark .nt-ayuda { color: #c2c6dc; }
+body.theme-dark .nt-segmento { background: #222a5c; }
+body.theme-dark .nt-seg { color: #c2c6dc; }
+body.theme-dark .nt-seg-activo { color: #ebeefd; background: #171e49; }
+body.theme-dark .nt-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .nt-pie { border-top: 1px solid #414561; }
+body.theme-dark .nt-btn-sec { color: #ebeefd; background: #171e49; border-color: #414561; }
+body.theme-dark .nt-btn-sec:hover { background: #1b2252; }
+/* ==== fin modo oscuro ==== */
 </style>

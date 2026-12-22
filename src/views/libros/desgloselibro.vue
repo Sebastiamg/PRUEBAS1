@@ -66,6 +66,16 @@
         <cursosLibroDocente :libros="libros" />
     </div>
 
+    <!-- Visor de planificaciones: el documento se abre aquí mismo -->
+    <vs-popup class="dlb-popup-visor" :title="visorTitulo" :active.sync="visorAbierto" @close="cerrarVisor">
+        <div class="dlb-visor">
+            <!-- Word (.docx): se dibuja aquí mismo, sin depender de Office -->
+            <div v-show="visorModo === 'docx' && !visorCargando" ref="visorDocx" class="dlb-visor-docx"></div>
+            <p v-if="visorCargando" class="dlb-visor-aviso" role="status">Cargando el documento…</p>
+            <iframe v-else-if="visorAbierto && visorUrl" :src="visorUrl" class="dlb-visor-marco" title="Documento de la planificación" allowfullscreen></iframe>
+        </div>
+    </vs-popup>
+
     <!-- PLANIFICACIONES -->
     <div v-show="tab === 'planificaciones'" class="dlb-panel" role="tabpanel">
         <p v-if="!planificaciones.length" class="dlb-vacio">Este libro todavía no tiene planificaciones. Cuando Prolipa las publique aparecerán aquí.</p>
@@ -93,7 +103,11 @@
         <p class="dlb-sub dlb-sub-recursos">Juegos, material de apoyo, fichas y más para este libro.</p>
         <ul class="dlb-recursos">
             <li v-for="r in recursos" :key="r.titulo">
-                <a href="#" class="dlb-recurso" @click.prevent="irRecurso(r)">
+                <div v-if="r.cargando" class="dlb-recurso dlb-recurso-cargando" role="status" :aria-label="'Cargando ' + r.titulo">
+                    <span class="dlb-recurso-fantasma-img"></span>
+                    <span class="dlb-recurso-fantasma-txt"></span>
+                </div>
+                <a v-else href="#" class="dlb-recurso" @click.prevent="irRecurso(r)">
                     <img class="dlb-recurso-img" :src="r.img" :alt="r.titulo">
                     <span class="dlb-recurso-nombre">{{ r.titulo }}</span>
                 </a>
@@ -130,6 +144,12 @@ export default {
     mixins: [historicoMixin],
     data() {
         return {
+            visorAbierto: false,
+            visorUrl: '',
+            visorTitulo: '',
+            visorModo: '',
+            visorCargando: false,
+            visorTurno: 0,
             activePrompt: false,
             activePrompt2: false,
             val: '',
@@ -164,6 +184,7 @@ export default {
             miusuario: '',
             simulador: 0,
             documentos: [],
+            numDocumentos: 0,
             curso: {
                 ver: '1',
                 agregar: '1',
@@ -225,6 +246,8 @@ export default {
             //FIN DE VARIABLES PARA RECURSOS EXTERNOS
             //variables necesidades educativas
             ifHaveNecesidad: false,
+            // Tarjetas que dependen de una consulta al servidor: mientras llega la respuesta se muestra un espacio "cargando"
+            extrasPend: { simulador: true, documentos: true, necesidad: true },
             //fin variables necesidades educativas
             //variables para folleto
             id_folleto: 0,
@@ -283,10 +306,13 @@ export default {
                 { titulo: 'Artículos pedagógicos', img: d + 'archivos/upload/desglose_libros/img_articulo.png', ruta: dir ? base + 'ver_aticulos' : '/docente/ver_articulos' },
             ]
             if (this.grupo_usuario == 6) {
-                if (this.simulador > 0) lista.push({ titulo: 'Simuladores', img: imgAsset1, ruta: '/simulador/docente' })
-                if (this.documentos.length > 0) lista.push({ titulo: 'Documentos Ministeriales', img: imgAsset2, ruta: '/ministerio/docente' })
+                if (this.extrasPend.simulador) lista.push({ titulo: 'Simuladores', cargando: true })
+                else if (this.simulador > 0) lista.push({ titulo: 'Simuladores', img: imgAsset1, ruta: '/simulador/docente' })
+                if (this.extrasPend.documentos) lista.push({ titulo: 'Documentos Ministeriales', cargando: true })
+                else if (this.numDocumentos > 0) lista.push({ titulo: 'Documentos Ministeriales', img: imgAsset2, ruta: '/ministerio/docente' })
                 lista.push({ titulo: 'Fichas', img: imgAsset3, ruta: '/lista/fichas' })
-                if (this.ifHaveNecesidad) lista.push({ titulo: 'Necesidades Educativas', img: imgAsset4, ruta: '/lista/necesidades-educativas' })
+                if (this.extrasPend.necesidad) lista.push({ titulo: 'Necesidades Educativas', cargando: true })
+                else if (this.ifHaveNecesidad) lista.push({ titulo: 'Necesidades Educativas', img: imgAsset4, ruta: '/lista/necesidades-educativas' })
             }
             return lista
         }
@@ -303,6 +329,13 @@ export default {
             this.idusuario = this.datoU.idusuario;
         }
         this.idlibro = localStorage.getItem('idlibro')
+        // Lo último que se supo de Simuladores, Documentos y Necesidades: las tarjetas salen al instante y luego se confirma con el servidor
+        const extras = this.leerExtras()
+        if (extras) {
+            this.simulador = extras.simulador || 0; this.numDocumentos = extras.documentos || 0; this.ifHaveNecesidad = !!extras.necesidad
+            // lo que ya se sabe de una visita anterior no necesita espacio "cargando"
+            this.extrasPend = { simulador: extras.simulador === undefined, documentos: extras.documentos === undefined, necesidad: extras.necesidad === undefined }
+        }
         const c = cacheLibro[this.claveCache()]
         if (c) {
             this.desdeCache = true
@@ -335,16 +368,38 @@ export default {
         localStorage.removeItem('pag_inicio_guia');
         localStorage.removeItem('pag_fin_guia');
         document.addEventListener('click', this.cerrarMenu)
-        this.getLibros()
-        this.getCuadernos()
-        this.getSimuladores();
-        this.getDocumentos();
-        this.getIfNecesidadEducativa()
+        // El servidor atiende las consultas en el orden en que llegan: se piden primero las de la pestaña que se está viendo
+        const extras = () => { this.getIfNecesidadEducativa(); this.getSimuladores(); this.getDocumentos() }
+        const principal = () => { this.getLibros(); this.getCuadernos() }
+        if (this.tab === 'recursos') { extras(); principal() } else { principal(); extras() }
+    },
+    watch: {
+        // Escape cierra el visor de planificaciones
+        visorAbierto(abierto) {
+            if (abierto) document.addEventListener('keydown', this.teclaVisor)
+            else document.removeEventListener('keydown', this.teclaVisor)
+        },
     },
     beforeDestroy() {
         document.removeEventListener('click', this.cerrarMenu)
+        document.removeEventListener('keydown', this.teclaVisor)
     },
     methods: {
+        teclaVisor(e) {
+            if (e.key === 'Escape') {
+                this.visorAbierto = false
+                this.cerrarVisor()
+            }
+        },
+        claveExtras() {
+            return 'desglose_extras_' + [this.usuario && this.usuario.idusuario, localStorage.getItem('periodo_id'), localStorage.getItem('idasignatura')].join('_')
+        },
+        leerExtras() {
+            try { return JSON.parse(localStorage.getItem(this.claveExtras()) || 'null') } catch (e) { return null }
+        },
+        guardarExtras(parcial) {
+            try { localStorage.setItem(this.claveExtras(), JSON.stringify(Object.assign({}, this.leerExtras() || {}, parcial))) } catch (e) { /* sin espacio */ }
+        },
         claveCache() {
             return [localStorage.getItem('idlibro'), localStorage.getItem('periodo_id'), localStorage.region].join('|')
         },
@@ -410,11 +465,13 @@ export default {
             this.$http.get(this.$server_url + 'getDocumentosDocente?idasignatura=' + localStorage.getItem("idasignatura"))
                 .then(res => {
                     me.documentos = res.data
-                    console.log(res.data)
+                    me.numDocumentos = Array.isArray(res.data) ? res.data.length : 0
+                    me.guardarExtras({ documentos: me.numDocumentos })
                 })
                 .catch(error => {
                     console.log('no se conecto a los documentos ministeriales ' + error)
                 })
+                .then(() => { me.extrasPend.documentos = false })
         },
         //para obtener el listado de los simuladores para el docente
         getSimuladores() {
@@ -422,10 +479,12 @@ export default {
             this.$http.get(this.$server_url + 'simulador?asignatura=yes&idasignatura=' + localStorage.getItem("idasignatura"))
                 .then(function (res) {
                     me.simulador = res.data.length;
+                    me.guardarExtras({ simulador: me.simulador })
                 })
                 .catch(function (error) {
                     console.log(error + ' error');
                 })
+                .then(() => { me.extrasPend.simulador = false })
         },
         async getLibros() {
             let me = this;
@@ -695,8 +754,77 @@ export default {
                 'recurso_detalle': item.descripcionplanificacion,
             }
             me.saveHistoricoVisitas(h_idinstitucion, h_idusuario, h_idgrupo, h_idasignatura, h_nombreasignatura, h_recursotipo, datoHistorico)
-            // :href="$data_url+'archivos/upload/planificacion/'+item.webplanificacion"
-            window.open('https://view.officeapps.live.com/op/embed.aspx?src=' + this.$data_url + 'archivos/upload/planificacion/' + item.webplanificacion)
+            // El documento se abre en una ventana: .docx se dibuja en la página; PDF e imágenes directo;
+            // lo demás (.doc antiguo) con el visor de Office
+            const archivo = this.$data_url + 'archivos/upload/planificacion/' + item.webplanificacion
+            const ext = String(item.webplanificacion || '').split('.').pop().toLowerCase()
+            const propios = ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp']
+            const enOffice = () => 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(archivo)
+            me.visorTitulo = item.nombreplanificacion || 'Planificación'
+            me.visorUrl = ''
+            me.visorModo = ''
+            me.visorAbierto = true
+            if (ext === 'docx') {
+                me.dibujarDocx(item, enOffice)
+            } else {
+                me.visorModo = 'iframe'
+                me.visorUrl = propios.includes(ext) ? archivo : enOffice()
+            }
+        },
+        // Descarga el .docx por el servidor propio (el servidor de archivos no permite leerlo desde el navegador) y lo dibuja
+        async dibujarDocx(item, enOffice) {
+            const turno = ++this.visorTurno
+            this.visorCargando = true
+            try {
+                const [res, docx] = await Promise.all([
+                    this.$http.get(this.$server_url + 'descargar-planificacion/' + item.idplanificacion, { responseType: 'arraybuffer' }),
+                    this.cargarLectorDocx(),
+                ])
+                if (turno !== this.visorTurno) return
+                const caja = this.$refs.visorDocx
+                caja.innerHTML = ''
+                await docx.renderAsync(res.data, caja, null, { className: 'docx', inWrapper: true, breakPages: true, ignoreLastRenderedPageBreak: true, useBase64URL: true })
+                this.visorModo = 'docx'
+            } catch (e) {
+                if (turno !== this.visorTurno) return
+                // si no se pudo leer aquí, se usa el visor de Office
+                this.visorModo = 'iframe'
+                this.visorUrl = enOffice()
+            } finally {
+                if (turno === this.visorTurno) {
+                    this.visorCargando = false
+                    // con el contenedor ya visible, el documento nuevo arranca desde arriba
+                    this.$nextTick(() => {
+                        const caja = this.$refs.visorDocx
+                        if (caja) { caja.scrollTop = 0; caja.scrollLeft = 0 }
+                    })
+                }
+            }
+        },
+        // Lector de .docx (docx-preview + jszip, en public/libs): se carga solo la primera vez que se abre un Word
+        cargarLectorDocx() {
+            const script = (src) => new Promise((ok, mal) => {
+                const s = document.createElement('script')
+                s.src = src
+                s.onload = ok
+                s.onerror = () => mal(new Error('No se pudo cargar ' + src))
+                document.head.appendChild(s)
+            })
+            if (window.docx && window.docx.renderAsync) return Promise.resolve(window.docx)
+            if (!window.__lectorDocx) {
+                window.__lectorDocx = (window.JSZip ? Promise.resolve() : script('/libs/docx-preview/jszip.min.js'))
+                    .then(() => script('/libs/docx-preview/docx-preview.min.js'))
+                    .then(() => window.docx)
+                    .catch((e) => { window.__lectorDocx = null; throw e })
+            }
+            return window.__lectorDocx
+        },
+        cerrarVisor() {
+            this.visorTurno++
+            this.visorUrl = ''
+            this.visorModo = ''
+            this.visorCargando = false
+            if (this.$refs.visorDocx) this.$refs.visorDocx.innerHTML = ''
         },
         descargarPlanificacion(item) {
             let me = this
@@ -728,15 +856,13 @@ export default {
             let me = this
             this.$http.get(this.$server_url + 'ifAsignadoUsuario/' + me.usuario.idusuario + '/' + localStorage.periodo_id)
                 .then(function (res) {
-                    if (res.data.length > 0) {
-                        me.ifHaveNecesidad = true
-                    } else {
-                        me.ifHaveNecesidad = false
-                    }
+                    me.ifHaveNecesidad = res.data.length > 0
+                    me.guardarExtras({ necesidad: me.ifHaveNecesidad })
                 })
                 .catch(function (error) {
                     console.log(error + ' error');
                 })
+                .then(() => { me.extrasPend.necesidad = false })
         },
     },
 }
@@ -744,6 +870,14 @@ export default {
 
 
 <style>
+/* Visor de planificaciones */
+.dlb-popup-visor .vs-popup { width: 1100px !important; max-width: 96vw; }
+.dlb-popup-visor .vs-popup--content { padding: 0; margin: 0; width: 100%; }
+.dlb-visor { height: 78vh; background: #f1f5f9; }
+.dlb-visor-marco { display: block; width: 100%; height: 100%; border: 0; }
+.dlb-visor-docx { height: 100%; overflow: auto; background: #e2e8f0; }
+.dlb-visor-docx .docx-wrapper { padding: 16px 0; background: #e2e8f0; }
+.dlb-visor-aviso { display: grid; place-items: center; height: 100%; margin: 0; font-size: 0.9rem; color: #64748b; }
 .letrascard {
     padding: 10px 0px 10px 0px;
     color: white;
@@ -801,6 +935,13 @@ export default {
     -moz-box-shadow: inset 0px 0px 29px 200px rgba(0, 0, 0, 0.60);
     box-shadow: inset 0px 0px 29px 200px rgba(0, 0, 0, 0.60);
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .dlb-visor { background: #222a5c; }
+body.theme-dark .dlb-visor-docx { background: #222a5c; }
+body.theme-dark .dlb-visor-docx .docx-wrapper { background: #222a5c; }
+body.theme-dark .dlb-visor-aviso { color: #c2c6dc; }
+body.theme-dark .padre { background-color: #1b2252; }
+/* ==== fin modo oscuro ==== */
 </style>
 
 <style scoped>
@@ -861,6 +1002,10 @@ export default {
 .dlb-recurso:hover { transform: translateY(-2px); border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1); }
 .dlb-recurso-img { width: 100%; max-width: 120px; height: 90px; object-fit: contain; border-radius: 6px; }
 .dlb-recurso-nombre { font-size: 0.875rem; font-weight: 600; color: #0f172a; }
+.dlb-recurso-cargando { pointer-events: none; }
+.dlb-recurso-fantasma-img { width: 90px; height: 90px; border-radius: 10px; background: #e2e8f0; animation: dlb-pulso 1.2s ease-in-out infinite; }
+.dlb-recurso-fantasma-txt { width: 70%; height: 12px; border-radius: 6px; background: #e2e8f0; animation: dlb-pulso 1.2s ease-in-out infinite; }
+@keyframes dlb-pulso { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
 @media (min-width: 640px) {
   .dlb-recursos { grid-template-columns: repeat(3, 1fr); }
@@ -872,4 +1017,35 @@ export default {
   .dlb-plan { flex-wrap: wrap; }
   .dlb-plan-acciones { width: 100%; }
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .dlb-volver { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .dlb-volver:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .dlb-menu { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .dlb-menu-item { color: #ebeefd; }
+body.theme-dark .dlb-menu-item:hover { background: hsla(204,100%,60%,.16); color: hsl(201,75%,74%); }
+body.theme-dark .dlb-portada { background: #222a5c; border: 1px solid #414561; }
+body.theme-dark .dlb-titulo { color: #ebeefd; }
+body.theme-dark .dlb-plus { color: hsl(23,75%,74%); background: hsla(48,100%,60%,.16); }
+body.theme-dark .dlb-sub { color: #c2c6dc; }
+body.theme-dark .dlb-tabs { border-bottom: 1px solid #414561; }
+body.theme-dark .dlb-tab { color: #c2c6dc; }
+body.theme-dark .dlb-tab:hover { color: #ebeefd; }
+body.theme-dark .dlb-tab-activa { color: hsl(201,75%,74%); }
+body.theme-dark .dlb-selector { background: #222a5c; }
+body.theme-dark .dlb-sel { color: #c2c6dc; }
+body.theme-dark .dlb-sel-activo { color: #ebeefd; background: #171e49; }
+body.theme-dark .dlb-vacio { color: #c2c6dc; border: 1px dashed #414561; }
+body.theme-dark .dlb-lista { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .dlb-plan + .dlb-plan { border-top: 1px solid #414561; }
+body.theme-dark .dlb-plan:hover { background: #1b2252; }
+body.theme-dark .dlb-plan-icono { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .dlb-plan-nombre { color: #ebeefd; }
+body.theme-dark .dlb-plan-desc { color: #c2c6dc; }
+body.theme-dark .dlb-btn-mini { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .dlb-btn-mini:hover { background: #1b2252; }
+body.theme-dark .dlb-recurso { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .dlb-recurso:hover { border-color: hsla(199,70%,60%,.45); }
+body.theme-dark .dlb-recurso-nombre { color: #ebeefd; }
+body.theme-dark .dlb-recurso-fantasma-img, body.theme-dark .dlb-recurso-fantasma-txt { background: #2c3160; }
+/* ==== fin modo oscuro ==== */
 </style>

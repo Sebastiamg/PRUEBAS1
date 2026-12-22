@@ -79,4 +79,12 @@ button, select, input, textarea { font-family: inherit; }
 .cv-tab-activa { color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
 .cv-cuenta { padding: 0 8px; font-size: 0.72rem; font-weight: 600; line-height: 1.5; color: #475569; background: #f1f5f9; border-radius: 999px; }
 .cv-tab-activa .cv-cuenta { color: #0369a1; background: #e0f2fe; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .cv-tabs { border-bottom: 1px solid #414561; }
+body.theme-dark .cv-tab { color: #c2c6dc; }
+body.theme-dark .cv-tab:hover { color: #ebeefd; }
+body.theme-dark .cv-tab-activa { color: hsl(201,75%,74%); }
+body.theme-dark .cv-cuenta { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .cv-tab-activa .cv-cuenta { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
+/* ==== fin modo oscuro ==== */
 </style>

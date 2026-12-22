@@ -1,30 +1,21 @@
 <template>
-  <div class="cards-globales-container" v-if="cant_certificados > 0"> 
-    <!-- Card de Certificados -->
-    <vx-card class="card-global">
-      <div class="card-certificados" @click="irCertificados()">
-        <div class="card-header">
-          <h3>Certificados</h3>
-        </div>
-        <div class="card-body">
-          <vs-icon icon="emoji_events" size="50px" color="#FFC107"></vs-icon>
-          <p class="contador">{{cant_certificados}}</p>
-        </div>
-      </div>
-    </vx-card>
+  <div class="cards-globales-container" v-if="cant_certificados > 0">
+    <!-- Certificados: círculo pequeño con el contador -->
+    <a href="#" class="hg-circulo hg-oro" title="Mis certificados" @click.prevent="irCertificados()">
+      <span class="hg-disco">
+        <vs-icon icon="emoji_events" size="30px" color="#fff"></vs-icon>
+        <span class="hg-badge">{{ cant_certificados }}</span>
+      </span>
+      <span class="hg-label">Certificados</span>
+    </a>
 
-    <!-- Card de Capacitaciones -->
-    <vx-card class="card-global card-global--clickable" v-if="usuario.capacitador == 1">
-      <div class="card-capacitaciones" @click="irCapacitaciones">
-        <div class="card-header card-header--capacitaciones">
-          <h3>Capacitaciones</h3>
-        </div>
-        <div class="card-body">
-          <vs-icon icon="school" size="50px" color="#10B981"></vs-icon>
-          <p class="contador contador--capacitaciones">Entrar</p>
-        </div>
-      </div>
-    </vx-card>
+    <!-- Capacitaciones -->
+    <a href="#" class="hg-circulo hg-verde" title="Capacitaciones" v-if="usuario.capacitador == 1" @click.prevent="irCapacitaciones()">
+      <span class="hg-disco">
+        <vs-icon icon="school" size="30px" color="#fff"></vs-icon>
+      </span>
+      <span class="hg-label">Capacitaciones</span>
+    </a>
   </div>
 </template>
 <script>
@@ -67,107 +58,57 @@ export default {
 </script>
 <style scoped>
 .cards-globales-container {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-  margin-bottom: 20px;
-}
-
-.card-global {
-  width: 100%;
-}
-
-.card-global--clickable {
-  cursor: pointer;
-}
-
-.card-certificados {
-  width: 100%;
   display: flex;
-  flex-direction: column;
-  min-height: 120px;
-  border: 2px solid #ddd6fe;
-  border-radius: 10px;
-  padding: 0;
-  transition: all 0.25s ease;
-  overflow: hidden;
-  background: white;
-  cursor: pointer;
+  gap: 22px;
+  margin: 22px 0 16px;
+  padding-left: 14px;
 }
-
-.card-certificados:hover {
-  border-color: #a78bfa;
-  box-shadow: 0 8px 24px rgba(167, 139, 250, 0.15);
-  transform: translateY(-4px);
-}
-
-.card-header {
-  text-align: center;
-  width: 100%;
-  padding: 10px 0;
-  background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
-  border-bottom: 2px solid #e9d5ff;
-}
-
-.card-header h3 {
-  color: #1e293b;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  padding: 0;
-  margin: 0;
-  font-size: 0.95rem;
-}
-
-.card-body {
-  flex: 1;
+.hg-circulo {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  background: white;
-  padding: 12px;
   gap: 6px;
+  text-decoration: none;
+  cursor: pointer;
 }
-
-.card-body .vs-icon {
-  transition: transform 0.2s ease;
+.hg-disco {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-
-.card-certificados:hover .card-body .vs-icon {
-  transform: scale(1.08);
+.hg-oro .hg-disco {
+  background: #f5b324;
 }
-
-.contador {
-  margin: 0;
-  padding: 0;
+.hg-verde .hg-disco {
+  background: #10b981;
+}
+.hg-circulo:hover .hg-disco {
+  transform: translateY(-3px) scale(1.05);
+}
+.hg-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: #fff;
+  color: #d97706;
   font-weight: 700;
-  font-size: 24px;
-  color: #3b82f6;
+  font-size: 13px;
+  line-height: 24px;
+  text-align: center;
+  border: 1px solid #e5e9f0;
 }
-
-/* Responsive */
-@media (max-width: 768px) {
-  .cards-globales-container {
-    grid-template-columns: 1fr;
-  }
-
-  .card-certificados {
-    min-height: 110px;
-  }
-
-  .card-body .vs-icon {
-    font-size: 45px !important;
-  }
-
-  .contador {
-    font-size: 20px;
-  }
-}
-
-@media (min-width: 769px) and (max-width: 1024px) {
-  .cards-globales-container {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.hg-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
 }
 </style>
-

@@ -3918,18 +3918,8 @@ const router = new Router({
           path: "/docente/libro/desglosetema",
           name: "desglosetema",
           component: () => import("./views/libros/desglosetema.vue"),
+          // Sin título ni migas: la pantalla trae su propia flecha para volver
           meta: {
-            breadcrumb: [
-              { title: "Home", url: "/home" },
-              { title: "Mis libros", url: "/docente/libros2" },
-              { title: "Contenido libro", url: "/docente/libro/desgloselibro" },
-              {
-                title: "Contenido unidad",
-                url: "/docente/libro/desgloseunidad",
-              },
-              { title: "Contenido tema", active: true },
-            ],
-            pageTitle: "Tema",
             rule: "libro",
           },
         },
@@ -6689,6 +6679,27 @@ router.beforeEach((to, from, next) => {
   }
 
   // Para cualquier otra ruta o si no hay sesión válida, continuar normalmente
+  next();
+});
+
+// Pantallas con EncabezadoCurso: se oculta el título y las migas de la plantilla desde el cambio de ruta
+// (antes se ocultaban al montar la pantalla y se veían un instante, mientras salía la anterior)
+let quitarCabeceraOculta = null;
+router.beforeResolve((to, from, next) => {
+  try {
+    const u = JSON.parse(localStorage.getItem('usuario') || '{}');
+    const usaEncabezado = to.matched.some(m => Object.values(m.components || {}).some(c => {
+      const comps = (c && c.options && c.options.components) || (c && c.components) || {};
+      return !!(comps.EncabezadoCurso || comps['encabezado-curso']);
+    }));
+    clearTimeout(quitarCabeceraOculta);
+    if (usaEncabezado && u.id_group != 10) {
+      document.body.classList.add('sin-cabecera-ruta');
+    } else {
+      // Se espera a que termine la animación de salida: si no, la pantalla que se va muestra un instante su título y migas
+      quitarCabeceraOculta = setTimeout(() => document.body.classList.remove('sin-cabecera-ruta'), 400);
+    }
+  } catch (e) { /* sin efecto */ }
   next();
 });
 

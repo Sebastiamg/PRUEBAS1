@@ -130,6 +130,7 @@ export default {
             datoU: '',
             //variables para necesidades educativas
             arregloAsignados:[],
+            tieneNecesidad: false,
             //fin variables para necesidades educativas
         }
     },
@@ -145,6 +146,8 @@ export default {
             // console.log(this.datoU)
             this.idusuario = this.datoU.idusuario;
         }
+        // Lo último que se supo: la tarjeta de Necesidades sale al instante y luego se confirma con el servidor
+        this.tieneNecesidad = localStorage.getItem(this.claveNecesidad()) === '1'
     },
     mounted() {
       let me = this;
@@ -153,7 +156,8 @@ export default {
     computed: {
         // Director ve las secciones de su perfil; el resto, las del docente
         items() {
-            return this.grupo_usuario == 10 ? this.data_curso_director : this.data_curso
+            if (this.grupo_usuario == 10) return this.data_curso_director
+            return this.tieneNecesidad ? [this.objetoNecesidad(), ...this.data_curso] : this.data_curso
         },
     },
     methods: {
@@ -185,19 +189,19 @@ export default {
           const { idusuario,institucion_idInstitucion } = me.usuario
           NeetRepository.getNecesidadesEducativasxUsuario(idusuario,institucion_idInstitucion).then( r => {
             me.arregloAsignados = r.data
-            if(me.arregloAsignados.length > 0){
-              me.setNecesidad()
-            }
+            me.tieneNecesidad = Array.isArray(r.data) && r.data.length > 0
+            try { localStorage.setItem(me.claveNecesidad(), me.tieneNecesidad ? '1' : '0') } catch (e) { /* sin espacio */ }
           })
         },
-        setNecesidad(){
-          let me = this
-          const ObjectNecesidad = {
+        claveNecesidad() {
+          return 'curso_tiene_necesidad_' + [this.usuario.idusuario, this.usuario.institucion_idInstitucion].join('_')
+        },
+        objetoNecesidad(){
+          return {
             titulo: 'Necesidad Educativas',
             vista: '/docente/curso/necesidad/educativas',
             imagen: '@/assets/images/home/docenteHome/neet.png'
           }
-          me.data_curso = [ObjectNecesidad,...me.data_curso]
         }
     },
     components: {
@@ -229,4 +233,19 @@ export default {
 
 @media (min-width: 640px) { .dc-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1280px) { .dc-grid { grid-template-columns: repeat(3, 1fr); } }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .dc-volver { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .dc-volver:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .dc-cab-icono { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .dc-titulo { color: #ebeefd; }
+body.theme-dark .dc-sub { color: #c2c6dc; }
+body.theme-dark .dc-docente { color: #ebeefd; background: #1b2252; border: 1px solid #414561; }
+body.theme-dark .dc-tarjeta { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .dc-tarjeta:hover { border-color: hsla(199,70%,60%,.45); }
+body.theme-dark .dc-imagen-caja { background: #1b2252; }
+body.theme-dark .dc-tarjeta-titulo { color: #ebeefd; }
+body.theme-dark .dc-tarjeta-desc { color: #c2c6dc; }
+body.theme-dark .dc-flecha { color: #9aa3c7; }
+body.theme-dark .dc-tarjeta:hover .dc-flecha { color: hsl(200,75%,74%); }
+/* ==== fin modo oscuro ==== */
 </style>

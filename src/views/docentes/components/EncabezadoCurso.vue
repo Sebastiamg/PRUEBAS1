@@ -1,7 +1,7 @@
 <template>
   <div class="ec">
     <!-- Regresar -->
-    <button type="button" class="ec-volver" title="Regresar a la pantalla anterior" aria-label="Regresar a la pantalla anterior" @click="volver">
+    <button v-if="conRegresar" type="button" class="ec-volver" title="Regresar a la pantalla anterior" aria-label="Regresar a la pantalla anterior" @click="volver">
       <feather-icon icon="ArrowLeftIcon" svgClasses="w-5 h-5" /> Regresar
     </button>
 
@@ -39,6 +39,8 @@ export default {
     color: { type: String, default: 'azul' },
     // A dónde ir si no hay historial
     regresarA: { type: String, default: '/docente/desglose_curso' },
+    // false en pantallas de primer nivel (se entra desde el menú): no hay a dónde regresar
+    conRegresar: { type: Boolean, default: true },
   },
   created() {
     const u = JSON.parse(localStorage.getItem('usuario') || '{}')
@@ -86,4 +88,16 @@ body.sin-cabecera-ruta .router-header { display: none !important; }
 .ec-sub b { color: #334155; }
 .ec-acciones { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 640px) { .ec-cab { flex-wrap: wrap; } .ec-acciones { width: 100%; } }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .ec-volver { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ec-volver:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .ec-azul { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .ec-verde { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .ec-ambar { color: hsl(26,75%,74%); background: hsla(48,100%,60%,.16); }
+body.theme-dark .ec-rosa { color: hsl(345,75%,74%); background: hsla(356,100%,60%,.16); }
+body.theme-dark .ec-violeta { color: hsl(263,75%,74%); background: hsla(250,100%,60%,.16); }
+body.theme-dark .ec-titulo { color: #ebeefd; }
+body.theme-dark .ec-sub { color: #c2c6dc; }
+body.theme-dark .ec-sub b { color: #ebeefd; }
+/* ==== fin modo oscuro ==== */
 </style>

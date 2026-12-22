@@ -1,26 +1,26 @@
 <template>
 <div class="vx-col md:w-full w-full mb-base">
-    <vs-popup title="Seleccione un curso" :active.sync="modalCursosEnvioLink">
-        <vs-list>
-            <vs-list-item v-for="(item,$index) in cursosDocente" :key="$index" :title="item.nombre" :subtitle="item.codigo">
-                <template slot="avatar">
-                    <vs-avatar color="primary" icon-pack="feather" icon="icon-folder" />
-                </template>
-                <vs-button class="m-1" style="padding: 7px 5px 7px 5px; font-size: 12px;" v-if="verTipoModal===true" size="small" type="filled" target="_blank" color="success" @click="asignarCurso(item)">Asignar material</vs-button>
-
-                <vs-button v-if="verTipoModal===false" type="filled" target="_blank" color="warning" style="font-size: 12px;" size="small" @click="modalCursosEnvioLink=false; verCalificaciones(item)">Ver calificaciones</vs-button>
-            </vs-list-item>
-        </vs-list>
+    <vs-popup title="Asignar a un curso" :active.sync="modalCursosEnvioLink">
+        <p v-if="verTipoModal===true && nombrematerial" class="ma-pop-guia">Elige el curso al que quieres asignar «{{ nombrematerial }}».</p>
+        <div v-if="!cursosDocente.length" class="ma-pop-vacio">No tienes cursos creados para este libro.</div>
+        <ul v-else class="ma-cursos">
+            <li v-for="(item,$index) in cursosDocente" :key="$index" class="ma-curso">
+                <span class="ma-curso-icono"><feather-icon icon="FolderIcon" svgClasses="w-5 h-5" /></span>
+                <span class="ma-curso-txt"><b>{{ item.nombre }}</b><small>{{ item.codigo }}</small></span>
+                <button v-if="verTipoModal===true" type="button" class="ma-btn ma-btn-mini" @click="asignarCurso(item)">Asignar</button>
+                <button v-if="verTipoModal===false" type="button" class="ma-btn-sec ma-btn-mini" @click="modalCursosEnvioLink=false; verCalificaciones(item)">Ver calificaciones</button>
+            </li>
+        </ul>
     </vs-popup>
-    <vs-popup title="Seleccione un curso" :active.sync="modalCursosArchivos">
-        <vs-list>
-            <vs-list-item v-for="(item,$index) in cursosDocente" :key="$index" :title="item.nombre" :subtitle="item.codigo">
-                <template slot="avatar">
-                    <vs-avatar color="primary" icon-pack="feather" icon="icon-folder" />
-                </template>
-                <vs-button class="m-1" style="padding: 7px 5px 7px 5px; font-size: 12px;" v-if="verTipoModal===true" size="small" type="filled" target="_blank" color="success" @click="asignarCursoArchivo(item)">Asignar archivo</vs-button>
-            </vs-list-item>
-        </vs-list>
+    <vs-popup title="Asignar archivo a un curso" :active.sync="modalCursosArchivos">
+        <div v-if="!cursosDocente.length" class="ma-pop-vacio">No tienes cursos creados para este libro.</div>
+        <ul v-else class="ma-cursos">
+            <li v-for="(item,$index) in cursosDocente" :key="$index" class="ma-curso">
+                <span class="ma-curso-icono"><feather-icon icon="FolderIcon" svgClasses="w-5 h-5" /></span>
+                <span class="ma-curso-txt"><b>{{ item.nombre }}</b><small>{{ item.codigo }}</small></span>
+                <button v-if="verTipoModal===true" type="button" class="ma-btn ma-btn-mini" @click="asignarCursoArchivo(item)">Asignar</button>
+            </li>
+        </ul>
     </vs-popup>
     <vs-popup size="large" title="Asignar material y temas" :active.sync="modalTemas">
         <div class="vx-row m-5" v-if="usuario">
@@ -47,85 +47,82 @@
             </div>
         </div>
     </vs-popup>
-    <vs-popup size="large" title="Unidades" :active.sync="modalMaterialTemas">
-        <div v-for="(item,$index) in temasMostrar" :key="$index">
-            Unidad {{item.unidad}} -
-            {{ item.nombre_tema }}
+    <vs-popup size="large" title="Temas del material" :active.sync="modalMaterialTemas">
+        <div v-if="!temasPorUnidad.length" class="ma-pop-vacio">Este material no tiene temas asignados.</div>
+        <div v-for="g in temasPorUnidad" :key="g.unidad" class="ma-unidad">
+            <h4 class="ma-unidad-t">Unidad {{ g.unidad }}</h4>
+            <ul class="ma-unidad-lista">
+                <li v-for="(t, j) in g.temas" :key="j">{{ t.nombre_tema }}</li>
+            </ul>
         </div>
     </vs-popup>
-    <vx-card>
-      <!--DOCENTES-->
-      <div v-if="tipoUsuario === 6 || tipoUsuario === 10 || tipoUsuario == 16">
-            <div class="">
-              <vs-tabs>
-              <vs-tab label="Material Digital">
-                  <div class="con-tab-ejemplo">
-                        <vs-table stripe pagination max-items="30" search :data="material">
-                          <template slot="header" v-if="tipoUsuario != 6 && tipoUsuario != 10 && tipoUsuario != 16">
-                              <vs-button @click="vaciarModal()" size="small" color="dark" type="filled" style="font-size: 13px;">Asignar material y temas </vs-button>
-                          </template>
-                          <template slot="thead">
-                              <vs-th style="max-width: 20px;">#</vs-th>
-                              <vs-th>Material</vs-th>
-                              <vs-th>Temas</vs-th>
-                              <vs-th>Acciones</vs-th>
-                          </template>
-                          <template slot-scope="{data}">
-                              <vs-tr :data="tr" :key="indextr" v-for="(tr, indextr) in data">
-                                  <vs-td>
-                                      {{indextr+1}}
-                                  </vs-td>
-                                  <vs-td width="30%">
-                                      <b>Material:</b> {{ data[indextr].nombrematerial }}<br>
-                                      <b>Libro:</b> {{ data[indextr].nombreasignatura }}
-                                  </vs-td>
-                                  <vs-td>
-                                      <template v-if="usuario.id_group == 16">
-                                          <div v-if="materialDigital.ver = '1'">
-                                              <div v-if="data[indextr].temas[0].unidad">
-                                                  <vs-button @click="UnidadesTemasMaterialShow(data[indextr].temas)" color="warning" size="small">Ver temas</vs-button>
-                                              </div>
-                                          </div>
-                                      </template>
-                                      <template v-else>
-                                          <div v-if="data[indextr].temas[0].unidad">
-                                              <vs-button @click="UnidadesTemasMaterialShow(data[indextr].temas)" color="warning" size="small">Ver temas</vs-button>
-                                          </div>
-                                      </template>
-                                  </vs-td>
-                                  <vs-td width="250px">
-                                      <div v-if="usuario.id_group == 16">
-                                          <vx-tooltip v-if="materialDigital.previsualizar == '1'" style="display: inline-block;" text="Previsualizar material" position="top" color="primary">
-                                              <vs-button size="large" radius icon-pack="feather" icon="icon-eye" @click="verMaterial(data[indextr])" color="primary" type="line"></vs-button>
-                                          </vx-tooltip>
+    <!--DOCENTES, DIRECTOR Y COLEGIOS-->
+    <div v-if="esDocente" class="ma">
+        <encabezado-curso titulo="Material de apoyo" :subtitulo="subtituloLibro" icono="FolderIcon" color="verde" regresar-a="/docente/desglose_curso" />
 
-                                          <vx-tooltip v-if="materialDigital.asignar == '1'" style="display: inline-block;" text="Asignar cursos" position="top" color="warning">
-                                              <vs-button size="large" radius icon-pack="feather" icon="icon-folder" @click="verTipoModal = true; data_material = data[indextr]; getCursosDocente();nombrematerial=tr.nombrematerial" color="warning" type="line"></vs-button>
-                                          </vx-tooltip>
-                                      </div>
-                                      <div v-else>
-                                          <vx-tooltip style="display: inline-block;" text="Previsualizar material" position="top" color="primary">
-                                          <vs-button size="large" radius icon-pack="feather" icon="icon-eye" @click="verMaterial(data[indextr])" color="primary" type="line"></vs-button>
-                                          </vx-tooltip>
-                                          <vx-tooltip style="display: inline-block;" text="Asignar cursos" position="top" color="warning">
-                                              <vs-button size="large" radius icon-pack="feather" icon="icon-folder" @click="verTipoModal = true; data_material = data[indextr]; getCursosDocente();nombrematerial=tr.nombrematerial" color="warning" type="line"></vs-button>
-                                          </vx-tooltip>
-                                      </div>
+        <!-- Pestañas -->
+        <div class="ma-tabs" role="tablist">
+            <button type="button" role="tab" class="ma-tab" :class="{ 'ma-tab-activa': pestana === 'digital' }" :aria-selected="String(pestana === 'digital')" @click="pestana = 'digital'">
+                Material digital <span class="ma-cuenta">{{ listaMaterial.length }}</span>
+            </button>
+            <button type="button" role="tab" class="ma-tab" :class="{ 'ma-tab-activa': pestana === 'archivos' }" :aria-selected="String(pestana === 'archivos')" @click="pestana = 'archivos'">
+                Archivos para descargar
+            </button>
+        </div>
 
-                                  </vs-td>
-                              </vs-tr>
-                          </template>
-                      </vs-table>
-                  </div>
-              </vs-tab>
-                  <vs-tab label="Material - archivos">
-                      <listadoMaterarial tipoAsignatura="1" :asignatura="asignaturaSelect.id" asignaturaName="asignaturaSelect.nombreasignatura"/>
-                  </vs-tab>
-              </vs-tabs>
-          </div>
-      </div>
-      <!--ADMINISTRADOR-->
-      <vs-tabs v-else alignment="fixed" color="success mt-4">
+        <!-- Material digital -->
+        <section v-show="pestana === 'digital'">
+            <div v-if="cargandoMaterial" class="ma-aviso">Cargando material…</div>
+            <div v-else-if="!listaMaterial.length" class="ma-vacio">
+                <span class="ma-vacio-icono"><feather-icon icon="FolderIcon" svgClasses="w-6 h-6" /></span>
+                <p class="ma-vacio-titulo">Todavía no hay material digital para este libro</p>
+                <p class="ma-desc">Cuando se agregue aparecerá aquí.</p>
+            </div>
+            <template v-else>
+                <div v-if="listaMaterial.length > 4" class="ma-buscador">
+                    <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="ma-lupa" />
+                    <input v-model="busqueda" class="ma-input" type="text" placeholder="Buscar material" aria-label="Buscar material" autocomplete="off">
+                </div>
+                <div v-if="!materialFiltrado.length" class="ma-vacio">
+                    <span class="ma-vacio-icono"><feather-icon icon="SearchIcon" svgClasses="w-6 h-6" /></span>
+                    <p class="ma-vacio-titulo">No encontramos material con «{{ busqueda }}»</p>
+                    <p class="ma-desc">Prueba con otra palabra.</p>
+                </div>
+                <ul v-else class="ma-grid">
+                    <li v-for="(item, indextr) in materialFiltrado" :key="item.idmaterial + '-' + indextr">
+                        <article class="ma-card">
+                            <div class="ma-card-cab">
+                                <span class="ma-card-icono"><feather-icon icon="LayersIcon" svgClasses="w-5 h-5" /></span>
+                                <div class="ma-card-textos">
+                                    <h3 class="ma-nombre">{{ item.nombrematerial }}</h3>
+                                    <p class="ma-libro">{{ item.nombreasignatura }}</p>
+                                </div>
+                            </div>
+                            <button v-if="tieneTemas(item)" type="button" class="ma-temas" @click="UnidadesTemasMaterialShow(item.temas)">
+                                <feather-icon icon="ListIcon" svgClasses="w-4 h-4" /> {{ item.temas.length }} {{ item.temas.length === 1 ? 'tema' : 'temas' }} · Ver temas
+                            </button>
+                            <div class="ma-acciones">
+                                <button v-if="puedePrevisualizar" type="button" class="ma-btn" @click="verMaterial(item)">
+                                    <feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Abrir material
+                                </button>
+                                <button v-if="puedeAsignar" type="button" class="ma-btn-sec" @click="verTipoModal = true; data_material = item; getCursosDocente(); nombrematerial = item.nombrematerial">
+                                    <feather-icon icon="FolderIcon" svgClasses="w-4 h-4" /> Asignar a un curso
+                                </button>
+                            </div>
+                        </article>
+                    </li>
+                </ul>
+            </template>
+        </section>
+
+        <!-- Archivos -->
+        <section v-show="pestana === 'archivos'">
+            <listadoMaterarial tipoAsignatura="1" :asignatura="asignaturaSelect.id" asignaturaName="asignaturaSelect.nombreasignatura"/>
+        </section>
+    </div>
+    <!--ADMINISTRADOR-->
+    <vx-card v-else>
+      <vs-tabs alignment="fixed" color="success mt-4">
         <vs-tab label="Material - asignaturas - temas">
             <div class="vx-col w-full" align="left" v-if="tipoUsuario == 1">
                 <div v-if="material">
@@ -280,16 +277,21 @@ import Vue from 'vue'
 import axios from 'axios'
 import vSelect from 'vue-select'
 import cargarmaterial from './cargarmaterial';
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
 export default {
      mixins: [historicoMixin],
     components: {
         'v-select': vSelect,
         cargarmaterial,
-        listadoMaterarial
+        listadoMaterarial,
+        EncabezadoCurso
     },
     data() {
         return {
             infotemas:[],
+            pestana: 'digital',
+            busqueda: '',
+            cargandoMaterial: true,
             popupActivo:false,
             archivos:false,
             infoarchivos:[],
@@ -428,6 +430,40 @@ export default {
           userRoot:false,
         }
     },
+    computed: {
+        // Mismos roles que antes: docente, director y colegios ven la pantalla nueva
+        esDocente() {
+            return this.tipoUsuario === 6 || this.tipoUsuario === 10 || this.tipoUsuario == 16
+        },
+        subtituloLibro() {
+            const n = this.asignaturaSelect && this.asignaturaSelect.nombreasignatura
+            return n && n !== 'undefined' ? 'Recursos para trabajar en clase con «' + n + '».' : 'Recursos para trabajar en clase.'
+        },
+        puedePrevisualizar() {
+            return this.usuario && this.usuario.id_group == 16 ? this.materialDigital.previsualizar == '1' : true
+        },
+        puedeAsignar() {
+            return this.usuario && this.usuario.id_group == 16 ? this.materialDigital.asignar == '1' : true
+        },
+        listaMaterial() {
+            return Array.isArray(this.material) ? this.material : []
+        },
+        materialFiltrado() {
+            const q = this.busqueda.trim().toLowerCase()
+            if (!q) return this.listaMaterial
+            return this.listaMaterial.filter(m => ((m.nombrematerial || '') + ' ' + (m.nombreasignatura || '')).toLowerCase().indexOf(q) !== -1)
+        },
+        temasPorUnidad() {
+            const lista = Array.isArray(this.temasMostrar) ? this.temasMostrar : []
+            const grupos = []
+            lista.forEach(t => {
+                let g = grupos.find(x => x.unidad == t.unidad)
+                if (!g) { g = { unidad: t.unidad, temas: [] }; grupos.push(g) }
+                g.temas.push(t)
+            })
+            return grupos
+        },
+    },
     mounted() {
         let me = this;
         //asignatura que se obtiene en el docente
@@ -470,6 +506,9 @@ export default {
         //FIN DE PERMISOS EXTERNOS
     },
     methods: {
+        tieneTemas(item) {
+            return !!(item.temas && item.temas[0] && item.temas[0].unidad)
+        },
         getUserRoot(dato) {
             let me = this;
             this.$http.get(this.$server_url + 'permisos/' + dato.idusuario)
@@ -539,10 +578,12 @@ export default {
             this.$http.get(this.$server_url+'temas_por_material/' + id_asignatura)
                 .then(res => {
                     me.material = res.data.items
+                    me.cargandoMaterial = false
                     me.$vs.loading.close()
                 })
                 .catch(error => {
                     console.log(error)
+                    me.cargandoMaterial = false
                     me.$vs.loading.close()
                 })
         },
@@ -1145,3 +1186,85 @@ export default {
     }
 }
 </script>
+
+<style scoped>
+.ma{ max-width: 1100px; }
+.ma-desc{ margin: 2px 0 0; font-size: 0.875rem; color: #64748b; }
+.ma-tabs{ display: flex; gap: 4px; margin-bottom: 20px; overflow-x: auto; border-bottom: 1px solid #e2e8f0; scrollbar-width: none; }
+.ma-tabs::-webkit-scrollbar{ display: none; }
+.ma-tab{ display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 16px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
+.ma-tab:hover{ color: #0f172a; }
+.ma-tab-activa{ color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
+.ma-cuenta{ padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.4rem; color: #475569; background: #f1f5f9; border-radius: 999px; }
+.ma-tab-activa .ma-cuenta{ color: #0369a1; background: #e0f2fe; }
+.ma-aviso{ padding: 24px; text-align: center; font-size: 0.875rem; color: #64748b; }
+.ma-vacio{ display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 16px; background: #fff; }
+.ma-vacio-icono{ display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: #f1f5f9; color: #94a3b8; }
+.ma-vacio-titulo{ margin: 0; font-weight: 600; color: #334155; }
+.ma-buscador{ position: relative; max-width: 360px; margin-bottom: 16px; }
+.ma-buscador .ma-lupa{ position: absolute !important; left: 12px; top: 50%; transform: translateY(-50%); display: flex; color: #94a3b8; pointer-events: none; }
+.ma-input{ width: 100%; height: 40px; padding: 9px 12px 9px 34px; font-family: inherit; font-size: 0.9rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; }
+.ma-input:focus{ border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+.ma-grid{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 16px; }
+.ma-card{ display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+.ma-card:hover{ transform: translateY(-2px); border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1); }
+.ma-card-cab{ display: flex; align-items: flex-start; gap: 12px; }
+.ma-card-icono{ flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: #047857; background: #ecfdf5; }
+.ma-card-textos{ flex: 1; min-width: 0; }
+.ma-nombre{ margin: 0; font-size: 0.98rem; font-weight: 600; line-height: 1.3; color: #0f172a; }
+.ma-libro{ margin: 2px 0 0; font-size: 0.8rem; color: #64748b; }
+.ma-temas{ display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 4px 10px; font-size: 0.8rem; font-weight: 500; color: #0369a1; background: #f0f9ff; border: 0; border-radius: 999px; cursor: pointer; }
+.ma-temas:hover{ background: #e0f2fe; }
+.ma-acciones{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.ma-btn, .ma-btn-sec{ display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; font-family: inherit; font-size: 0.85rem; font-weight: 600; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+.ma-btn{ flex: 1; color: #fff; background: #0284c7; border: 1px solid #0284c7; }
+.ma-btn:hover{ background: #0369a1; border-color: #0369a1; }
+.ma-btn-sec{ color: #475569; background: #fff; border: 1px solid #cbd5e1; }
+.ma-btn-sec:hover{ color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+.ma-btn-mini{ flex: 0 0 auto; padding: 6px 12px; }
+.ma-pop-guia{ margin: 0 0 12px; font-size: 0.9rem; color: #475569; }
+.ma-pop-vacio{ padding: 20px; text-align: center; font-size: 0.9rem; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; }
+.ma-cursos{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ma-curso{ display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+.ma-curso-icono{ flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: #0369a1; background: #f0f9ff; }
+.ma-curso-txt{ flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 0.9rem; color: #0f172a; }
+.ma-curso-txt small{ color: #64748b; }
+.ma-unidad{ margin-bottom: 14px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
+.ma-unidad-t{ margin: 0 0 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #0369a1; }
+.ma-unidad-lista{ margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: #334155; }
+@media (min-width: 640px){ .ma-grid{ grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1024px){ .ma-grid{ grid-template-columns: repeat(3, 1fr); } }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .ma-desc { color: #c2c6dc; }
+body.theme-dark .ma-tabs { border-bottom: 1px solid #414561; }
+body.theme-dark .ma-tab { color: #c2c6dc; }
+body.theme-dark .ma-tab:hover { color: #ebeefd; }
+body.theme-dark .ma-tab-activa { color: hsl(201,75%,74%); }
+body.theme-dark .ma-cuenta { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .ma-tab-activa .ma-cuenta { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
+body.theme-dark .ma-aviso { color: #c2c6dc; }
+body.theme-dark .ma-vacio { border: 1px dashed #414561; background: #171e49; }
+body.theme-dark .ma-vacio-icono { background: #222a5c; color: #9aa3c7; }
+body.theme-dark .ma-vacio-titulo { color: #ebeefd; }
+body.theme-dark .ma-buscador .ma-lupa { color: #9aa3c7; }
+body.theme-dark .ma-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ma-card { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ma-card:hover { border-color: hsla(199,70%,60%,.45); }
+body.theme-dark .ma-card-icono { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .ma-nombre { color: #ebeefd; }
+body.theme-dark .ma-libro { color: #c2c6dc; }
+body.theme-dark .ma-temas { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .ma-temas:hover { background: hsla(204,94%,60%,.16); }
+body.theme-dark .ma-btn-sec { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ma-btn-sec:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .ma-pop-guia { color: #c2c6dc; }
+body.theme-dark .ma-pop-vacio { color: #c2c6dc; background: #1b2252; border: 1px dashed #414561; }
+body.theme-dark .ma-curso { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .ma-curso-icono { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .ma-curso-txt { color: #ebeefd; }
+body.theme-dark .ma-curso-txt small { color: #c2c6dc; }
+body.theme-dark .ma-unidad { background: #1b2252; border: 1px solid #414561; }
+body.theme-dark .ma-unidad-t { color: hsl(201,75%,74%); }
+body.theme-dark .ma-unidad-lista { color: #ebeefd; }
+/* ==== fin modo oscuro ==== */
+</style>

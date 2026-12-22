@@ -297,4 +297,41 @@ textarea.tc-input { height: auto; padding: 10px 12px; line-height: 1.45; resize:
 .tc-pag-activa, .tc-pag-activa:hover { color: #fff !important; background: #0284c7; border-color: #0284c7 !important; }
 @media (min-width: 640px) { .tc-datos { grid-template-columns: 1fr 1fr; } .tc-fila { grid-template-columns: 180px 1fr; gap: 12px; } }
 @media (min-width: 1100px) { .tc-lista { grid-template-columns: repeat(2, 1fr); } }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .tc-volver { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .tc-volver:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
+body.theme-dark .tc-titulo { color: #ebeefd; }
+body.theme-dark .tc-sub { color: #c2c6dc; }
+body.theme-dark .tc-cantidad { color: #c2c6dc; }
+body.theme-dark .tc-buscar .tc-buscar-icono { color: #9aa3c7; }
+body.theme-dark .tc-buscar-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .tc-vacio { color: #c2c6dc; border: 1px dashed #414561; }
+body.theme-dark .tc-tarjeta { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .tc-avatar { background: #222a5c; }
+body.theme-dark .tc-nombre { color: #ebeefd; }
+body.theme-dark .tc-meta { color: #c2c6dc; }
+body.theme-dark .tc-nota { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .tc-nota-vacia { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .tc-datos { background: #1b2252; }
+body.theme-dark .tc-dato-etiqueta { color: #9aa3c7; }
+body.theme-dark .tc-dato-valor { color: #ebeefd; }
+body.theme-dark .tc-archivo { color: hsl(201,75%,74%); }
+body.theme-dark .tc-acciones { border-top: 1px solid #414561; }
+body.theme-dark .tc-btn-ok { color: hsl(163,75%,74%); background: #171e49; border-color: hsla(152,70%,60%,.45); }
+body.theme-dark .tc-btn-ok:hover { background: hsla(152,81%,60%,.16); }
+body.theme-dark .tc-btn-peligro { color: hsl(0,75%,74%); background: #171e49; border-color: hsla(0,70%,60%,.45); }
+body.theme-dark .tc-btn-peligro:hover { background: hsla(0,86%,60%,.16); }
+body.theme-dark .tc-btn-sec { color: #ebeefd; background: #171e49; border-color: #414561; }
+body.theme-dark .tc-btn-sec:hover { background: #1b2252; }
+body.theme-dark .tc-detalle { background: #1b2252; }
+body.theme-dark .tc-fila + .tc-fila { border-top: 1px solid #414561; }
+body.theme-dark .tc-fila dt { color: #9aa3c7; }
+body.theme-dark .tc-fila dd { color: #ebeefd; }
+body.theme-dark .tc-fila a { color: hsl(201,75%,74%); }
+body.theme-dark .tc-etiqueta { color: #ebeefd; }
+body.theme-dark .tc-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .tc-pie { border-top: 1px solid #414561; }
+body.theme-dark .tc-pag { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .tc-pag:hover:not(:disabled) { border-color: hsla(199,70%,60%,.45); color: hsl(201,75%,74%); }
+/* ==== fin modo oscuro ==== */
 </style>

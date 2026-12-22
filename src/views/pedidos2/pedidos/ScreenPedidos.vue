@@ -49,7 +49,22 @@ export default{
             }
         }
     },
+    created(){
+        this.$root.$on('abrir-pedido-notificacion', this.abrirDesdeNotificacion)
+    },
+    mounted(){
+        // Llegamos desde una notificación: abrir directo el detalle del pedido ya cargado en el store
+        if (localStorage.getItem('abrir_pedido_notificacion') === '1') this.abrirDesdeNotificacion()
+    },
+    beforeDestroy(){
+        this.$root.$off('abrir-pedido-notificacion', this.abrirDesdeNotificacion)
+    },
     methods:{
+        abrirDesdeNotificacion(){
+            localStorage.removeItem('abrir_pedido_notificacion')
+            this.submenu = null
+            this.ifvisual = 1
+        },
         showPedido(e,submenu=null){
           let me = this
           me.ifvisual = e

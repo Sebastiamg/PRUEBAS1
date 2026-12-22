@@ -158,6 +158,11 @@
             <NuevoCursoVue :libros="libros" :docente="usuario" @cursoCreadoOk="f_cursoCreadoOk" @cancelar="modalNuevoCurso = false" :editarCurso="editarCurso" />
         </vs-popup>
 
+        <!-- EDITAR CURSO (recurso externo, grupo 16) -->
+        <vs-popup title="Editar curso" :active.sync="modalEditarExterno">
+            <NuevoCursoCompletoVue v-if="modalEditarExterno" :desdeModal="1" :idCursoEditar="idcursoExterno" @changeReturn="cursoExternoGuardado" />
+        </vs-popup>
+
     </div>
 </template>
 
@@ -167,6 +172,7 @@ import axios from 'axios'
 import vSelect from 'vue-select'
 Vue.use(axios)
 const NuevoCursoVue = () => import("@/views/cursos/nuevoCurso.vue");
+const NuevoCursoCompletoVue = () => import("./nuevo.vue");
 
 // Lo último que se cargó de los cursos de cada libro: al volver se muestran al instante y se actualizan por detrás
 const cacheCursos = {}
@@ -183,6 +189,8 @@ export default {
             editarCurso:{},
             cursosCargados: false,
             modalNuevoCurso: false,
+            modalEditarExterno: false,
+            idcursoExterno: '',
             docente:{},
             popupActive: false,
             instituciones: [],
@@ -393,13 +401,13 @@ export default {
         },
         editar(idcurso) {
             localStorage.idcurso = idcurso;
-            if (this.grupo_usuario == 16) {
-                // perfil recurso externo
-                this.$router.push('/colegios/docente/curso/editar');
-            } else {
-                this.$router.push(`/docente/curso/editar`);
-            }
-
+            this.idcursoExterno = idcurso;
+            this.modalEditarExterno = true;
+        },
+        // 1 = se guardó (recarga la lista), 0 = canceló
+        cursoExternoGuardado(r) {
+            this.modalEditarExterno = false;
+            if (r == 1) this.getCurso();
         },
         eliminar() {
             this.$vs.dialog({
@@ -560,6 +568,7 @@ export default {
     components: {
         'v-select': vSelect,
         NuevoCursoVue,
+        NuevoCursoCompletoVue,
     },
     mounted() {
         let me = this
@@ -631,4 +640,26 @@ export default {
 
 @media (min-width: 640px) { .cu-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1280px) { .cu-grid { grid-template-columns: repeat(3, 1fr); } }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .cu-desc { color: #c2c6dc; }
+body.theme-dark .cu-vacio { background: #171e49; border: 1px dashed #414561; }
+body.theme-dark .cu-vacio-icono { color: #9aa3c7; }
+body.theme-dark .cu-vacio-titulo { color: #ebeefd; }
+body.theme-dark .cu-vacio-detalle { color: #c2c6dc; }
+body.theme-dark .cu-tarjeta { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .cu-tarjeta:hover { border-color: hsla(199,70%,60%,.45); }
+body.theme-dark .cu-icono { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .cu-nombre { color: #ebeefd; }
+body.theme-dark .cu-paralelo { color: #c2c6dc; }
+body.theme-dark .cu-area { color: #c2c6dc; }
+body.theme-dark .cu-codigo { background: #1b2252; border: 1px solid #414561; }
+body.theme-dark .cu-codigo-etiqueta { color: #c2c6dc; }
+body.theme-dark .cu-codigo-valor { color: #ebeefd; }
+body.theme-dark .cu-copiar { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .cu-copiar:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); }
+body.theme-dark .cu-fecha { color: #9aa3c7; }
+body.theme-dark .cu-icon-btn { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .cu-icon-btn:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); background: hsla(204,100%,60%,.16); }
+body.theme-dark .cu-icon-peligro:hover { color: hsl(0,75%,74%); border-color: hsla(0,70%,60%,.45); background: hsla(0,86%,60%,.16); }
+/* ==== fin modo oscuro ==== */
 </style>

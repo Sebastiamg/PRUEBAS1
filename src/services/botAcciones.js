@@ -278,6 +278,17 @@ export function menuPrimerNivel(menuItems) {
   return out;
 }
 
+// "dame la planificación de ciencias de 7mo" -> { terminos, curso }. null si no pide el archivo
+// (las dudas y errores sobre planificaciones siguen yendo a las preguntas frecuentes)
+export function pidePlanificacion(texto) {
+  const t = normalizar(texto);
+  if (!/\b(planific\w*|pca|pud)\b/.test(t)) return null;
+  if (/\b(como|error|404|no)\b/.test(t)) return null;
+  const resto = t.replace(/\b(planific\w*|pca|pud|descarg\w*|baj\w*|archivo\w*|documento\w*|word|pdf|libro\w*)\b/g, ' ');
+  const i = interpretar('abre libro ' + resto);
+  return i && i.tipo === 'abrir_libro' ? { terminos: i.terminos, curso: i.curso } : { terminos: [], curso: null };
+}
+
 // ===== Alcance del asistente: solo recursos del docente (libros, cursos, planificaciones, evaluaciones) =====
 // Temas administrativos que Eri NO atiende ni muestra en sus opciones
 const TEMAS_AJENOS = /\b(pedid\w*|convenio\w*|venta\w*|obsequi\w*|regalad\w*|usuario\w*|cobr\w*|factur\w*|devoluci\w*|contab\w*|verificaci\w*|instituci\w*|liquidaci\w*|despacho\w*|contrato\w*|abono\w*|pago\w*|comisi\w*|temporada\w*|asesor\w*|talento|perfil\w*|anticipo\w*|cupon\w*|combo\w*|paquete\w*|retencion\w*|nota\w* de credito)\b/;

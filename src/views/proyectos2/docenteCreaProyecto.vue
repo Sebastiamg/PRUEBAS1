@@ -1,6 +1,6 @@
 <template>
-<div class="vx-col md:w-full w-full mb-base pc">
-    <encabezado-curso :titulo="titulo" subtitulo="Completa las secciones del proyecto y guarda los cambios" icono="LayersIcon" color="violeta" regresar-a="/docente/proyectos2" />
+<div class="vx-col md:w-full w-full mb-base pc" :class="{ 'pc-modal': enModal }">
+    <encabezado-curso v-if="!enModal" :titulo="titulo" subtitulo="Completa las secciones del proyecto y guarda los cambios" icono="LayersIcon" color="violeta" regresar-a="/docente/proyectos2" />
 
     <!-- Pestañas -->
     <div class="pc-tabs" role="tablist">
@@ -136,6 +136,8 @@ import VueYoutube from "vue-youtube";
 Vue.use(VueYoutube);
 Vue.use(axios);
 export default {
+    // En ventana: no muestra el encabezado y, al guardar o cancelar, avisa a la pantalla que la abrió
+    props: { enModal: { type: Boolean, default: false } },
     components: {
         EncabezadoCurso,
         StarRating,
@@ -974,7 +976,7 @@ export default {
                         iconPack: 'feather',
                         icon: 'icon-alert-triangle'
                     })
-                    me.volver()
+                    me.volver(true)
                 })
                 .catch(function (error) {
                     me.$vs.notify({
@@ -1210,11 +1212,15 @@ export default {
         //             me.$vs.loading.close()
         //         })
         // },
-        volver() {
+        volver(guardado) {
             let me = this;
             if (me.edita) {
                 localStorage.removeItem('webq')
                 localStorage.removeItem('edita')
+            }
+            if (me.enModal) {
+                me.$emit('cerrar', guardado === true)
+                return
             }
             me.$router.go(-1);
         },
@@ -1534,6 +1540,9 @@ export default {
     padding: 6px;
     cursor: pointer;
 }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .borde-unidad { border: 1px dashed #414561; }
+/* ==== fin modo oscuro ==== */
 </style>
 
 <style scoped>
@@ -1581,8 +1590,43 @@ export default {
 .pc-btn-sec:hover { background: #f8fafc; }
 .pc-btn-peligro { padding: 6px 12px; font-size: 0.8rem; color: #dc2626; background: #fff; border-color: #fecaca; }
 .pc-btn-peligro:hover { background: #fef2f2; }
+.pc.pc-modal { margin-bottom: 0; }
+.pc-modal .pc-acciones { position: sticky; bottom: 0; z-index: 3; margin: 12px 0 0; padding: 12px 0 14px; background: #fff; }
 .pc-acciones { display: flex; justify-content: flex-end; gap: 8px; margin: 18px 0 72px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
 @media (min-width: 768px) { .pc-grid { grid-template-columns: repeat(2, 1fr); } .pc-campo-ancho { grid-column: 1 / -1; } }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .pc { color: #ebeefd; }
+body.theme-dark .pc-tabs { border-bottom: 1px solid #414561; }
+body.theme-dark .pc-tab { color: #c2c6dc; }
+body.theme-dark .pc-tab:hover { color: #ebeefd; }
+body.theme-dark .pc-tab-activa { color: hsl(201,75%,74%); }
+body.theme-dark .pc-tarjeta { background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pc-titulo { color: #ebeefd; }
+body.theme-dark .pc-label { color: #c2c6dc; }
+body.theme-dark .pc-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pc-input::placeholder { color: #9aa3c7; }
+body.theme-dark .pc-input-bloqueado { color: #c2c6dc; background: #222a5c; }
+body.theme-dark .pc-error { color: hsl(0,75%,74%); }
+body.theme-dark .pc-ayuda { color: #9aa3c7; }
+body.theme-dark .pc-archivo { background: #1b2252; border: 1px solid #414561; }
+body.theme-dark .pc-archivo-ico { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
+body.theme-dark .pc-archivo-nom { color: #ebeefd; }
+body.theme-dark .pc-subida { background: #1b2252; border: 1px dashed #414561; }
+body.theme-dark .pc-file { color: #c2c6dc; }
+body.theme-dark .pc-progreso { background: #222a5c; }
+body.theme-dark .pc-asignada { background: #1b2252; border: 1px solid #414561; }
+body.theme-dark .pc-asignada-ico { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
+body.theme-dark .pc-asignada-nom { color: #ebeefd; }
+body.theme-dark .pc-icono-btn { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
+body.theme-dark .pc-icono-btn:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); background: hsla(204,100%,60%,.16); }
+body.theme-dark .pc-icono-btn-peligro:hover { color: hsl(0,75%,74%); border-color: hsla(0,70%,60%,.45); background: hsla(0,86%,60%,.16); }
+body.theme-dark .pc-btn-sec { color: #c2c6dc; background: #171e49; border-color: #414561; }
+body.theme-dark .pc-btn-sec:hover { background: #1b2252; }
+body.theme-dark .pc-btn-peligro { color: hsl(0,75%,74%); background: #171e49; border-color: hsla(0,70%,60%,.45); }
+body.theme-dark .pc-btn-peligro:hover { background: hsla(0,86%,60%,.16); }
+body.theme-dark .pc-modal .pc-acciones { background: #171e49; }
+body.theme-dark .pc-acciones { border-top: 1px solid #414561; }
+/* ==== fin modo oscuro ==== */
 </style>
 
 <style>
@@ -1593,4 +1637,11 @@ export default {
 .pc .pc-select .vs__dropdown-toggle { min-height: 40px; border: 1px solid #cbd5e1; border-radius: 10px; }
 .pc .pc-select .vs__selected { margin: 3px 4px; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 999px; }
 .pc .pc-select .vs--open .vs__dropdown-toggle { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+body.theme-dark .pc-modal .pc-acciones { background: #171e49; }
+/* ==== modo oscuro (generado) ==== */
+body.theme-dark .pc .pc-editor .ql-toolbar.ql-snow { border-color: #414561; background: #1b2252; }
+body.theme-dark .pc .pc-editor .ql-container.ql-snow { border-color: #414561; }
+body.theme-dark .pc .pc-select .vs__dropdown-toggle { border: 1px solid #414561; }
+body.theme-dark .pc .pc-select .vs__selected { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border: 1px solid hsla(201,70%,60%,.45); }
+/* ==== fin modo oscuro ==== */
 </style>
