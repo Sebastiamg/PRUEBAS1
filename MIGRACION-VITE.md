@@ -430,7 +430,7 @@ Builds hechos en el scratchpad, sin tocar `dist/` ni `dist-vite/`:
 - **Llevar cada regla al componente que la usa:** son decenas de clases y de ids usados en decenas de rutas, con varias definiciones por clase; habría que tocar muchos componentes y repetir las reglas.
 
 **Archivo de compatibilidad.**
-- `src/assets/css/compat-vue-cli.css` (317 reglas, unos 27 KB, unos 5 KB comprimidos) recoge, en el orden original, las reglas sin `scoped` de `chunk-common.css` cuyo selector es de elementos HTML, de Vuesax (`.vs-table`, `.vs-dialog`...) o de clases e ids que usan 2 o más archivos de `src/` (`.alto`, `.tabla`, `.label_inputs`, `#botonreporte`...). Las clases que solo existen en un componente se quedan donde están. Incluye los `@keyframes` que esas reglas usan.
+- `src/assets/css/compat-vue-cli.css` (303 reglas, unos 26 KB, unos 5 KB comprimidos; 317 con el código del 22-dic, 303 con el del 23-dic: el número cambia porque el real mueve CSS entre componentes) recoge, en el orden original, las reglas sin `scoped` de `chunk-common.css` cuyo selector es de elementos HTML, de Vuesax (`.vs-table`, `.vs-dialog`...) o de clases e ids que usan 2 o más archivos de `src/` (`.alto`, `.tabla`, `.label_inputs`, `#botonreporte`...). Las clases que solo existen en un componente se quedan donde están. Incluye los `@keyframes` que esas reglas usan.
 - Se importa en `src/main.js` después del resto de estilos, así que queda dentro del CSS inicial y gana a las reglas de igual especificidad que se cargan antes.
 - Se genera con `node tools/vite-compat-check/css-global-vuecli.js <ruta>/chunk-common.css` a partir de un build de Vue CLI: convierte las reglas compiladas a forma de código fuente (quita el prefijo `[dir]`, que `postcss-rtl` vuelve a generar, y los prefijos de proveedor, que vuelve a poner `autoprefixer`). Pegar reglas compiladas habría producido `[dir] [dir]`, que nunca coincide. Con Vue CLI retirado de este clon (E8), ese build se hace en el proyecto real, que sigue usando Vue CLI, o en una rama anterior a E8.
 - La primera versión (56 reglas, solo 12 clases elegidas a mano) no bastó: la prueba por rol (sección siguiente) encontró otros dos efectos que esa lista no cubría. Por eso la selección pasó a ser automática.
@@ -483,6 +483,8 @@ No hay sondas de `.button-7` ni `.disabled-link`: la selección automática no l
 | Botón con icono de carpeta visible | `/reporte/institucion/` (1345 frente a 1383 px de alto) | 5 componentes definen `#botonreporte { display: none }` sin `scoped` y Vue CLI lo ocultaba en todas partes; Vite lo mostraba | Archivo de compatibilidad |
 
 **Resultado final** (build de Vite con las correcciones frente a Vue CLI, 22-dic-2026): **30 de 30 rutas con 0 píxeles distintos, el mismo alto de página y el mismo texto visible**, y 0 errores que existan solo en Vue CLI. La única diferencia de errores es una en Vite en las 30 rutas: `Cannot access 'Or' before initialization` (ciclo `main.js` ↔ `store/actions.js`, ya documentado como N1; no cambia lo que se ve).
+
+**Repetición tras la sincronización del 23-dic-2026** (222 archivos nuevos del real). El build de Vue CLI se hizo **en el proyecto real** (ya no existe en este clon), con su propio `node_modules`, y se regeneró `compat-vue-cli.css` de su `chunk-common.css` (de 317 a 303 reglas: entró CSS nuevo de timeline, calendario y preguntas, y salieron reglas que el real movió a sus componentes). Resultado: **29 de 30 rutas idénticas** (0 píxeles, mismo alto y mismo texto). La trigésima, `/reporte/institucion/` del admin, sale **en blanco con Vue CLI** (`Cannot read properties of undefined (reading 'vfs')`: el error de pdfmake 0.2.15 que ya existía en el real, ver pdfmake) y con contenido en Vite, que lleva la corrección. No es una regresión: Vite muestra la pantalla que el real no puede mostrar. Además hay 28 errores de página que solo salen en el build de Vue CLI del real (`reading 'protocol'` en `chunk-vendors`, de alguna dependencia vieja del real; no impiden pintar nada) y 1 error de consola solo en Vite en esa misma ruta (`reading 'filter'`, por los datos vacíos del script).
 
 **Qué no cubre.** Las pantallas se probaron sin datos (tablas vacías) y sin interacción: no se abrieron popups, selects ni formularios, no se subieron archivos y no hubo pruebas en Edge ni Firefox en esta ronda (sí en las de E5 anteriores). Lo más probable que aparezca con datos reales son nuevas fugas de CSS global como las anteriores; el método para encontrarlas y la herramienta para corregirlas están descritos arriba.
 
@@ -901,7 +903,44 @@ Desde el 13-nov el real no cambió `package.json`, `public/index.html` ni `babel
 - *Del usuario (no bloquea):* revisar con datos reales y con un usuario de cada perfil las pantallas con tablas, popups, selects y formularios (ver "Pendiente en E5").
 - *Bloquea desplegar a QA:* el job de despliegue debe usar Node 20.19 o superior (el `node -v` del script `build` lo mostrará en el registro; si es menor, `engines` y Vite avisan) o cambiar la matriz a `22.x` (ver "Cierre de E4" y "E7").
 - *Para migrar el real:* seguir `GUIA-MIGRAR-REAL-A-VITE.md`; el `compat-vue-cli.css` debe generarse del build de Vue CLI del propio proyecto real.
-- *Opcional (E9):* optimización de chunks (el build avisa de chunks de más de 500 kB y de `gemaApi.js`, que se importa de forma estática y dinámica a la vez), y medir `npm audit` tras E8.
+- *Opcional (E9):* optimización de chunks: análisis y plan en "E9: optimización de chunks (análisis y plan; no aplicado)" (JS inicial de 279 KB gzip a unos 130-170 KB), y medir `npm audit` tras E8.
+
+## E9: optimización de chunks (análisis y plan; no aplicado)
+
+**Estado:** el análisis está hecho y es reproducible; el plan está listo, pero **no se ha aplicado ningún cambio de código**: es opcional y cada punto cambia comportamiento, así que se hace aparte y con aprobación. Se puede hacer en este clon y repetir en el real con el mismo procedimiento (ver abajo).
+
+**Qué avisa el build.** `(!) Some chunks are larger than 500 kB after minification` y dos avisos de módulos que se importan a la vez de forma estática y dinámica (`gemaApi.js`, `PreguntasTable.vue`). Medición del build del 22-dic-2026 (con mapas de código, que permiten atribuir el peso a cada paquete; ahora el build no los genera, para repetirlo: `npm run build -- --sourcemap --outDir <carpeta temporal>`):
+
+| Chunk | Tamaño (gzip) | Qué lleva | Cuándo se descarga |
+|---|---|---|---|
+| `index` (carga inicial) | 1141 KB (279 KB) | vuesax 452 KB, vue-feather-icons 375 KB, vue 298 KB, jquery 279 KB, `router.js` 233 KB, axios 191 KB, graphql 125 KB, apollo-client 99 KB, vue-router 82 KB, hammerjs 72 KB, vue-apollo 61 KB, prismjs 57 KB (tamaños de fuente antes de minificar) | Siempre |
+| `vfs_fonts` | 2161 KB (1024 KB) | Las fuentes Roboto de pdfmake en base64 | Solo al generar un PDF |
+| `mathlive-fonts` | 1056 KB (297 KB) | mathlive y katex | Solo al mostrar fórmulas |
+| `xlsx` | 820 KB (299 KB) | xlsx | Solo al exportar a Excel |
+| `vue-apexcharts` | 530 KB (139 KB) | apexcharts | Solo en pantallas con esos gráficos |
+
+Cuatro de los cinco chunks de más de 500 kB **ya son de carga diferida**: el aviso es informativo y no afecta a quien no use esas pantallas. El único que pesa en la primera visita es `index`.
+
+**Candidatos, de mayor a menor beneficio** (el ahorro es una estimación; hay que medirlo con el build):
+
+| # | Cambio | Ahorro estimado en la carga inicial | Riesgo | Cómo comprobarlo |
+|---|---|---|---|---|
+| 1 | **vue-feather-icons**: `src/components/FeatherIcon.vue` hace `import * as icons` (los 280 iconos) porque el nombre llega por texto. Usar un mapa con los iconos que aparecen en `src/` (unos 100 con nombre fijo) y cargar el resto de forma diferida con `import()`. **Ojo:** el menú lateral trae el nombre del icono desde el backend (`icon: 'UsersIcon'`), así que el resto debe seguir funcionando | ~250-300 KB brutos (~50-60 KB gzip) | Medio: un icono que falte se ve como hueco | `visual-por-rol.js` con el menú de cada perfil (el script simula el menú vacío: añadir un `menu` con los iconos reales del backend) y revisar la consola |
+| 2 | **Apollo/GraphQL** (graphql, apollo-client, vue-apollo, apollo-cache-inmemory, apollo-utilities: unos 360 KB brutos): solo `src/views/docentes/estudiantes.vue` tiene un bloque `apollo:` (una *subscription*); los otros tres archivos tienen el código comentado. En `main.js` el enlace WebSocket (`apollo-link-ws`) está comentado y la dependencia se quitó, por lo que esa suscripción probablemente no funciona hoy. Si el usuario confirma que esa pantalla no la necesita: quitar Apollo de `main.js`, el bloque `apollo:` y las dependencias; si la necesita, crear el proveedor solo en esa pantalla | ~360 KB brutos (~90-100 KB gzip) | Medio: hay que confirmar con el usuario que la pantalla de estudiantes del docente no usa la suscripción | Abrir `/docente/estudiantes` (o la ruta de `docentes/estudiantes.vue`) con datos reales antes y después |
+| 3 | **prismjs** (57 KB): `main.js` hace `import 'prismjs'` y el tema; no se encontró ningún uso real (`Prism.`, `language-`) en `src/`. Quitarlo | ~57 KB brutos | Bajo: confirmar con `grep` en el real antes | `grep -rn "Prism\." src` |
+| 4 | Los dos avisos de import estático y dinámico a la vez (`gemaApi.js`, `PreguntasTable.vue`): dejar un solo tipo de import | 0 KB (limpia el aviso; el módulo ya viaja en su chunk) | Bajo | El build deja de avisar |
+| 5 | `build.chunkSizeWarningLimit` a 2500 si se decide aceptar los 4 chunks diferidos | 0 KB (solo silencia el aviso) | Ninguno | — |
+
+**No tocar:** jquery (279 KB: el código antiguo usa `window.$`), vuesax, vue, axios y `router.js` (233 KB: son las 544 rutas, ya con carga diferida). Las fuentes de pdfmake (2,1 MB) solo se pueden reducir con subconjuntos de fuente, lo que cambia los PDF.
+
+**Resultado esperado:** el JS inicial comprimido baja de unos 279 KB a unos 130-170 KB (de un 40 % a un 50 % menos) aplicando 1, 2 y 3.
+
+**Procedimiento para aplicarlo (en este clon o en el real, después de migrar):**
+1. Medir la línea base: `npm run build -- --sourcemap --outDir <temporal>` y repetir la tabla de arriba (el script de la sección "Herramientas" no la genera; es un `node -e` sobre los `.map`).
+2. Aplicar **un** cambio por commit, en el orden 3, 4, 2, 1 (de menos a más riesgo).
+3. Después de cada uno: `check.js`, `barrido-dev.js`, build, y `visual-por-rol.js` comparando el build anterior con el nuevo (los dos son de Vite; el script sirve con cualquier par de carpetas): debe dar 0 diferencias.
+4. Probar a mano lo que el script no ve: los iconos del menú de cada perfil (1) y la pantalla de estudiantes del docente (2).
+5. Anotar en esta sección el tamaño inicial antes y después de cada cambio.
 
 ## Hallazgos de seguridad (documentados, sin cambios en esta migración)
 

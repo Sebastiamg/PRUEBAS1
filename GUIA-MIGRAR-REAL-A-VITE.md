@@ -4,6 +4,38 @@ Esta guía resume, como procedimiento, todo lo que se hizo y se probó en este c
 
 Última revisión: 22-dic-2026. Estado del clon: **E0 a E8 hechas**: E5 cerrada, E6 (informe) escrita, E7 (Vite por defecto) y E8 (Vue CLI y webpack retirados) aprobadas por el usuario y aplicadas el 22-dic-2026. El proyecto real sigue en Vue CLI: esta guía es para migrarlo.
 
+## 0. Para empezar con una sesión nueva (después de `/clear`)
+
+**Dónde está todo.** Estos dos proyectos son repositorios distintos, con historial distinto:
+
+| | Ruta en este equipo | Repositorio y rama |
+|---|---|---|
+| **Clon con Vite (fuente de todo lo que hay que copiar)** | `C:\laragon\www\RENEW\plataformaprolipa_vue` | `github.com/Sebastiamg/PRUEBAS1`, rama `migracion-vite` |
+| **Proyecto real (el que se va a migrar)** | `C:\laragon\www\plataformaprolipa_vue` | `github.com/Prolipa/plataformaprolipa_vue`, ramas `qa` y `development` |
+| Backend (no se toca en esta migración) | `C:\laragon\www\plataformaprolipa_server` | `github.com/Prolipa/plataformaprolipa_server`, rama `qa` |
+
+**Qué leer, en este orden** (todo está en la raíz del clon):
+1. **Esta guía**, completa. Es el procedimiento.
+2. `CLAUDE.md` del clon: reglas de trabajo y comandos.
+3. `MIGRACION-VITE.md`, solo estas secciones cuando haga falta el detalle: "Estado de la migración por etapa", "Cambios de código para Vite (E3)", "Estilos globales de Vue CLI: archivo de compatibilidad y CSS de librerías", "Pruebas por rol: Vue CLI frente a Vite", "Informe parcial (E6)" y "E9: optimización de chunks". El resto es el historial de cada prueba y de cada hallazgo (se consulta por tema con `grep`).
+4. Los scripts de `tools/` (cada uno explica su uso en el encabezado del archivo).
+
+**Qué se copia o se genera en el real** (detalle en las secciones 3 a 6): `vite.config.mjs`, `index.html` de la raíz, `tools/` (`vite-postcss`, `vite-compat-check` y, mientras convivan, `sync-con-real`), los cambios de `package.json` y `.gitignore`, y las adaptaciones de `src/`. **No se copia** `src/assets/css/compat-vue-cli.css`: se genera con un build de Vue CLI del propio real. Tampoco se copian los archivos de `src/` que solo cambian por la sincronización: se adaptan con `check.js`.
+
+**Reglas de trabajo** (acordadas con el usuario):
+- Los builds de pruebas van **siempre a una carpeta temporal** (`--outDir` en Vite, `--dest` en Vue CLI), nunca a `dist/`.
+- No hacer commit ni push sin que el usuario lo pida.
+- Antes de retirar Vue CLI (E8) o de cambiar el despliegue (E7), pedir aprobación expresa.
+- Contífico, el backend y las bases de datos no forman parte de esta migración.
+- No usar Python en este equipo (se cuelga); los scripts son de Node. Para editar archivos con CRLF, normalizar `\r\n`.
+- Git Bash convierte los argumentos que empiezan por `/` en rutas de Windows: pasar las rutas del navegador sin la barra inicial o por variables de entorno.
+
+**Texto para pegar al empezar la sesión nueva** (ajustar la última línea según el paso):
+
+> Voy a migrar el proyecto real `C:\laragon\www\plataformaprolipa_vue` (Vue CLI) a Vite. Lee primero `C:\laragon\www\RENEW\plataformaprolipa_vue\GUIA-MIGRAR-REAL-A-VITE.md` completa y el `CLAUDE.md` de esa carpeta. El clon `RENEW` ya está migrado y probado; el real no se ha tocado. No hagas commit ni push sin que te lo pida, y los builds de prueba van a una carpeta temporal. Estamos en el paso N de la sección 7: …
+
+**Comprobaciones al retomar** (1 minuto): `git status` y `git log -3` en el clon y en el real; `node tools/vite-compat-check/check.js` en el clon (debe dar 0 bloqueantes) y en el real (hoy da 52, ver la sección 5).
+
 ## 1. Qué cambia y qué no
 
 - **No cambia** el código funcional de la aplicación, el backend, las rutas, el estado (Vuex), las librerías de interfaz (Vuesax, Tailwind, SCSS) ni el despliegue en Apache.
@@ -18,9 +50,23 @@ Esta guía resume, como procedimiento, todo lo que se hizo y se probó en este c
 |---|---|
 | Node.js | `^20.19` o `>=22.12` (mínimo de Vite 7). El equipo de desarrollo usa 22.23.4. **El job de despliegue fija `node-version: [20.x]`**: antes del paso 11 hay que comprobar que esa 20.x resuelve a 20.19 o superior en el runner. Con `setup-node` y un runner propio, `20.x` puede usar una Node 20 antigua que ya esté guardada en el servidor en lugar de bajar la última; lo más seguro es fijar `22.x`. Para verlo en el registro, en este clon el script `build` empieza por `node -v &&`. |
 | Backend | Debe aceptar el origen del frontend (CORS / Sanctum). Vite usa el puerto 8080, igual que Vue CLI, por lo que no hay que cambiar nada. |
-| Rama | Trabajar en una rama nueva (por ejemplo `migracion-vite`) creada desde `qa`. No se toca `qa` hasta el paso 11. |
+| Rama | Trabajar en una rama nueva (`migracion-vite`) creada desde `qa`, sin tocar `qa` hasta el paso 11. Ver la sección 2b. |
 | Respaldo | Antes de empezar: `git status` limpio y una copia de `package.json` y `package-lock.json`. |
 | Línea base | Anotar el tiempo de `npm run build`, el tamaño de `dist/` y una captura de las pantallas clave, para comparar al final. |
+
+## 2b. Ramas y despliegue en el proyecto real
+
+**Sí: la migración se hace en una rama nueva del repositorio real, distinta de `qa`**, creada desde `qa`. La razón es que `qa` es donde el equipo hace commits todos los días (en la semana del 15 al 23 de diciembre entraron más de 25 commits) y desde donde se despliega; no debe cambiar de herramienta de compilación a mitad de una semana de trabajo de los demás.
+
+Orden recomendado:
+1. **Crear la rama** `migracion-vite` desde `qa` en `github.com/Prolipa/plataformaprolipa_vue`.
+2. **Fase A, adaptaciones de `src/` (compatibles con Vue CLI y con Vite).** Llevar `check.js` de 52 bloqueantes a 0 (sección 6). Esos cambios funcionan igual con webpack, así que se pueden **commitear en commits propios y mandar a `qa` por pull request** antes que el resto. Eso reduce la diferencia de la rama de Vite y los conflictos con el trabajo del equipo, y deja la migración más pequeña.
+3. **Fase B, infraestructura de Vite** (solo en la rama): `vite.config.mjs`, `index.html`, `tools/`, `package.json`, `compat-vue-cli.css`. Es aditiva: `npm run build` sigue siendo Vue CLI hasta E7.
+4. **Mantener la rama al día con `qa`:** `git merge qa` en la rama de Vite cada pocos días. Aquí sí sirve `git merge` (es el mismo repositorio; `sync-con-real` solo hace falta para el clon). Después de cada merge: `check.js` (el equipo puede traer `require` nuevos) y, si hubo CSS sin `scoped` nuevo, regenerar `compat-vue-cli.css`.
+5. **Probar en QA sin tocar `qa`:** desde la rama, ejecutar el workflow de despliegue a mano (hoy `workflow_dispatch`, que permite elegir la rama). Verificar en el registro la versión de Node.
+6. **Fusionar a `qa` con pull request** cuando todo esté probado (E7). **E8 va en otro pull request posterior**, después de unos días estables en QA: así hay una vuelta atrás sencilla.
+
+No hay que crear ramas en el backend: esta migración no lo toca.
 
 ## 3. Archivos que se añaden o se modifican
 
@@ -31,7 +77,7 @@ Esta guía resume, como procedimiento, todo lo que se hizo y se probó en este c
 | `tools/vite-postcss/` | Nuevo | Paquete local con `autoprefixer` 10 y `postcss-rtl` 2 (PostCSS 8). En la raíz quedan las versiones de PostCSS 7 que necesita Vue CLI. `package.json` lo referencia como `file:tools/vite-postcss`, así que **`package.json` y `tools/` se commitean juntos**. |
 | `tools/vite-compat-check/` | Nuevo | Revisión automática de compatibilidad (`check.js`), barrido de módulos (`barrido-dev.js`) y comparaciones con Vue CLI (`css-global-vuecli.js`, `css-equivalencia.js`, `visual-por-rol.js`, `espacios-blanco.js`). Ver la sección 5. |
 | `tools/sync-con-real/` | Nuevo | Script para traer cambios del proyecto real a un clon con Vite. Solo hace falta mientras existan los dos proyectos. |
-| `src/assets/css/compat-vue-cli.css` | Nuevo | 317 reglas CSS globales que Vue CLI aplicaba a toda la aplicación y Vite no carga junto con las pantallas (sección 6). Se importa al final de los estilos de `src/main.js`. **Se genera a partir del `chunk-common.css` de un build de Vue CLI del propio proyecto real** (comando en la sección 5), no se copia de este clon. || `package.json` | Modificado | Scripts, dependencias y versiones (sección 4). |
+| `src/assets/css/compat-vue-cli.css` | Nuevo | Unas 300 reglas CSS globales (303 con el código del 23-dic-2026) que Vue CLI aplicaba a toda la aplicación y Vite no carga junto con las pantallas (sección 6). Se importa al final de los estilos de `src/main.js`. **Se genera a partir del `chunk-common.css` de un build de Vue CLI del propio proyecto real** (comando en la sección 5), no se copia de este clon. || `package.json` | Modificado | Scripts, dependencias y versiones (sección 4). |
 | `package-lock.json` | Se regenera | Ver el paso 3. |
 | `.gitignore` | Modificado | Añadir `dist-vite/`, `*.har` y `*.patch`; **quitar `package.json` de la lista de ignorados** (el real lo ignora). |
 | `src/` | Modificado | Adaptaciones de la sección 6. |
