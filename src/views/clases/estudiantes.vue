@@ -1,6 +1,6 @@
 <template>
 <vx-card title="Alumnos">
-    <vs-table max-items="10" search pagination :data="alumnos">
+    <vs-table max-items="10" search pagination no-data-text="No hay estudiantes para mostrar" :data="alumnos">
         <template slot="thead">
             <vs-th>Cédula</vs-th>
             <vs-th>Nombres</vs-th>

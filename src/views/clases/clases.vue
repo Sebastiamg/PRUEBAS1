@@ -21,10 +21,10 @@
                 <h5 class="form-control"><b>{{ section.aula }}</b></h5>
                 <span class="">Aula</span>
                 <h5 class="form-control"><b>{{ section.codigo }}</b></h5>
-                <span class="">Codigo de la clase</span>
+                <span class="">Código de la clase</span>
                 <vs-row class="mt-4">
                     <vs-col vs-type="flex" vs-justify="center" vs-align="center" vs-w="12">
-                        <vs-button type="relief" @click="verClase(section)">Ver Clase</vs-button>
+                        <vs-button type="filled" @click="verClase(section)">Ver Clase</vs-button>
                     </vs-col>
                 </vs-row>
             </vx-card>

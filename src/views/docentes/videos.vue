@@ -3,7 +3,7 @@
     <div class="text-center" id="video">
         <youtube class="float-center" :video-id="youtube"></youtube>
     </div>
-    <vs-table max-items="10" search pagination :data="videos">
+    <vs-table max-items="10" search pagination :data="videos" no-data-text="Todavía no hay videos">
         <template slot="thead">
             <vs-th>Videos</vs-th>
             <vs-th>Descripción</vs-th>

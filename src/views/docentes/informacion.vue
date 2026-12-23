@@ -50,7 +50,7 @@
             </div>
         </div>
         <div class="vx-row text-center">
-            <vs-button :disabled="btn" @click="guardar" class="w-full mr-3 mb-2" color="success">Guardar</vs-button>
+            <vs-button :disabled="btn" @click="guardar" class="w-full mr-3 mb-2" color="primary">Guardar</vs-button>
         </div>
     </vx-card>
 </div>
@@ -213,9 +213,3 @@ export default {
     },
 }
 </script>
-
-<style>
-.uploading-image {
-    display: flex;
-}
-</style>

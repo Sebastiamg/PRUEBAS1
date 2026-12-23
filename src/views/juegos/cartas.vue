@@ -36,14 +36,17 @@
     </vs-popup>
     <vx-card>
 
-        <vs-row v-show="!visible_inicio" class="justify-center">
+        <div v-show="!visible_inicio">
+        <vs-row class="justify-center">
             <vs-col vs-lg="4" vs-md="4" vs-sm="6" vs-xs="12">
-                <h4>Cuantos equipos van a participar?</h4>
+                <h4>¿Cuántos equipos van a participar?</h4>
                 <vs-input type="number" label="Cantidad" autofocus min="0" max="4" v-model="txt_equipos" @keypress.enter="f_empezar()" class="w-full" />
                 <vs-button class="mt-4" color="primary" type="filled" @click="f_empezar()">Iniciar</vs-button>
             </vs-col>
         </vs-row>
-        <vs-row v-show="visible_inicio">
+        </div>
+        <div v-show="visible_inicio">
+        <vs-row>
             <vs-col vs-lg="10" vs-md="10" vs-sm="9" vs-xs="9">
                 <div class="cards">
                     <div class="m-1" v-for="(item,index) in cartasTmp" :key="index">
@@ -55,7 +58,7 @@
             </vs-col>
             <vs-col vs-lg="2" vs-md="2" vs-sm="3" vs-xs="3" class="color1">
                 <div class="mt-3 text-center">
-                    <vs-button v-if="btn_visible" class="mx-auto" color="warning" type="relief" icon="star" @click="f_rotar()">Jugar</vs-button>
+                    <vs-button v-if="btn_visible" class="mx-auto" color="primary" type="filled" icon="star" @click="f_rotar()">Jugar</vs-button>
                     <vs-button v-if="!btn_visible" class="mx-auto" color="primary" type="filled" icon="done" @click="f_resultados()">Resultados</vs-button>
                     <vs-divider></vs-divider>
                     <div class="m-1 mb-4 caja-equipo mx-auto" color="primary" :type="tipo_btn" v-for="(item,index) in arr_equipos" :key="index" :id="'btn'+index"> {{item.nombre}}:
@@ -64,6 +67,7 @@
                 </div>
             </vs-col>
         </vs-row>
+        </div>
     </vx-card>
 </div>
 </template>

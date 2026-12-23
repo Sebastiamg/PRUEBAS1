@@ -38,32 +38,42 @@
       </div>
 
       <input type="file" ref="archivo" accept=".xlsx,.xls" style="display: none;" @change="leerArchivo">
-      <div class="carga-drop" :class="{ 'carga-drop-activo': arrastrando, 'carga-drop-bloqueado': !temaSelected }"
-        @click="abrirSelector()" @dragover.prevent="arrastrando = !!temaSelected" @dragenter.prevent
+      <div class="carga-drop" :class="{ 'carga-drop-activo': arrastrando }"
+        @dragover.prevent="arrastrando = !!temaSelected" @dragenter.prevent
         @dragleave.prevent="arrastrando = false" @drop.prevent="soltarArchivo($event)">
-        <i class="feather icon-upload-cloud carga-drop-icono"></i>
-        <div class="carga-drop-titulo">Arrastre aquí el Excel lleno o haga clic para buscarlo</div>
-        <div class="carga-drop-sub" v-if="temaSelected">Formato .xlsx · las preguntas se guardan en el tema "{{ temaSelected.label }}"</div>
-        <div class="carga-drop-sub" v-else>Primero elija asignatura, unidad y tema</div>
+        <vx-card>
+          <div class="carga-drop-int">
+            <feather-icon icon="UploadCloudIcon" svgClasses="w-8 h-8" class="carga-drop-icono" />
+            <div class="carga-drop-titulo">Arrastre aquí el Excel lleno o búsquelo en su equipo</div>
+            <div class="carga-drop-sub" v-if="temaSelected">Formato .xlsx · las preguntas se guardan en el tema "{{ temaSelected.label }}"</div>
+            <div class="carga-drop-sub" v-else>Primero elija asignatura, unidad y tema</div>
+            <vs-button color="primary" icon-pack="feather" icon="icon-upload" :disabled="!temaSelected" @click="abrirSelector()">Buscar archivo</vs-button>
+          </div>
+        </vx-card>
       </div>
 
       <div v-if="filas.length > 0">
         <vs-divider />
         <div class="flex items-center justify-between mb-3">
-          <div>
-            <strong>{{ filas.length }}</strong> preguntas leídas ·
-            <span style="color: #28c76f;">{{ totalOk }} correctas</span> ·
-            <span :style="{ color: totalError > 0 ? '#ea5455' : '#6b7280' }">{{ totalError }} con error</span>
+          <div class="carga-resumen">
+            <vs-chip color="primary">{{ filas.length }} preguntas leídas</vs-chip>
+            <vs-chip color="success">{{ totalOk }} correctas</vs-chip>
+            <vs-chip :color="totalError > 0 ? 'danger' : 'dark'">{{ totalError }} con error</vs-chip>
+            <vs-chip v-if="totalRepetidas > 0" color="warning">{{ totalRepetidas }} ya cargadas o repetidas</vs-chip>
           </div>
           <div>
             <vs-button color="danger" type="flat" class="mr-2" @click="limpiar()">Descartar</vs-button>
-            <vs-button color="success" :disabled="totalError > 0 || guardando" @click="guardar()">
+            <vs-button color="primary" :disabled="totalError > 0 || totalOk === 0 || guardando" @click="guardar()">
               Guardar {{ totalOk }} preguntas
             </vs-button>
           </div>
         </div>
-        <p v-if="totalError > 0" class="text-sm mb-3" style="color: #ea5455;">
+        <vs-alert v-if="totalError > 0" color="danger" icon-pack="feather" icon="icon-alert-triangle" :active="true" class="mb-3">
           Corrija el Excel y vuelva a subirlo: no se guarda nada mientras haya filas con error.
+        </vs-alert>
+
+        <p v-if="totalRepetidas > 0" class="text-sm mb-3" style="color: #ff9f43;">
+          {{ totalOk === 0 && totalError === 0 ? 'Este archivo ya está cargado: no hay preguntas nuevas.' : 'Las repetidas no se vuelven a guardar.' }}
         </p>
 
         <vs-table :data="filas" max-items="20" pagination>
@@ -88,8 +98,9 @@
                 </div>
               </vs-td>
               <vs-td>
-                <span v-if="f.error" style="color: #ea5455;">{{ f.error }}</span>
-                <span v-else style="color: #28c76f;">Correcta</span>
+                <vs-chip v-if="f.error" color="danger">{{ f.error }}</vs-chip>
+                <vs-chip v-else-if="f.repetida" color="warning">{{ f.repetida }}</vs-chip>
+                <vs-chip v-else color="success">Correcta</vs-chip>
               </vs-td>
             </vs-tr>
           </template>
@@ -154,7 +165,8 @@ export default {
       const ids = new Set(base.map(a => String(a.area_idarea)))
       return this.arrayAreas.filter(x => ids.has(String(x.idarea)))
     },
-    totalOk() { return this.filas.filter(f => !f.error).length },
+    totalOk() { return this.filas.filter(f => !f.error && !f.repetida).length },
+    totalRepetidas() { return this.filas.filter(f => f.repetida).length },
     totalError() { return this.filas.filter(f => f.error).length },
   },
   created() {
@@ -283,7 +295,33 @@ export default {
         this.notificar('Máximo 300 preguntas por carga', 'danger')
         return
       }
-      this.filas = filas
+      this.revisarRepetidas(filas)
+    },
+    // La tabla se muestra solo después de saber cuáles ya están cargadas
+    revisarRepetidas(filas) {
+      const correctas = filas.filter(f => !f.error)
+      const idTema = this.temaSelected.id
+      this.limpiar()
+      if (correctas.length === 0) { this.filas = filas; return }
+      this.$vs.loading()
+      this.$http.post(this.$server_url + 'revisarCargaPreguntas', { id_tema: idTema, preguntas: correctas.map(this.aPregunta) })
+        .then(res => {
+          if (!this.temaSelected || this.temaSelected.id !== idTema) return
+          correctas.forEach((f, i) => { f.repetida = res.data.repetidas[i] || '' })
+          this.filas = filas
+        })
+        .catch(() => { this.notificar('No se pudo revisar si el archivo ya está cargado. Vuelva a subirlo.', 'danger') })
+        .then(() => { this.$vs.loading.close() })
+    },
+    aPregunta(f) {
+      return {
+        id_tipo_pregunta: f.tipo,
+        descripcion: f.descripcion,
+        puntaje_pregunta: f.puntaje,
+        palabras_clave: f.palabrasClave,
+        cant_coincidencias: f.coincidencias,
+        opciones: f.opciones,
+      }
     },
     tipoDeTexto(t) {
       const n = norm(t)
@@ -303,7 +341,7 @@ export default {
       const correctaTxt = String(r[9] || '').trim()
       const palabrasTxt = String(r[10] || '').trim()
       const coincTxt = String(r[11] || '').trim()
-      const out = { fila, tipo, tipoNombre: TIPOS[tipo] || String(r[0] || '—'), descripcion, puntaje: null, opciones: [], palabrasClave: '', coincidencias: 0, error: '' }
+      const out = { fila, tipo, tipoNombre: TIPOS[tipo] || String(r[0] || '—'), descripcion, puntaje: null, opciones: [], palabrasClave: '', coincidencias: 0, error: '', repetida: '' }
 
       if (!tipo) { out.error = 'Tipo no válido'; return out }
       if (!descripcion) { out.error = 'Pregunta vacía'; return out }
@@ -363,14 +401,7 @@ export default {
         id_tema: this.temaSelected.id,
         idusuario: this.usuario.idusuario,
         grupo_user: this.usuario.id_group,
-        preguntas: this.filas.map(f => ({
-          id_tipo_pregunta: f.tipo,
-          descripcion: f.descripcion,
-          puntaje_pregunta: f.puntaje,
-          palabras_clave: f.palabrasClave,
-          cant_coincidencias: f.coincidencias,
-          opciones: f.opciones,
-        })),
+        preguntas: this.filas.filter(f => !f.repetida).map(this.aPregunta),
       }
       this.$http.post(this.$server_url + 'cargaMasivaPreguntas', payload)
         .then(res => {
@@ -391,79 +422,19 @@ export default {
 </script>
 
 <style scoped>
-.carga-drop {
-  border: 2px dashed #a8b3cf;
-  border-radius: 8px;
-  padding: 36px 20px;
-  text-align: center;
-  cursor: pointer;
-  color: #6b7280;
-}
-
-.carga-drop-activo {
-  border-color: #1a76fa;
-  background: #f1f6ff;
-}
-
-.carga-drop-bloqueado {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.carga-drop-icono {
-  display: block;
-  font-size: 32px;
-  margin-bottom: 8px;
-  color: #a8b3cf;
-}
-
-.carga-drop-titulo {
-  font-weight: 600;
-}
-
-.carga-drop-sub {
-  margin-top: 4px;
-  font-size: 12px;
-}
-
-.carga-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  align-items: end;
-  margin-bottom: 20px;
-}
-
-.carga-campo {
-  min-width: 0;
-}
-
-.carga-accion {
-  display: flex;
-  align-items: flex-end;
-}
-
-.carga-label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  color: #6b7280;
-}
-
-@media (max-width: 900px) {
-  .carga-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .carga-drop { border: 2px dashed #555b82; color: #c2c6dc; }
-body.theme-dark .carga-drop-activo { background: hsla(219,100%,60%,.16); }
-body.theme-dark .carga-drop-icono { color: #9aa3c7; }
-body.theme-dark .carga-label { color: #c2c6dc; }
-/* ==== fin modo oscuro ==== */
+/* Solo acomodo: tarjetas, botones, chips, alertas, campos y tabla son de Vuexy */
+.carga-drop { border-radius: 8px; margin-bottom: 4px; }
+.carga-drop-activo { outline: 2px dashed rgba(var(--vs-primary), 1); outline-offset: 2px; }
+.carga-drop-int { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 0; text-align: center; }
+.carga-drop-icono { opacity: 0.5; }
+.carga-drop-titulo { font-weight: 600; }
+.carga-drop-sub { margin-bottom: 8px; font-size: 12px; opacity: 0.7; }
+.carga-resumen { display: flex; flex-wrap: wrap; gap: 6px; }
+.carga-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: end; margin-bottom: 20px; }
+.carga-campo { min-width: 0; }
+.carga-accion { display: flex; align-items: flex-end; }
+.carga-label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; opacity: 0.75; }
+@media (max-width: 900px) { .carga-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>
 
 <style>

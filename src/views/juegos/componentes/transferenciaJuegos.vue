@@ -84,7 +84,7 @@
                         <!-- 1. Asignatura -->
                         <div class="tj-selector-group">
                             <label class="tj-selector-label" :class="themeMode ? 'text-gray-400' : 'text-gray-600'">
-                                <span class="tj-step-badge tj-step-purple">1</span>
+                                <vs-chip color="primary" class="tj-paso">1</vs-chip>
                                 Asignatura
                             </label>
                             <div class="tj-select-wrapper" :class="themeMode ? 'tj-select-dark' : 'tj-select-light'">
@@ -96,20 +96,20 @@
                         <transition name="tj-fade-down">
                             <div v-if="Destino_asignaturaSelect" class="tj-selector-group">
                                 <label class="tj-selector-label" :class="themeMode ? 'text-gray-400' : 'text-gray-600'">
-                                    <span class="tj-step-badge tj-step-pink">2</span>
+                                    <vs-chip color="primary" class="tj-paso">2</vs-chip>
                                     Unidad
                                 </label>
                                 <div class="tj-select-wrapper" :class="themeMode ? 'tj-select-dark' : 'tj-select-light'">
                                     <v-select v-model="Destino_unidadSelect" :options="Unidades_para_Transferencia" label="nombre_unidad" placeholder="🔍  Buscar unidad..." :filter="customFilter" @input="get_Buscar_Temas_x_Unidad_Destino" @open="isDropdownOpen = true" @close="isDropdownOpen = false">
                                         <template slot="option" slot-scope="option">
                                             <div class="tj-select-option">
-                                                <span class="tj-unit-badge" :class="themeMode ? 'tj-unit-badge-dark' : 'tj-unit-badge-light'">U{{ option.unidad }}</span>
+                                                <vs-chip color="primary" transparent class="tj-unidad">U{{ option.unidad }}</vs-chip>
                                                 <span :class="themeMode ? 'text-gray-200' : 'text-gray-700'">{{ option.nombre_unidad }}</span>
                                             </div>
                                         </template>
                                         <template slot="selected-option" slot-scope="option">
                                             <div class="tj-select-option">
-                                                <span class="tj-unit-badge" :class="themeMode ? 'tj-unit-badge-dark' : 'tj-unit-badge-light'">U{{ option.unidad }}</span>
+                                                <vs-chip color="primary" transparent class="tj-unidad">U{{ option.unidad }}</vs-chip>
                                                 <span :class="themeMode ? 'text-gray-200' : 'text-gray-700'">{{ option.nombre_unidad }}</span>
                                             </div>
                                         </template>
@@ -122,7 +122,7 @@
                         <transition name="tj-fade-down">
                             <div v-if="Destino_unidadSelect" class="tj-selector-group tj-selector-divider" :class="themeMode ? 'tj-divider-dark' : 'tj-divider-light'">
                                 <label class="tj-selector-label" :class="themeMode ? 'text-gray-400' : 'text-gray-600'">
-                                    <span class="tj-step-badge tj-step-indigo">3</span>
+                                    <vs-chip color="primary" class="tj-paso">3</vs-chip>
                                     Tema
                                 </label>
                                 <div class="tj-select-wrapper" :class="themeMode ? 'tj-select-dark' : 'tj-select-light'">
@@ -165,7 +165,7 @@
 
         <!-- Botón de acción -->
         <div class="tj-action">
-            <vs-button color="success" type="gradient" size="large" class="tj-btn-transferir" :disabled="!isTransferFormValid" icon-pack="feather" icon="icon-save" @click="CompletarTransferencia">
+            <vs-button color="primary" type="filled" size="large" class="tj-btn-transferir" :disabled="!isTransferFormValid" icon-pack="feather" icon="icon-save" @click="CompletarTransferencia">
                 <span>Confirmar Transferencia</span>
             </vs-button>
         </div>
@@ -568,17 +568,11 @@ export default {
 }
 
 .tj-title-light {
-    background: linear-gradient(135deg, #3b82f6, #6366f1);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: #1e40af;
 }
 
 .tj-title-dark {
-    background: linear-gradient(135deg, #60a5fa, #a5b4fc);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: #dbeafe;
 }
 
 .tj-subtitle {
@@ -850,6 +844,7 @@ export default {
     border-top-color: #334155;
 }
 
+.tj-paso, .tj-unidad { margin: 0 6px 0 0; flex-shrink: 0; }
 .tj-selector-label {
     display: flex;
     align-items: center;
@@ -860,47 +855,12 @@ export default {
     letter-spacing: 0.07em;
 }
 
-.tj-step-badge {
-    width: 1.4rem;
-    height: 1.4rem;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.7rem;
-    font-weight: 800;
-    flex-shrink: 0;
-}
 
-.tj-step-purple {
-    background: #ede9fe;
-    color: #7c3aed;
-}
 
-.tj-step-pink {
-    background: #fce7f3;
-    color: #be185d;
-}
 
-.tj-step-indigo {
-    background: #e0e7ff;
-    color: #4338ca;
-}
 
-.tj-dark .tj-step-purple {
-    background: rgba(109, 40, 217, 0.25);
-    color: #c4b5fd;
-}
 
-.tj-dark .tj-step-pink {
-    background: rgba(190, 24, 93, 0.25);
-    color: #f9a8d4;
-}
 
-.tj-dark .tj-step-indigo {
-    background: rgba(67, 56, 202, 0.25);
-    color: #a5b4fc;
-}
 
 /* Vue-select wrapper */
 .tj-select-wrapper>>>.vs__dropdown-toggle {
@@ -991,26 +951,8 @@ export default {
     gap: 0.5rem;
 }
 
-.tj-unit-badge {
-    font-size: 0.65rem;
-    font-weight: 800;
-    padding: 0.15rem 0.45rem;
-    border-radius: 0.375rem;
-    border: 1px solid;
-    flex-shrink: 0;
-}
 
-.tj-unit-badge-light {
-    background: #fce7f3;
-    color: #be185d;
-    border-color: #fbcfe8;
-}
 
-.tj-unit-badge-dark {
-    background: rgba(190, 24, 93, 0.2);
-    color: #f9a8d4;
-    border-color: rgba(190, 24, 93, 0.3);
-}
 
 /* =====================
    BANNERS DE ESTADO

@@ -768,6 +768,8 @@ export default {
 
 <style>
 /* ===== Eri, asistente de Prolipa ===== */
+/* deja libre el rincón del botón flotante: el último contenido de cada pantalla no queda tapado */
+.content-area__content { padding-bottom: 100px; }
 #erik-launcher {
     position: fixed;
     bottom: 24px;

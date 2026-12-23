@@ -1,8 +1,15 @@
 <template>
 <div>
-    <div class="vx-row">
-        <div class="vx-col w-1/2 md:w-1/2 xl:w-1/4 mt-3" v-for="(item,$index) in cuadernos" :key="$index">
-            <vx-card class="text-center mb-6">
+    <EncabezadoCurso titulo="Cuadernos" subtitulo="Elige un cuaderno para abrirlo en su versión web o en PDF." icono="BookIcon" color="azul" regresarA="/home" :conRegresar="false" />
+    <vx-card v-if="cargado && !cuadernos.length">
+        <div class="lb-vacio">
+            <p class="lb-vacio-titulo">Aún no tienes cuadernos</p>
+            <p class="lb-vacio-detalle">Cuando se agreguen cuadernos aparecerán aquí.</p>
+        </div>
+    </vx-card>
+    <div class="vx-row lb-fila">
+        <div class="vx-col w-1/2 md:w-1/2 xl:w-1/4 mt-3 lb-col" v-for="(item,$index) in cuadernos" :key="$index">
+            <vx-card class="text-center lb-card">
                 <div slot="no-body">
                     <img v-if="item.webcuaderno != '' " class="responsive card-img-top" v-bind:src="$data_url+'archivos/upload/cuadernodigital/'+item.webcuaderno+'/portada.jpg'" alt="Card image cap">
                     <img v-else class="responsive card-img-top" v-bind:src="$data_url+'tareas/img/'+item.portada" alt="Card image cap">
@@ -11,11 +18,11 @@
                     <p class="font-bold">
                         {{item.nombrecuaderno}}
                     </p>
-                    <small>
+                    <small v-if="item.descripcioncuaderno && item.descripcioncuaderno !== item.nombrecuaderno">
                         {{item.descripcioncuaderno}}
                     </small>
                 </div>
-                <div class="mt-4">
+                <div class="mt-4 lb-botones">
                     <div class="w-3/3 mt-2 ml-auto">
                         <vs-button v-if="item.pdfconguia!== null" color="danger" class="w-full" type="border" icon-pack="feather" icon="icon-file-text " @click="datopdfconguia(item.pdfconguia)" icon-after>Pdf con guía</vs-button>
                     </div>
@@ -35,11 +42,13 @@
 <script>
 import Vue from 'vue'
 import axios from 'axios'
+import EncabezadoCurso from './components/EncabezadoCurso.vue'
 import vSelect from 'vue-select'
 import 'vue-select/dist/vue-select.css';
 Vue.use(axios)
 export default {
     components: {
+        EncabezadoCurso,
         'v-select': vSelect,
     },
     data() {
@@ -54,7 +63,8 @@ export default {
             },
             select: [],
             cuadernos: [],
-            usuario: []
+            usuario: [],
+            cargado: false
         }
     },
     computed: {
@@ -76,6 +86,7 @@ export default {
                     me.cuadernos = response.data
                 })
                 .catch(function (error) {})
+                .then(function () { me.cargado = true })
         },
         datocuaderno(url) {
             localStorage.url = url;
@@ -96,3 +107,16 @@ export default {
     },
 }
 </script>
+
+<style scoped>
+/* Solo acomodo: tarjetas del mismo alto con los botones al fondo */
+.lb-col { display: flex; }
+.lb-card { width: 100%; margin-bottom: 0; }
+.lb-card >>> .vx-card__collapsible-content { display: flex; flex-direction: column; height: 100%; }
+.lb-card >>> .vx-card__body { display: flex; flex: 1; flex-direction: column; }
+.lb-botones { margin-top: auto; padding-top: 8px; }
+.lb-card .card-img-top { display: block; width: 100%; }
+.lb-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 0; text-align: center; }
+.lb-vacio-titulo { margin: 0; font-weight: 600; }
+.lb-vacio-detalle { margin: 0; font-size: 0.875rem; opacity: 0.7; }
+</style>

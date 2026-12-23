@@ -3,29 +3,21 @@
     <encabezado-curso titulo="Artículos pedagógicos" subtitulo="Lecturas para tu práctica docente." icono="FileTextIcon" color="azul" :regresar-a="regresarA" />
 
     <!-- Áreas -->
-    <div class="va-tabs" role="tablist">
-        <button v-for="t in areas" :key="t.id" type="button" role="tab" class="va-tab" :class="{ 'va-tab-activa': area === t.id }" :aria-selected="String(area === t.id)" @click="area = t.id">
-            {{ t.nombre }} <span class="va-cuenta">{{ cantidadDe(t.id) }}</span>
-        </button>
-    </div>
+    <vs-tabs v-model="tabIdx" color="primary" class="va-tabs" alignment="left">
+        <vs-tab v-for="t in areas" :key="t.id" :label="t.nombre + ' (' + cantidadDe(t.id) + ')'"></vs-tab>
+    </vs-tabs>
 
-    <div v-if="cargando" class="va-aviso">Cargando artículos…</div>
-    <div v-else-if="!delArea.length" class="va-vacio">
-        <span class="va-vacio-icono"><feather-icon icon="FileTextIcon" svgClasses="w-6 h-6" /></span>
-        <p class="va-vacio-titulo">Todavía no hay artículos en esta área</p>
-        <p class="va-desc">Cuando se publiquen aparecerán aquí.</p>
-    </div>
+    <vs-alert v-if="cargando" active="true" color="primary" icon-pack="feather" icon="icon-loader" role="status">Cargando artículos…</vs-alert>
+    <vs-alert v-else-if="!delArea.length" active="true" color="primary" icon-pack="feather" icon="icon-info" role="status">Todavía no hay artículos en esta área. Cuando se publiquen aparecerán aquí.</vs-alert>
     <ul v-else class="va-grid">
         <li v-for="(item, index) in delArea" :key="item.id || index">
-            <a href="#" class="va-card" @click.prevent="verPublicacion(item)">
-                <span class="va-portada-caja">
+            <vx-card class="va-card" role="link" tabindex="0" :aria-label="item.nombre" @click.native="verPublicacion(item)" @keydown.native.enter="verPublicacion(item)">
+                <div slot="no-body" class="va-portada-caja">
                     <img class="va-portada" :src="portadaDe(item)" :alt="'Portada de ' + item.nombre" @error="$event.target.style.visibility = 'hidden'">
-                </span>
-                <span class="va-card-cuerpo">
-                    <span class="va-fecha">{{ item.updated_at | fecha }}</span>
-                    <span class="va-nombre">{{ item.nombre }}</span>
-                </span>
-            </a>
+                </div>
+                <vs-chip color="primary" class="va-fecha">{{ item.updated_at | fecha }}</vs-chip>
+                <p class="va-nombre">{{ item.nombre }}</p>
+            </vx-card>
         </li>
     </ul>
 </div>
@@ -50,6 +42,10 @@ export default {
         EncabezadoCurso,
     },
     computed: {
+        tabIdx: {
+            get() { return this.areas.findIndex(t => t.id === this.area) },
+            set(i) { if (this.areas[i]) this.area = this.areas[i].id },
+        },
         delArea() {
             return this.publicaciones.filter(p => p.idarea == this.area)
         },
@@ -166,45 +162,16 @@ export default {
 </script>
 
 <style scoped>
+/* Solo acomodo (grid/flex); el aspecto lo ponen vx-card, vs-tabs, vs-chip y vs-alert */
 .va{ max-width: 1100px; }
-.va-desc{ margin: 2px 0 0; font-size: 0.875rem; color: #64748b; }
-.va-tabs{ display: flex; gap: 4px; margin-bottom: 20px; overflow-x: auto; border-bottom: 1px solid #e2e8f0; scrollbar-width: none; }
-.va-tabs::-webkit-scrollbar{ display: none; }
-.va-tab{ display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 16px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
-.va-tab:hover{ color: #0f172a; }
-.va-tab-activa{ color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
-.va-cuenta{ padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.4rem; color: #475569; background: #f1f5f9; border-radius: 999px; }
-.va-tab-activa .va-cuenta{ color: #0369a1; background: #e0f2fe; }
-.va-aviso{ padding: 24px; text-align: center; font-size: 0.875rem; color: #64748b; }
-.va-vacio{ display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 16px; background: #fff; }
-.va-vacio-icono{ display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: #f1f5f9; color: #94a3b8; }
-.va-vacio-titulo{ margin: 0; font-weight: 600; color: #334155; }
+.va-tabs{ margin-bottom: 20px; }
 .va-grid{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 16px; }
-.va-card{ display: flex; flex-direction: column; height: 100%; overflow: hidden; color: inherit; text-decoration: none; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
-.va-card:hover{ transform: translateY(-2px); border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1); }
-.va-portada-caja{ display: block; height: 150px; background: #f1f5f9; }
+.va-grid > li{ min-width: 0; }
+.va-card{ height: 100%; margin-bottom: 0; overflow: hidden; cursor: pointer; }
+.va-portada-caja{ height: 150px; overflow: hidden; }
 .va-portada{ display: block; width: 100%; height: 100%; object-fit: cover; }
-.va-card-cuerpo{ display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; }
-.va-fecha{ font-size: 0.72rem; color: #94a3b8; }
-.va-nombre{ font-size: 0.95rem; font-weight: 600; line-height: 1.3; color: #0f172a; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.va-fecha{ display: flex; width: fit-content; float: none; margin: 0 0 8px; }
+.va-nombre{ margin: 0; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 @media (min-width: 640px){ .va-grid{ grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1024px){ .va-grid{ grid-template-columns: repeat(3, 1fr); } }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .va-desc { color: #c2c6dc; }
-body.theme-dark .va-tabs { border-bottom: 1px solid #414561; }
-body.theme-dark .va-tab { color: #c2c6dc; }
-body.theme-dark .va-tab:hover { color: #ebeefd; }
-body.theme-dark .va-tab-activa { color: hsl(201,75%,74%); }
-body.theme-dark .va-cuenta { color: #c2c6dc; background: #222a5c; }
-body.theme-dark .va-tab-activa .va-cuenta { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
-body.theme-dark .va-aviso { color: #c2c6dc; }
-body.theme-dark .va-vacio { border: 1px dashed #414561; background: #171e49; }
-body.theme-dark .va-vacio-icono { background: #222a5c; color: #9aa3c7; }
-body.theme-dark .va-vacio-titulo { color: #ebeefd; }
-body.theme-dark .va-card { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .va-card:hover { border-color: hsla(199,70%,60%,.45); }
-body.theme-dark .va-portada-caja { background: #222a5c; }
-body.theme-dark .va-fecha { color: #9aa3c7; }
-body.theme-dark .va-nombre { color: #ebeefd; }
-/* ==== fin modo oscuro ==== */
 </style>

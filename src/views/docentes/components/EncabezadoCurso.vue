@@ -41,6 +41,9 @@ export default {
     regresarA: { type: String, default: '/docente/desglose_curso' },
     // false en pantallas de primer nivel (se entra desde el menú): no hay a dónde regresar
     conRegresar: { type: Boolean, default: true },
+    // true: «Regresar» va siempre a regresarA (y no a la pantalla anterior del historial). Útil cuando entre medias hay
+    // pantallas de las que se sale sin volver atrás, como resolver una evaluación.
+    irDirecto: { type: Boolean, default: false },
   },
   created() {
     const u = JSON.parse(localStorage.getItem('usuario') || '{}')
@@ -60,7 +63,7 @@ export default {
   methods: {
     volver() {
       this.$emit('regresar')
-      if (window.history.length > 1) this.$router.back()
+      if (!this.irDirecto && window.history.length > 1) this.$router.back()
       else this.$router.push(this.regresarA)
     },
   },

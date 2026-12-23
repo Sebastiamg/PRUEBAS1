@@ -628,23 +628,275 @@
     z-index: 52000;
 }
 // ======================================================================================
-// Botón de cerrar de las ventanas (popup): se ve en modo claro y oscuro
+// Botón de cerrar de las ventanas (vs-popup, vs-prompt, vs-dialog)
+// Vuesax lo dibuja FUERA de la esquina con transform: translate(8px,-8px); cualquier `overflow: hidden`
+// con border-radius en el contenedor lo recorta. Aquí queda DENTRO de la cabecera (derecha, centrado
+// verticalmente), redondo de 32px, sin transform de Vuesax, visible en claro y oscuro.
+// No toca `display`, así que `.hide-close` y los popups propios (lb-popup, pe-popup…) siguen funcionando.
 // ======================================================================================
-.con-vs-popup .vs-popup .vs-popup--close {
+.con-vs-popup .vs-popup .vs-popup--header .vs-popup--close,
+.con-vs-dialog .vs-dialog header .vs-dialog-cancel {
+    position: absolute !important;
+    top: 50% !important;
+    right: 12px !important;
+    left: auto !important;
+    transform: translateY(-50%) !important;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    padding: 0 !important;
+    font-size: 20px;
+    line-height: 32px;
+    text-align: center;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 5;
     color: #334155;
     background: #fff;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.25);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
     &:hover {
-        color: #0f172a;
-        background: #f1f5f9;
+        color: #be123c;
+        background: #fff1f2;
+        box-shadow: 0 1px 6px rgba(15, 23, 42, 0.28);
+        transform: translateY(-50%) scale(1.08) !important;
+    }
+    &:focus-visible {
+        outline: 2px solid #38bdf8;
+        outline-offset: 2px;
+    }
+}
+// el título deja sitio a la X para que no se pisen
+.con-vs-popup .vs-popup .vs-popup--header .vs-popup--title,
+.con-vs-dialog .vs-dialog header .con-title-after {
+    box-sizing: border-box;
+    padding-right: 52px;
+}
+
+.theme-dark .con-vs-popup .vs-popup .vs-popup--header .vs-popup--close,
+.theme-dark .con-vs-dialog .vs-dialog header .vs-dialog-cancel {
+    color: #ebeefd !important;
+    background: #2a3270 !important;
+    box-shadow: 0 0 0 1px #5560a8, 0 2px 8px rgba(0, 0, 0, 0.45) !important;
+    &:hover {
+        color: #fecdd3 !important;
+        background: #4a2a52 !important;
     }
 }
 
-.theme-dark .con-vs-popup .vs-popup .vs-popup--header .vs-popup--close {
-    color: #ebeefd !important;
-    background: #2a3270 !important;
-    box-shadow: 0 0 0 1px #5560a8, 0 2px 10px rgba(0, 0, 0, 0.5) !important;
-    &:hover {
-        background: #38428a !important;
+// ======================================================================================
+// Diálogos de confirmación (this.$vs.dialog / vs-prompt) y avisos (this.$vs.notify): se dibujan en el body,
+// fuera de las pantallas, por eso el estilo es global. Sutil: esquinas, sombra, tipografía y botones.
+// ======================================================================================
+.con-vs-dialog .vs-dialog {
+    border-radius: 16px;
+    box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(15, 23, 42, 0.05);
+    header {
+        border-radius: 16px 16px 0 0;
+        h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            line-height: 1.35;
+        }
     }
+    .vs-dialog-text {
+        font-size: 0.95rem;
+        line-height: 1.55;
+    }
+    footer {
+        gap: 8px;
+        padding: 0.75rem 1.25rem 1.1rem;
+        .vs-button {
+            border-radius: 10px !important;
+            font-weight: 600;
+        }
+        // jerarquía: aceptar = principal (relleno); cancelar = secundario (plano, con borde)
+        .vs-dialog-cancel-button {
+            color: #475569 !important;
+            background: transparent !important;
+            border: 1px solid #cbd5e1 !important;
+            &:hover {
+                background: #f1f5f9 !important;
+            }
+        }
+    }
+}
+.theme-dark .con-vs-dialog .vs-dialog {
+    box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px #414561;
+    footer {
+        .vs-dialog-cancel-button {
+            color: #c2c6dc !important;
+            border-color: #414561 !important;
+            &:hover {
+                background: #222a5c !important;
+            }
+        }
+    }
+}
+
+.vs-notifications {
+    border-radius: 14px;
+    box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.35);
+    h3 {
+        font-weight: 600;
+    }
+    p {
+        line-height: 1.4;
+    }
+}
+
+
+/* Chips «dark» (neutros): el gris claro con texto blanco no se lee; tinte suave en claro y oscuro */
+.con-vs-chip.vs-chip-dark { background: rgba(98, 110, 130, 0.16) !important; color: #5b6677 !important; }
+body.theme-dark .con-vs-chip.vs-chip-dark { background: rgba(194, 198, 220, 0.16) !important; color: #c2c6dc !important; }
+
+// Pestañas con muchas opciones: scroll horizontal en vez de bajar a otra fila
+.vs-tabs-position-top,
+.vs-tabs-position-bottom {
+    > .con-ul-tabs {
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        &::-webkit-scrollbar {
+            display: none;
+        }
+        .vs-tabs--ul {
+            flex-wrap: nowrap;
+            width: max-content;
+            min-width: 100%;
+        }
+        .vs-tabs--li {
+            flex: 0 0 auto;
+            width: auto !important;
+        }
+        // En modo fixed las pestañas se reparten el ancho cuando caben
+        .ul-tabs-fixed .vs-tabs--li,
+        .ul-tabs-fixed.vs-tabs--ul .vs-tabs--li {
+            flex: 1 0 auto;
+        }
+    }
+}
+
+// Modo oscuro: el azul primario sobre fondo oscuro tiene poco contraste en botones de borde y pestaña activa
+body.theme-dark {
+    .vs-button-primary.vs-button-border,
+    .vs-button-primary.vs-button-flat {
+        color: #7fb2ff !important;
+        border-color: rgba(127, 178, 255, 0.55) !important;
+    }
+    .vs-tabs .vs-tabs--li.activeChild button,
+    .vs-tabs .vs-tabs--li.activeChild .vs-tabs--btn {
+        color: #7fb2ff !important;
+    }
+}
+
+// Botones de borde/plano: Vuesax deja el estado "activo" (relleno + texto blanco) pegado tras un clic
+// cuando el botón cambia de type al instante (filtros tipo chip). Solo se rellena mientras hay hover o clic.
+.vs-button-border.isActive:not(:hover):not(:active),
+.vs-button-flat.isActive:not(:hover):not(:active) {
+    .vs-button--background {
+        opacity: 0 !important;
+    }
+    .vs-button--icon,
+    .vs-button--text {
+        color: inherit !important;
+    }
+}
+
+// Modo oscuro, controles dentro de ventanas (popup / prompt): todos con el mismo fondo y un borde visible
+// (antes selects y textareas se confundían con el fondo de la ventana y los campos de fecha eran más oscuros).
+body.theme-dark .con-vs-popup .vs-popup,
+body.theme-dark .con-vs-dialog .vs-dialog {
+    .vs__dropdown-toggle,
+    .vs-con-textarea,
+    .vs-input--input,
+    input.flatpickr-input,
+    input.flatpickr-input.form-control,
+    input.input,
+    select.vs-select--input,
+    .vs-select--input {
+        background: #10163a !important;
+        border: 1px solid #414561 !important;
+        color: #ebeefd !important;
+    }
+    .vs-con-textarea .vs-textarea,
+    .vs__search,
+    .vs__selected {
+        background: transparent !important;
+        border-color: transparent !important;
+        color: #ebeefd !important;
+    }
+    .vs__search::placeholder,
+    .vs-input--input::placeholder,
+    .vs-textarea::placeholder,
+    input.flatpickr-input::placeholder {
+        color: #8f95b8 !important;
+        opacity: 1;
+    }
+    .vs__open-indicator {
+        fill: #c2c6dc !important;
+    }
+    .vs__dropdown-toggle:focus-within,
+    .vs-con-textarea:focus-within,
+    .vs-input--input:focus,
+    input.flatpickr-input:focus {
+        border-color: #7fb2ff !important;
+    }
+    .vs-input--label,
+    .vs-con-textarea .vs-input--label {
+        color: #c2c6dc;
+    }
+}
+// Modo oscuro: la barra de desplazamiento de las ventanas era blanca
+body.theme-dark .con-vs-popup .vs-popup .vs-popup--content,
+body.theme-dark .con-vs-popup .vs-popup .vs-popup--content * {
+    scrollbar-color: #414561 #10163a;
+}
+
+// Modo oscuro, tablas: las filas tenían el mismo color que la pantalla y no se distinguían
+body.theme-dark .vs-table--content {
+    .vs-table--tbody-table .tr-values {
+        background: #10163a;
+        &:hover {
+            background: #171e49;
+        }
+    }
+    .vs-table--thead th {
+        color: #ebeefd;
+    }
+    .vs-table--thead tr {
+        background: #1b2152;
+    }
+    .con-vs-chip.vs-chip-null {
+        background: #2c3466 !important;
+        color: #ebeefd !important;
+    }
+}
+
+// Modo oscuro: los chips "transparent" se pintaban sólidos con texto blanco (poco contraste en naranja/verde).
+// Se dejan con fondo tenue del color y texto claro del mismo tono, como en modo claro.
+body.theme-dark .con-vs-chip.bg-chip-transparent {
+    &.vs-chip-primary { background: rgba(var(--vs-primary), 0.2) !important; color: #7fb2ff !important; }
+    &.vs-chip-success { background: rgba(var(--vs-success), 0.2) !important; color: #5be59a !important; }
+    &.vs-chip-danger { background: rgba(var(--vs-danger), 0.2) !important; color: #ff8d8e !important; }
+    &.vs-chip-warning { background: rgba(var(--vs-warning), 0.2) !important; color: #ffb877 !important; }
+    &.vs-chip-info { background: rgba(var(--vs-info), 0.2) !important; color: #6fdcf0 !important; }
+}
+
+// Modo oscuro: lista desplegable de los selects dentro de ventanas, con borde visible
+body.theme-dark .con-vs-popup .vs-popup .vs__dropdown-menu {
+    background: #1b2152 !important;
+    border: 1px solid #414561 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+// Modo oscuro: el texto de los avisos (vs-alert) usaba el color sólido y casi no se leía sobre el fondo tenue
+body.theme-dark {
+    .con-vs-alert-primary .vs-alert { color: #7fb2ff !important; }
+    .con-vs-alert-success .vs-alert { color: #5be59a !important; }
+    .con-vs-alert-danger .vs-alert { color: #ff8d8e !important; }
+    .con-vs-alert-warning .vs-alert { color: #ffb877 !important; }
+    .con-vs-alert-info .vs-alert { color: #6fdcf0 !important; }
 }

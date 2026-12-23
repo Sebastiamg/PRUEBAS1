@@ -3,7 +3,7 @@
 <div>
     <div class="vx-row mb-6">
         <div class="vx-col sm:w-5/5 w-full">
-            <vs-button v-if="respuestas.length == 0" type="gradient" color="success" class="w-full mt-6" @click="popupActive = true;">Crear foro</vs-button>
+            <vs-button v-if="respuestas.length == 0" type="filled" color="primary" class="w-full mt-6" @click="popupActive = true;">Crear foro</vs-button>
             <vs-popup fullscreen title="Crear foro" title-color="primary" :active.sync="popupActive">
                 <div class="vx-row mb-6">
                     <div class="vx-col sm:w-1/2 w-full">
@@ -21,22 +21,22 @@
                     </div>
                     <div class="vx-col sm:w-2/3 w-full">
                         <vs-switch v-model="estado">
-                            <span slot="true">On</span>
-                            <span slot="false">Off</span>
+                            <span slot="true">Sí</span>
+                            <span slot="false">No</span>
                         </vs-switch>
                     </div>
                 </div>
                 <div class="w-full">
-                    <b>Agrege contenido a su foro</b>
+                    <b>Agregue contenido a su foro</b>
                 </div>
                 <div class="vx-col mt-4 w-full">
-                    <quill-editor class="w-full h-25" style="height:250px" v-model="descripcion"></quill-editor>
+                    <quill-editor class="w-full h-25" style="height:250px" v-model="descripcion" :options="{ placeholder: 'Escribe aquí el contenido del foro…' }"></quill-editor>
                 </div>
                 <br>
                 <div class="vx-row mt-6">
                     <div class="vx-col mt-8 sm:w-2/3 w-full ml-auto">
-                        <vs-button class="mr-3 mb-2" @click="guardar">Guardar</vs-button>
-                        <vs-button color="danger" type="border" @click="popupActive = false" class="mb-2">Cancelar</vs-button>
+                        <vs-button color="primary" class="mr-3 mb-2" icon-pack="feather" icon="icon-check" @click="guardar">Guardar</vs-button>
+                        <vs-button color="primary" type="border" @click="popupActive = false" class="mb-2">Cancelar</vs-button>
                     </div>
                 </div>
             </vs-popup>
@@ -57,8 +57,8 @@
                     </div>
                     <div class="vx-col sm:w-2/3 w-full">
                         <vs-switch v-model="e_estado">
-                            <span slot="true">On</span>
-                            <span slot="false">Off</span>
+                            <span slot="true">Sí</span>
+                            <span slot="false">No</span>
                         </vs-switch>
                     </div>
                 </div>
@@ -66,13 +66,13 @@
                     <b>Agregue contenido a su foro</b>
                 </div>
                 <div class="vx-col mt-4 w-full">
-                    <quill-editor class="w-full h-25" style="height:250px" v-model="e_descripcion"></quill-editor>
+                    <quill-editor class="w-full h-25" style="height:250px" v-model="e_descripcion" :options="{ placeholder: 'Escribe aquí el contenido del foro…' }"></quill-editor>
                 </div>
                 <br>
                 <div class="vx-row mt-6">
                     <div class="vx-col mt-8 sm:w-2/3 w-full ml-auto">
-                        <vs-button class="mr-3 mb-2" @click="guardarEditado">Guardar</vs-button>
-                        <vs-button color="danger" type="border" @click="popupEditar = false" class="mb-2">Cancelar</vs-button>
+                        <vs-button color="primary" class="mr-3 mb-2" icon-pack="feather" icon="icon-check" @click="guardarEditado">Guardar</vs-button>
+                        <vs-button color="primary" type="border" @click="popupEditar = false" class="mb-2">Cancelar</vs-button>
                     </div>
                 </div>
             </vs-popup>
@@ -95,7 +95,7 @@
                     </div>
                     <quill-editor :disabled="true" v-model="item.descripcion" :options="editorOption"></quill-editor>
                     <!-- <star-rating class="float-right" :show-rating="false" :rating="'4'" :star-size="20" read-only /> -->
-                    <vs-button type="relief" color="warning" class="w-full mt-6" @click="editar(item)"><b>Editar</b></vs-button>
+                    <vs-button type="filled" color="primary" class="w-full mt-6" @click="editar(item)"><b>Editar</b></vs-button>
                 </vx-card>
             </template>
             <vx-card class="p-2 mt-4" v-for="(item,$indexs) in estudiantes" :key="$indexs+'a'">
@@ -104,9 +104,7 @@
                         <div class="con-img vs-avatar--con-img"><img :src="'https://foro.prolipadigital.com.ec/perfil/'+item.avatar" alt=""></div>
                     </div>
                     <div class="leading-tight ml-3">
-                        <p class="feed-author font-semibold">{{item.nombres}} {{item.apellidos}}</p><span class="flex items-center"><small>{{getDate(item.updatedAt)}}</small><span class="ml-1 feather-icon select-none relative"><svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check h-3 w-3 bg-primary rounded-full text-white">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg></span></span>
+                        <p class="feed-author font-semibold">{{item.nombres}} {{item.apellidos}}</p><span class="flex items-center"><small>{{getDate(item.updatedAt)}}</small><feather-icon icon="CheckIcon" svgClasses="h-3 w-3 bg-primary rounded-full text-white" class="ml-1" /></span>
                     </div>
                 </div>
                 <quill-editor :disabled="true" v-model="item.respuesta" :options="editorOption"></quill-editor>

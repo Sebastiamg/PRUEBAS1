@@ -3,15 +3,15 @@
     <!-- Wizard Steps -->
     <div class="vx-row text-center mt-2">
       <div class="vx-col md:w-1/3" align="center">
-        <button class="btnwizardSelect" id="btnNav1">1</button><br>
+        <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 1 ? 'primary' : (tabActivo > 1 ? 'success' : 'rgb(190,190,190)')" text="1" /><br>
         Juego
       </div>
       <div class="vx-col md:w-1/3" align="center">
-        <button class="btnwizard" id="btnNav2">2</button><br>
+        <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 2 ? 'primary' : (tabActivo > 2 ? 'success' : 'rgb(190,190,190)')" text="2" /><br>
         Preguntas
       </div>
       <div class="vx-col md:w-1/3" align="center">
-        <button class="btnwizard" id="btnNav3">3</button><br>
+        <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 3 ? 'primary' : (tabActivo > 3 ? 'success' : 'rgb(190,190,190)')" text="3" /><br>
         Ficha técnica
       </div>
     </div>
@@ -115,7 +115,7 @@
                   <div v-else>
                     <input type="file" ref="filePregunta" accept="image/*" class="hidden"
                       @change="handleImageUpload('pregunta', $event)">
-                    <vs-button icon-pack="feather" icon="icon-image" color="dark" type="border"
+                    <vs-button icon-pack="feather" icon="icon-image" color="primary" type="border"
                       @click="$refs.filePregunta.click()">
                       Seleccionar imagen
                       <small>(opcional)</small>
@@ -158,7 +158,7 @@
                         <div v-else>
                           <input type="file" :ref="'fileOpcion' + index" accept="image/*" class="hidden"
                             @change="handleImageUpload('opcion' + index, $event)">
-                          <vs-button icon-pack="feather" icon="icon-image" color="dark" type="border"
+                          <vs-button icon-pack="feather" icon="icon-image" color="primary" type="border"
                             @click="$refs['fileOpcion' + index][0].click()">
                             Imagen <small>(opcional)</small>
                           </vs-button>
@@ -215,7 +215,7 @@
                   </div>
                 </vs-td>
                 <vs-td>
-                  <vs-button color="success" type="filled" @click="editarPregunta(item)">
+                  <vs-button color="primary" type="filled" @click="editarPregunta(item)">
                     Editar
                   </vs-button>
                 </vs-td>
@@ -304,7 +304,7 @@
           <vs-button type="filled" @click="cambiarPaso(2)">Atrás</vs-button>
         </div>
         <div class="vx-col sm:w-1/2 w-full text-right">
-          <vs-button type="filled" @click="guardarFicha">Guardar Ficha</vs-button>
+          <vs-button type="filled" @click="guardarFicha">Guardar ficha</vs-button>
         </div>
       </div>
     </vx-card>
@@ -852,8 +852,20 @@ export default {
       })
     },
 
-    async eliminarImagen(tipo, id) {
+    eliminarImagen(tipo, id) {
       if (!id) return
+      this.$vs.dialog({
+        type: 'confirm',
+        color: 'danger',
+        title: 'Eliminar imagen',
+        text: '¿Seguro que quieres eliminar esta imagen? Esta acción no se puede deshacer.',
+        acceptText: 'Eliminar',
+        cancelText: 'Cancelar',
+        accept: () => this.confirmarEliminarImagen(tipo, id)
+      })
+    },
+
+    async confirmarEliminarImagen(tipo, id) {
 
       try {
         this.$vs.loading()
@@ -960,27 +972,6 @@ export default {
 </script>
 
 <style scoped>
-.btnwizard,
-.btnwizardSelect {
-  width: 65px;
-  height: 65px;
-  font-size: 22px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid rgb(29, 90, 182);
-  transition: all 0.3s ease;
-  cursor: pointer;
-}
-
-.btnwizard {
-  background-color: white;
-  color: rgb(29, 90, 182);
-}
-
-.btnwizardSelect {
-  background-color: rgb(29, 90, 182);
-  color: white;
-}
 
 .pregunta-card,
 .option-card {
@@ -1031,13 +1022,6 @@ export default {
 }
 
 @media (max-width: 768px) {
-
-  .btnwizard,
-  .btnwizardSelect {
-    width: 45px;
-    height: 45px;
-    font-size: 18px;
-  }
 
   .pregunta-card,
   .option-card {

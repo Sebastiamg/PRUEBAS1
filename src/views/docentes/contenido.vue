@@ -1,32 +1,40 @@
 
 <template>
 <div class="ct">
-    <!-- Subir archivo -->
-    <div class="ct-zona">
-        <vue-dropzone class="ct-drop" ref="dropzone" id="drop1" @vdropzone-complete="guardar" :options="dropzoneOptions"></vue-dropzone>
-    </div>
+    <!-- Subir archivo: arrastrar o elegir (se sube solo al soltar / elegir, como antes) -->
+    <vx-card class="ct-zona" :class="{ 'ct-arrastrando': arrastrando }" @dragover.native.prevent="arrastrando = true" @dragleave.native="arrastrando = false" @drop.native.prevent="soltar">
+        <div class="ct-zona-cuerpo">
+            <feather-icon icon="UploadCloudIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
+            <p class="ct-zona-texto">Arrastra un archivo aquí o elígelo desde tu equipo.</p>
+            <vs-button color="primary" icon-pack="feather" icon="icon-upload" :disabled="subiendo" @click="$refs.archivoNuevo.click()">{{ subiendo ? 'Subiendo…' : 'Elegir archivo' }}</vs-button>
+            <input ref="archivoNuevo" type="file" multiple hidden aria-label="Elegir archivo para subir" @change="elegirArchivos">
+        </div>
+    </vx-card>
 
     <!-- Archivos del curso -->
     <div class="ct-barra">
-        <span class="ct-cantidad">{{ listaContenido.length }} {{ listaContenido.length === 1 ? 'archivo' : 'archivos' }}</span>
+        <vs-chip color="primary" transparent>{{ listaContenido.length }} {{ listaContenido.length === 1 ? 'archivo' : 'archivos' }}</vs-chip>
     </div>
 
-    <p v-if="!listaContenido.length" class="ct-vacio">Aún no has subido archivos a este curso.</p>
+    <vx-card v-if="!listaContenido.length">
+        <p class="ct-vacio">Aún no has subido archivos a este curso.</p>
+    </vx-card>
 
     <ul v-else class="ct-lista">
-        <li v-for="(item,$index) in listaContenido" :key="$index" class="ct-tarjeta">
-            <span class="ct-icono"><feather-icon icon="FileTextIcon" svgClasses="w-5 h-5" /></span>
-            <div class="ct-texto">
-                <a class="ct-nombre" :title="item.nombre" v-bind:href="$data_url+'tareas/'+item.url" :download="item.nombre" target="_blank">{{item.nombre}}</a>
-                <span class="ct-fecha">{{item.updated_at}}</span>
-            </div>
-            <button v-if="item.curso_idcurso != null" type="button" class="ct-eliminar" title="Eliminar archivo" aria-label="Eliminar archivo" @click="quitarContenido(item.idcontenido)">
-                <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" /> Eliminar
-            </button>
+        <li v-for="(item,$index) in listaContenido" :key="$index">
+            <vx-card class="ct-tarjeta">
+                <feather-icon icon="FileTextIcon" svgClasses="w-5 h-5" class="ct-icono p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
+                <div class="ct-texto">
+                    <a class="ct-nombre" :title="item.nombre" v-bind:href="$data_url+'tareas/'+item.url" :download="item.nombre" target="_blank">{{item.nombre}}</a>
+                    <span class="ct-fecha">{{item.updated_at}}</span>
+                </div>
+                <vs-button v-if="item.curso_idcurso != null" size="small" color="danger" type="border" icon-pack="feather" icon="icon-trash" title="Eliminar archivo" aria-label="Eliminar archivo" @click="quitarContenido(item.idcontenido)">Eliminar</vs-button>
+            </vx-card>
         </li>
     </ul>
 </div>
 </template>
+
 
 <script>
 import vSelect from 'vue-select'
@@ -34,13 +42,10 @@ import 'vue-select/dist/vue-select.css';
 import VueDocPreview from 'vue-doc-preview'
 import Vue from 'vue'
 import axios from 'axios'
-import vue2Dropzone from 'vue2-dropzone'
-import 'vue2-dropzone/dist/vue2Dropzone.min.css'
 Vue.use(axios)
 export default {
     components: {
         'v-select': vSelect,
-        vueDropzone: vue2Dropzone,
         VueDocPreview
     },
     data() {
@@ -49,17 +54,8 @@ export default {
             listaContenido: [],
             idasignatura: '',
             file: [],
-            dropzoneOptions: {
-                url: './',
-                dictDefaultMessage: "<i class='fa fa-cloud-upload'></i> Click o arrastra un archivo aquí.",
-                chunking: true,
-                thumbnailWidth: 150,
-                maxFilesize: 200.5,
-                addRemoveLinks: true,
-                headers: {
-                    "My-Awesome-Header": "header value"
-                }
-            },
+            arrastrando: false,
+            subiendo: false,
         }
     },
     watch: {
@@ -81,6 +77,30 @@ export default {
                 })
                 .catch(function (error) {})
         },
+        // archivos elegidos con el botón
+        elegirArchivos(e) {
+            const archivos = Array.from(e.target.files || [])
+            e.target.value = ''
+            this.subirArchivos(archivos)
+        },
+        // archivos soltados sobre la zona
+        soltar(e) {
+            this.arrastrando = false
+            this.subirArchivos(Array.from((e.dataTransfer && e.dataTransfer.files) || []))
+        },
+        // sube uno por uno (límite de 200 MB por archivo, como antes)
+        async subirArchivos(archivos) {
+            if (!archivos.length || this.subiendo) return
+            this.subiendo = true
+            for (const a of archivos) {
+                if (a.size > 200 * 1024 * 1024) {
+                    this.$vs.notify({ text: 'El archivo «' + a.name + '» supera los 200 MB.', color: 'warning', iconPack: 'feather', icon: 'icon-alert-triangle' })
+                    continue
+                }
+                await this.guardar(a)
+            }
+            this.subiendo = false
+        },
         async guardar(file) {
             let me = this
             me.$vs.loading({
@@ -91,18 +111,31 @@ export default {
             formData.append('idcurso', localStorage.idcurso);
             const config = { headers: { 'Content-Type': 'multipart/form-data' } };
 
-            axios.post(this.$data_url+'api/addContenido', formData,config)
+            return axios.post(this.$data_url+'api/addContenido', formData,config)
                 .then(function (response) {
                     me.getContenido();
                     me.file = '';
-                    me.$refs.dropzone.removeAllFiles();
                     me.$vs.loading.close()
                 })
                 .catch(function (error) {
                     me.$vs.loading.close()
                 })
         },
-        async quitarContenido(id) {
+        // Pide confirmación antes de borrar (la acción no se puede deshacer)
+        quitarContenido(id) {
+            if (this.grupo_usuario == 10) { this.eliminarContenido(id); return }
+            const item = (this.listaContenido || []).find(c => c.idcontenido === id)
+            this.$vs.dialog({
+                type: 'confirm',
+                color: 'danger',
+                title: 'Eliminar archivo',
+                text: '¿Seguro que quieres eliminar ' + (item && item.nombre ? '«' + item.nombre + '»' : 'este archivo') + '? Esta acción no se puede deshacer.',
+                acceptText: 'Eliminar',
+                cancelText: 'Cancelar',
+                accept: () => this.eliminarContenido(id)
+            })
+        },
+        async eliminarContenido(id) {
             let me = this;
             if (me.grupo_usuario == 10) {
                 me.$vs.notify({
@@ -160,30 +193,23 @@ export default {
 }
 </script>
 
-<style>
-/* Zona de arrastre (vue2-dropzone) */
-.ct-zona .vue-dropzone { min-height: 120px; padding: 18px; font-family: inherit; color: #64748b; background: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 14px; transition: border-color 0.15s ease, background 0.15s ease; }
-.ct-zona .vue-dropzone:hover { background: #f0f9ff; border-color: #7dd3fc; }
-.ct-zona .vue-dropzone .dz-message { margin: 1.4em 0; font-size: 0.95rem; font-weight: 500; color: #475569; }
-.ct-zona .vue-dropzone .dz-message i { margin-right: 6px; color: #0284c7; }
-</style>
-
 <style scoped>
-button, select, input, textarea { font-family: inherit; }
+/* Solo acomodo (flex/grid/espaciado); el aspecto lo ponen los componentes Vuexy */
 .ct { padding-bottom: 8px; }
-.ct-zona { margin-bottom: 18px; }
+.ct-zona { margin-bottom: 18px; border: 2px dashed rgba(128, 128, 128, 0.35); transition: border-color 0.15s ease; }
+.ct-arrastrando { border-color: rgba(var(--vs-primary), 1); }
+.ct-zona-cuerpo { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 0; text-align: center; }
+.ct-zona-texto { margin: 0; font-size: 0.9rem; opacity: 0.75; }
 .ct-barra { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.ct-cantidad { font-size: 0.85rem; font-weight: 600; color: #64748b; }
-.ct-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
+.ct-vacio { margin: 0; text-align: center; font-size: 0.875rem; opacity: 0.8; }
 .ct-lista { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.ct-tarjeta { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
-.ct-icono { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; color: #0369a1; background: #f0f9ff; border-radius: 10px; }
+.ct-tarjeta { margin: 0; }
+.ct-tarjeta >>> .vx-card__body { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.ct-icono { flex-shrink: 0; }
 .ct-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ct-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; font-weight: 600; color: #0f172a; text-decoration: none; }
-.ct-nombre:hover { color: #0369a1; text-decoration: underline; }
-.ct-fecha { font-size: 0.75rem; color: #94a3b8; }
-.ct-eliminar { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 500; color: #dc2626; background: #fff; border: 1px solid #fecaca; border-radius: 8px; cursor: pointer; }
-.ct-eliminar:hover { background: #fef2f2; }
+.ct-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; font-weight: 600; }
+.ct-nombre:hover { text-decoration: underline; }
+.ct-fecha { font-size: 0.75rem; opacity: 0.6; }
 @media (min-width: 640px) { .ct-lista { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1100px) { .ct-lista { grid-template-columns: repeat(3, 1fr); } }
 </style>

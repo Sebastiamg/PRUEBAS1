@@ -6,13 +6,13 @@
             <vs-popup classContent="popup-example" title="Agregar Tema" :active.sync="popupAddTema">
                 <vs-input class="inputx mb-3" placeholder="Nombre Tema" v-model="docente.nombre" style="width: 100%;" />
                 
-                Asignatura: 
+                <label>Asignatura</label>
                 <v-select class="mb-3" v-model="docente.asignatura" :options="asignaturas" :value="asignaturaSelected" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
 
                 Unidad:
                 <v-select class="mb-3" v-model="docente.unidad" :options="unidades" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
 
-                <vs-button color="success" type="gradient" @click="agregar()">Guardar</vs-button>
+                <vs-button color="primary" type="filled" @click="agregar()">Guardar</vs-button>
             </vs-popup>
         </div>
         <!----FIN MODAL AGREGAR-->
@@ -29,7 +29,7 @@
 
                 <v-select class="mb-3" v-model="docente.unidad" :options="unidades" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
 
-                <vs-button color="success" type="gradient" @click="editarTema(tema)">Editar</vs-button>
+                <vs-button color="primary" type="filled" @click="editarTema(tema)">Editar</vs-button>
             </vs-popup>
         </div>
         <!----FIN MODAL EDITAR---->
@@ -83,7 +83,7 @@
                     </vs-td>
 
                     <vs-td :data="data[indextr].idusuario">
-                        <vs-button radius icon-pack="feather" icon="icon-file" @click="editarFormulario(data[indextr]); popupEditTema=true" color="success" type="gradient" style="display: inline-block;"></vs-button>
+                        <vs-button radius icon-pack="feather" icon="icon-file" @click="editarFormulario(data[indextr]); popupEditTema=true" color="primary" type="filled" style="display: inline-block;"></vs-button>
                     </vs-td>
 
                 </vs-tr>
@@ -154,7 +154,7 @@
             },
             agregar(){//datos que se obtienen de los inputs
                 if(this.docente.nombre.trim() === '' || this.docente.unidad.id.trim() === ''){
-                    alert('Debes completar todos los campos antes de guardar');
+                    this.$vs.notify({ text: 'Debes completar todos los campos antes de guardar.', color: 'warning', iconPack: 'feather', icon: 'icon-alert-triangle' });
                     return;
                 }
                 let formData = new FormData();
@@ -180,8 +180,8 @@
                 this.$http.delete(this.$server_url+'tema', formData).then(() => {
                     this.temas.splice(index, 1);
                 })
-                .catch(function (error) {
-                    alert('NO SE PUEDE ELIMINAR ESTE TEMA PORQUE TIENE PREGUNTAS ASIGNADAS.');
+                .catch(() => {
+                    this.$vs.notify({ text: 'No se puede eliminar este tema porque tiene preguntas asignadas.', color: 'danger', iconPack: 'feather', icon: 'icon-alert-circle' });
                 })
             },
             editarFormulario(item){

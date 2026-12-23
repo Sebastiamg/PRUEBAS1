@@ -122,7 +122,7 @@
 
       <!--boton-->
       <div class="flex justify-center mt-5">
-        <vs-button color="success" @click="f_moverPreguntas();" :disabled="!validacionTemas.esValido"><i class="fa-solid fa-floppy-disk"></i> Copiar preguntas</vs-button>
+        <vs-button color="primary" @click="f_moverPreguntas();" :disabled="!validacionTemas.esValido"><i class="fa-solid fa-floppy-disk"></i> Copiar preguntas</vs-button>
       </div>
       <br><br><br><br><br><br><br><br><br><br>
     </vx-card>
@@ -777,7 +777,7 @@ export default {
   color: #495057 !important;
 }
 
-.filtro-radio .vs-radio .vs-radio--label {
+.filtro-radio >>> .vs-radio--label {
   color: #495057 !important;
 }
 

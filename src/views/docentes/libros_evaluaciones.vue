@@ -3,91 +3,89 @@
     <encabezado-curso titulo="Evaluaciones" subtitulo="Elige un libro o una asignatura para crear y revisar tus evaluaciones." icono="CheckSquareIcon" color="verde" :con-regresar="false" />
 
     <!-- Pestañas -->
-    <div class="le-tabs" role="tablist">
-        <button type="button" role="tab" class="le-tab" :class="{ 'le-tab-activa': tab === 'libros' }" :aria-selected="String(tab === 'libros')" @click="tab = 'libros'">
-            <feather-icon icon="BookOpenIcon" svgClasses="w-4 h-4" /> Libros Prolipa
-        </button>
-        <button type="button" role="tab" class="le-tab" :class="{ 'le-tab-activa': tab === 'asignaturas' }" :aria-selected="String(tab === 'asignaturas')" @click="tab = 'asignaturas'">
-            <feather-icon icon="FolderPlusIcon" svgClasses="w-4 h-4" /> Mis asignaturas
-            <span v-if="asignaturas_docente.length" class="le-cuenta">{{ asignaturas_docente.length }}</span>
-        </button>
-        <button type="button" role="tab" class="le-tab" :class="{ 'le-tab-activa': tab === 'reporte' }" :aria-selected="String(tab === 'reporte')" @click="tab = 'reporte'">
-            <feather-icon icon="BarChart2Icon" svgClasses="w-4 h-4" /> Reporte de evaluaciones
-        </button>
-    </div>
+    <vs-tabs v-model="tabIdx" color="primary" class="le-tabs" alignment="left">
+        <vs-tab label="Libros Prolipa" icon-pack="feather" icon="icon-book-open"></vs-tab>
+        <vs-tab :label="'Mis asignaturas' + (asignaturas_docente.length ? ' (' + asignaturas_docente.length + ')' : '')" icon-pack="feather" icon="icon-folder-plus"></vs-tab>
+        <vs-tab label="Reporte de evaluaciones" icon-pack="feather" icon="icon-bar-chart-2"></vs-tab>
+    </vs-tabs>
 
     <!-- LIBROS PROLIPA -->
-    <section v-show="tab === 'libros'" role="tabpanel">
+    <section v-show="tab === 'libros'">
         <!-- Filtros: serie y área, en una fila cada uno (como en Mis libros) -->
         <div class="le-filtro">
             <span class="le-filtro-nombre">Serie</span>
             <p v-if="!series.length" class="le-vacio-mini">No hay series disponibles para ti.</p>
-            <div v-else class="le-chips" role="group" aria-label="Series de Prolipa">
-                <button v-for="item in series" :key="item.id_serie" type="button" class="le-chip le-capital" :class="{ 'le-chip-activo': serie_id == item.id_serie }" @click="elegirSerie(item)">{{ String(item.nombre_serie).toLowerCase() }}</button>
-            </div>
+            <fila-desplazable v-else class="le-chips" aria-label="Series de Prolipa">
+                <vs-button v-for="item in series" :key="item.id_serie" color="primary" class="le-capital" :type="serie_id == item.id_serie ? 'filled' : 'border'" :aria-pressed="String(serie_id == item.id_serie)" @click="elegirSerie(item)">{{ nombreSerie(item.nombre_serie) }}</vs-button>
+            </fila-desplazable>
         </div>
         <div v-if="serie_id && areas_activo == 1 && areas.length" class="le-filtro">
             <span class="le-filtro-nombre">Área</span>
-            <div class="le-chips" role="group" aria-label="Áreas de la serie">
-                <button v-for="(item, index) in areas" :key="index" type="button" class="le-chip le-capital" :class="{ 'le-chip-activo': area_ini == item.iniciales }" @click="elegirArea(item)">{{ areaNombre(item) }}</button>
-            </div>
+            <fila-desplazable class="le-chips" aria-label="Áreas de la serie">
+                <vs-button v-for="(item, index) in areas" :key="index" color="primary" class="le-capital" :type="area_ini == item.iniciales ? 'filled' : 'border'" :aria-pressed="String(area_ini == item.iniciales)" @click="elegirArea(item)">{{ areaNombre(item) }}</vs-button>
+            </fila-desplazable>
         </div>
 
         <div class="le-bloque">
             <h2 v-if="libros_area.length" class="le-grupo-titulo">{{ libros_area.length }} {{ libros_area.length === 1 ? 'libro' : 'libros' }}<span v-if="area_selected" class="le-capital"> · {{ area_selected.toLowerCase() }}</span></h2>
             <p v-if="cargandoLibros" class="le-vacio-mini">Cargando libros…</p>
-            <div v-else-if="!libros_area.length" class="le-vacio">
-                <span class="le-vacio-icono"><feather-icon icon="BookOpenIcon" svgClasses="w-6 h-6" /></span>
-                <p class="le-vacio-titulo">{{ serie_id ? 'No hay libros para mostrar' : 'Aún no elegiste una serie' }}</p>
-                <p class="le-desc">{{ serie_id ? 'Prueba con otra área o serie.' : 'Los libros aparecerán aquí cuando elijas una serie.' }}</p>
-            </div>
+            <vx-card v-else-if="!libros_area.length">
+                <div class="le-vacio">
+                    <feather-icon icon="BookOpenIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
+                    <p class="le-vacio-titulo">{{ serie_id ? 'No hay libros para mostrar' : 'Aún no elegiste una serie' }}</p>
+                    <p class="le-desc">{{ serie_id ? 'Prueba con otra área o serie.' : 'Los libros aparecerán aquí cuando elijas una serie.' }}</p>
+                </div>
+            </vx-card>
             <ul v-else class="le-grid">
-                <li v-for="(item, $index) in libros_area" :key="item.idlibro || $index">
-                    <a href="#" class="le-libro" @click.prevent="ir_cursos_libro_eval(item)">
-                        <span class="le-portada-caja">
-                            <img v-if="item.weblibro != null" class="le-portada" :src="$data_url+'archivos/upload/libro/'+item.weblibro+'/'+item.portada" :alt="item.nombrelibro" loading="lazy" @error="$event.target.style.visibility = 'hidden'">
-                            <img v-else class="le-portada" :src="$data_url+'tareas/img/'+item.portada" :alt="item.nombrelibro" loading="lazy" @error="$event.target.style.visibility = 'hidden'">
-                        </span>
-                        <span class="le-libro-cuerpo">
-                            <span class="le-libro-nombre">{{ item.nombrelibro }}</span>
-                            <span v-if="item.descripcionlibro" class="le-libro-desc">{{ item.descripcionlibro }}</span>
-                        </span>
-                    </a>
+                <li v-for="(item, $index) in libros_area" :key="item.idlibro || $index" class="le-item">
+                    <vx-card class="le-libro" role="button" tabindex="0" :aria-label="'Abrir ' + item.nombrelibro" @click="ir_cursos_libro_eval(item)" @keyup.enter.self="ir_cursos_libro_eval(item)">
+                        <template slot="no-body">
+                            <div class="le-portada-caja">
+                                <img v-if="item.weblibro != null" class="le-portada" :src="$data_url+'archivos/upload/libro/'+item.weblibro+'/'+item.portada" :alt="item.nombrelibro" loading="lazy" @error="$event.target.style.visibility = 'hidden'">
+                                <img v-else class="le-portada" :src="$data_url+'tareas/img/'+item.portada" :alt="item.nombrelibro" loading="lazy" @error="$event.target.style.visibility = 'hidden'">
+                            </div>
+                            <div class="le-libro-cuerpo">
+                                <span class="le-libro-nombre">{{ item.nombrelibro }}</span>
+                                <span v-if="item.descripcionlibro" class="le-libro-desc">{{ item.descripcionlibro }}</span>
+                            </div>
+                        </template>
+                    </vx-card>
                 </li>
             </ul>
         </div>
     </section>
 
     <!-- MIS ASIGNATURAS -->
-    <section v-show="tab === 'asignaturas'" role="tabpanel">
+    <section v-show="tab === 'asignaturas'">
         <p class="le-guia">Asignaturas que creaste tú. Entra a una para ver sus cursos y evaluaciones.</p>
-        <div v-if="!asignaturas_docente.length" class="le-vacio">
-            <span class="le-vacio-icono"><feather-icon icon="FolderPlusIcon" svgClasses="w-6 h-6" /></span>
-            <p class="le-vacio-titulo">Todavía no creaste asignaturas</p>
-            <p class="le-desc">Puedes crearlas desde «Mis libros › Mis asignaturas».</p>
-        </div>
+        <vx-card v-if="!asignaturas_docente.length">
+            <div class="le-vacio">
+                <feather-icon icon="FolderPlusIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
+                <p class="le-vacio-titulo">Todavía no creaste asignaturas</p>
+                <p class="le-desc">Puedes crearlas desde «Mis libros › Mis asignaturas».</p>
+            </div>
+        </vx-card>
         <ul v-else class="le-propias">
-            <li v-for="(item, $index) in asignaturas_docente" :key="item.idasignatura || $index" class="le-propia">
-                <a href="#" class="le-propia-enlace" @click.prevent="irCursosAsigDocEval(item)">
-                    <span class="le-propia-icono"><feather-icon icon="FolderIcon" svgClasses="w-5 h-5" /></span>
-                    <span class="le-propia-texto">
+            <li v-for="(item, $index) in asignaturas_docente" :key="item.idasignatura || $index">
+                <vx-card class="le-propia">
+                    <feather-icon icon="FolderIcon" svgClasses="w-5 h-5" class="le-propia-icono p-3 inline-flex rounded-full text-success" :style="{ background: 'rgba(var(--vs-success),.15)' }" />
+                    <div class="le-propia-texto" role="button" tabindex="0" @click="irCursosAsigDocEval(item)" @keyup.enter.self="irCursosAsigDocEval(item)">
                         <span class="le-propia-nombre">{{ item.nombreasignatura }}</span>
                         <span class="le-propia-sub">Asignatura creada por ti</span>
-                    </span>
-                </a>
-                <button type="button" class="le-eliminar" title="Eliminar asignatura" aria-label="Eliminar asignatura" @click="idasignatura_doc = item.idasignatura; eliminarAsignatura()">
-                    <feather-icon icon="Trash2Icon" svgClasses="w-4 h-4" />
-                </button>
+                    </div>
+                    <vs-button color="danger" type="border" icon-pack="feather" icon="icon-trash-2" title="Eliminar asignatura" aria-label="Eliminar asignatura" @click="idasignatura_doc = item.idasignatura; eliminarAsignatura()" />
+                </vx-card>
             </li>
         </ul>
     </section>
 
     <!-- REPORTE -->
-    <section v-if="tab === 'reporte'" role="tabpanel">
+    <section v-if="tab === 'reporte'">
         <EvaluacionesReportesVue :docente="usuario"/>
     </section>
 </div>
 </template>
+
 
 <script>
 import Vue from 'vue'
@@ -136,6 +134,11 @@ export default {
         }
     },
     computed: {
+        // pestaña activa (0 libros, 1 asignaturas, 2 reporte) para vs-tabs
+        tabIdx: {
+            get() { return ['libros', 'asignaturas', 'reporte'].indexOf(this.tab) },
+            set(i) { this.tab = ['libros', 'asignaturas', 'reporte'][i] || 'libros' },
+        },
         validName() {
             return (this.valMultipe.value1.length > 0 && this.valMultipe.value2.length > 0)
         }
@@ -166,6 +169,10 @@ export default {
         }
     },
     methods: {
+        // el nombre viene en minúscula y pegado (planlector): se muestra separado
+        nombreSerie(n) {
+            return String(n || '').toLowerCase().replace(/\bplanlector\b/g, 'plan lector')
+        },
         async series_libros_doc(){
           let me = this
           await this.$http.get(this.$server_url+'series_libros_doc/' + me.usuario.idusuario)
@@ -242,7 +249,9 @@ export default {
             this.$vs.dialog({
                 color: 'danger',
                 title: `Eliminar asignatura`,
-                text: 'Está seguro de eliminar esta asignatura?',
+                acceptText: 'Eliminar',
+                cancelText: 'Cancelar',
+                text: '¿Seguro que quieres eliminar esta asignatura?',
                 accept: this.acceptAlert,
             })
         },
@@ -336,77 +345,43 @@ export default {
 </script>
 
 <style scoped>
+/* Solo acomodo (flex/grid/espaciado); el aspecto lo ponen los componentes Vuexy */
 .le { max-width: 1200px; }
 .le-capital { text-transform: capitalize; }
-.le-desc { margin: 2px 0 0; font-size: 0.875rem; color: #64748b; }
-.le-tabs { display: flex; gap: 4px; margin-bottom: 18px; overflow-x: auto; border-bottom: 1px solid #e2e8f0; scrollbar-width: none; }
-.le-tabs::-webkit-scrollbar { display: none; }
-.le-tab { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 16px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
-.le-tab:hover { color: #0f172a; }
-.le-tab-activa { color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
-.le-cuenta { padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.4rem; color: #0369a1; background: #e0f2fe; border-radius: 999px; }
+.le-desc { margin: 2px 0 0; font-size: 0.875rem; opacity: 0.7; }
+.le-tabs { margin-bottom: 18px; }
 .le-filtro { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.le-filtro-nombre { flex-shrink: 0; width: 44px; font-size: 0.8rem; font-weight: 600; color: #64748b; }
-.le-chips { display: flex; gap: 8px; padding-bottom: 2px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
-.le-chips::-webkit-scrollbar { display: none; }
-.le-chip { flex-shrink: 0; padding: 6px 12px; font-family: inherit; font-size: 0.875rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
-.le-chip:hover { border-color: #cbd5e1; }
-.le-chip-activo, .le-chip-activo:hover { color: #fff; background: #0284c7; border-color: #0284c7; }
+.le-filtro-nombre { flex-shrink: 0; width: 44px; font-size: 0.8rem; font-weight: 600; opacity: 0.7; }
+.le-chips { flex: 1; min-width: 0; }
 .le-bloque { margin: 18px 0 22px; }
-.le-grupo-titulo { margin: 0 0 12px; font-size: 0.875rem; font-weight: 600; color: #64748b; }
-.le-guia { margin: 0 0 16px; font-size: 0.9rem; color: #64748b; }
-.le-vacio-mini { margin: 0; font-size: 0.875rem; color: #94a3b8; }
-.le-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 16px; background: #fff; }
-.le-vacio-icono { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: #f1f5f9; color: #94a3b8; }
-.le-vacio-titulo { margin: 0; font-weight: 600; color: #334155; }
+.le-grupo-titulo { margin: 0 0 12px; font-size: 0.875rem; font-weight: 600; opacity: 0.7; }
+.le-guia { margin: 0 0 16px; font-size: 0.9rem; opacity: 0.7; }
+.le-vacio-mini { margin: 0; font-size: 0.875rem; opacity: 0.6; }
+.le-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px; text-align: center; }
+.le-vacio-titulo { margin: 0; font-weight: 600; }
 .le-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-.le-libro { display: flex; flex-direction: column; height: 100%; overflow: hidden; color: inherit; text-decoration: none; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
-.le-libro:hover { transform: translateY(-2px); border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1); }
+.le-item { display: flex; }
+.le-libro { width: 100%; margin-bottom: 0; cursor: pointer; transition: box-shadow 0.2s ease, transform 0.2s ease; }
+.le-libro:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14); }
+.le-libro:focus-visible { outline: 2px solid rgba(var(--vs-primary), 1); outline-offset: 2px; }
+.le-libro >>> .vx-card__body { display: flex; flex-direction: column; height: 100%; padding: 0; border-radius: inherit; overflow: hidden; }
 .le-portada-caja { display: block; aspect-ratio: 3 / 4; background: #f1f5f9; }
 .le-portada { display: block; width: 100%; height: 100%; object-fit: contain; }
 .le-libro-cuerpo { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; }
-.le-libro-nombre { font-size: 0.92rem; font-weight: 600; line-height: 1.3; color: #0f172a; }
-.le-libro-desc { font-size: 0.78rem; line-height: 1.35; color: #64748b; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.le-libro-nombre { font-size: 0.92rem; font-weight: 600; line-height: 1.3; }
+.le-libro-desc { font-size: 0.78rem; line-height: 1.35; opacity: 0.7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .le-propias { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 12px; }
-.le-propia { display: flex; align-items: center; gap: 8px; padding: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-.le-propia:hover { border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08); }
-.le-propia-enlace { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
-.le-propia-icono { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; color: #047857; background: #ecfdf5; border-radius: 12px; }
-.le-propia-texto { min-width: 0; display: flex; flex-direction: column; }
-.le-propia-nombre { font-size: 0.95rem; font-weight: 600; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.le-propia-sub { font-size: 0.78rem; color: #94a3b8; }
-.le-eliminar { flex-shrink: 0; display: grid; place-items: center; width: 34px; height: 34px; color: #94a3b8; background: none; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
-.le-eliminar:hover { color: #be123c; background: #fff1f2; border-color: #fecdd3; }
+.le-propia { margin: 0; }
+.le-propia >>> .vx-card__body { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.le-propia-icono { flex-shrink: 0; }
+.le-propia-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; cursor: pointer; }
+.le-propia-nombre { font-size: 0.95rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.le-propia-sub { font-size: 0.78rem; opacity: 0.6; }
 @media (min-width: 640px) { .le-grid { grid-template-columns: repeat(3, 1fr); } .le-propias { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1024px) { .le-grid { grid-template-columns: repeat(5, 1fr); } .le-propias { grid-template-columns: repeat(3, 1fr); } }
-body.theme-dark .le-chip.le-chip-activo { color: #fff; background: #0284c7; border-color: #0284c7; }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .le-desc { color: #c2c6dc; }
-body.theme-dark .le-tabs { border-bottom: 1px solid #414561; }
-body.theme-dark .le-tab { color: #c2c6dc; }
-body.theme-dark .le-tab:hover { color: #ebeefd; }
-body.theme-dark .le-tab-activa { color: hsl(201,75%,74%); }
-body.theme-dark .le-cuenta { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
-body.theme-dark .le-filtro-nombre { color: #c2c6dc; }
-body.theme-dark .le-chip { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .le-chip:hover { border-color: #414561; }
-body.theme-dark .le-grupo-titulo { color: #c2c6dc; }
-body.theme-dark .le-guia { color: #c2c6dc; }
-body.theme-dark .le-vacio-mini { color: #9aa3c7; }
-body.theme-dark .le-vacio { border: 1px dashed #414561; background: #171e49; }
-body.theme-dark .le-vacio-icono { background: #222a5c; color: #9aa3c7; }
-body.theme-dark .le-vacio-titulo { color: #ebeefd; }
-body.theme-dark .le-libro { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .le-libro:hover { border-color: hsla(199,70%,60%,.45); }
+@media (prefers-reduced-motion: reduce) { .le-libro { transition: none; } .le-libro:hover { transform: none; } }
+
+/* ==== modo oscuro (solo lo propio: fondo de la portada) ==== */
 body.theme-dark .le-portada-caja { background: #222a5c; }
-body.theme-dark .le-libro-nombre { color: #ebeefd; }
-body.theme-dark .le-libro-desc { color: #c2c6dc; }
-body.theme-dark .le-propia { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .le-propia:hover { border-color: hsla(199,70%,60%,.45); }
-body.theme-dark .le-propia-icono { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
-body.theme-dark .le-propia-nombre { color: #ebeefd; }
-body.theme-dark .le-propia-sub { color: #9aa3c7; }
-body.theme-dark .le-eliminar { color: #9aa3c7; }
-body.theme-dark .le-eliminar:hover { color: hsl(345,75%,74%); background: hsla(356,100%,60%,.16); border-color: hsla(353,70%,60%,.45); }
 /* ==== fin modo oscuro ==== */
 </style>

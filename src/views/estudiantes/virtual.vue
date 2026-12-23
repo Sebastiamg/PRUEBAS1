@@ -1,7 +1,7 @@
 <template>
-<div class="mt-5">
-    <vs-button color="primary" type="border" class="m-1" @click="$router.go(-1)"><b>← Volver</b></vs-button>
-    
+<div class="le">
+    <EncabezadoCurso titulo="Mis tareas" subtitulo="Revisa lo que tienes pendiente y lo que ya enviaste." icono="ClipboardIcon" color="azul" regresar-a="/estudiante/cursos" />
+
     <vs-tabs alignment="fixed">
         <vs-tab label="Tareas Pendientes">
             <v-tareasp></v-tareasp>
@@ -9,20 +9,19 @@
         <vs-tab label="Tareas Enviadas">
             <v-tarease></v-tarease>
         </vs-tab>
-        <!-- <vs-tab label="Usuarios">
-            <v-foro></v-foro>
-        </vs-tab> -->
     </vs-tabs>
 </div>
 </template>
 
 <script>
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
 import tareasp from './tareasp'
 import tarease from './tarease'
 import calificaciones from './calificaciones'
 import foro from './foro'
 export default {
     components: {
+        EncabezadoCurso,
         'v-tareasp': tareasp,
         'v-tarease': tarease,
         'v-calificaciones': calificaciones,
@@ -32,10 +31,6 @@ export default {
         return {
             isNavOpen: false,
         }
-    },
-    mounted() {
-        this.wasSidebarOpen = this.$store.state.reduceButton
-        this.$store.commit('TOGGLE_REDUCE_BUTTON', true)
     },
 }
 </script>

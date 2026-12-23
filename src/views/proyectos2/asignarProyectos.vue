@@ -271,7 +271,7 @@ export default {
                 type: 'confirm',
                 color: 'danger',
                 title: `Confirmar`,
-                text: '¿Está seguro en eliminar esta asignación?',
+                text: '¿Seguro que quieres eliminar esta asignación?',
                 acceptText: 'Aceptar',
                 cancelText: 'Cancelar',
                 accept: me.eliminarAsignacion

@@ -3,26 +3,23 @@
 
 <vs-popup title="Recursos del seminario" :active.sync="popupRecursos">
   <div class="p-3" align="center">
-    <b>Link: </b> <h5><a :href="link_recurso" target="_blank">{{link_recurso}}</a></h5>
+    <b>Enlace: </b> <h5><a :href="link_recurso" target="_blank" rel="noopener noreferrer">{{link_recurso}}</a></h5>
     <br>
     <b>Clave: </b> <h5>{{clave_recurso}}</h5>
   </div>
 </vs-popup>
 
 
-<vx-card class="w-full">
+<vx-card class="w-full sm-chips">
 
-        <div>
-                <vs-button @click="getSeminarios();tematica='seminarios'" size="small" style="font-size: 14px;" color="dark" class="m-1" type="filled">Seminarios</vs-button>
-
-                <vs-button @click="getSeminariosWebinar();tematica='webinars'" size="small" style="font-size: 14px;" color="primary" class="m-1" type="filled">Webinars</vs-button>
-
-                <vs-button @click="getWebinarProximos();tematica='proximo'" size="small" style="font-size: 14px;" color="success" class="m-1" type="filled">Próximo Webinars</vs-button>
-
+        <div class="sm-filtros">
+            <vs-button color="primary" :type="tematica == 'seminarios' ? 'filled' : 'border'" :aria-pressed="String(tematica == 'seminarios')" @click="getSeminarios();tematica='seminarios'">Seminarios</vs-button>
+            <vs-button color="primary" :type="tematica == 'webinars' ? 'filled' : 'border'" :aria-pressed="String(tematica == 'webinars')" @click="getSeminariosWebinar();tematica='webinars'">Webinars</vs-button>
+            <vs-button color="primary" :type="tematica == 'proximo' ? 'filled' : 'border'" :aria-pressed="String(tematica == 'proximo')" @click="getWebinarProximos();tematica='proximo'">Próximos webinars</vs-button>
         </div>
 
         <div v-if="tematica == 'proximo'">
-               <vs-table stripe pagination max-items="25" search :data="seminariosProximo">
+               <vs-table stripe pagination max-items="25" search no-data-text="No hay webinars próximos" :data="seminariosProximo">
 
 
 
@@ -39,12 +36,12 @@
                 <vs-tr :data="tr" :key="indextr" v-for="(tr, indextr) in data">
                     <vs-td> {{indextr+1}} </vs-td>
                     <vs-td> {{tr.nombre}} <br> {{tr.descripcion}} </vs-td>
-                    <vs-td> {{tr.fecha_inicio}} <br> {{tr.fecha_fin}} </vs-td>
+                    <vs-td class="sm-fecha"> {{tr.fecha_inicio}} <br> {{tr.fecha_fin}} </vs-td>
                     <vs-td> <a :href="tr.link_reunion" target="_blank"> {{tr.link_reunion}} </a></vs-td>
 
                     <vs-td>
 
-                       <vs-button icon="done"  @click="OpenConfirmarRegistro(tr)"  type="relief">Registrarse</vs-button>
+                       <vs-button color="primary" icon-pack="feather" icon="icon-check" @click="OpenConfirmarRegistro(tr)">Registrarse</vs-button>
 
                     </vs-td>
                 </vs-tr>
@@ -54,16 +51,11 @@
 
         <div v-else>
 
-            <vs-table stripe pagination max-items="25" search :data="seminarios">
+            <vs-table stripe pagination max-items="25" search no-data-text="No hay registros para mostrar" :data="seminarios">
                 <template slot="thead">
                     <vs-th style="width: 60px;">#</vs-th>
 
-                    <div v-if="tematica == 'seminarios'">
-                          <vs-th sort-key="nombre">Seminario</vs-th>
-                    </div>
-                    <div v-if="tematica == 'webinars'">
-                          <vs-th sort-key="nombre">Webinar</vs-th>
-                    </div>
+                    <vs-th sort-key="nombre">{{ tematica == 'webinars' ? 'Webinar' : 'Seminario' }}</vs-th>
                     <vs-th>Fecha</vs-th>
                     <vs-th>Link reunión</vs-th>
                     <vs-th>Asistencia</vs-th>
@@ -74,19 +66,15 @@
                 <vs-tr :data="tr" :key="indextr" v-for="(tr, indextr) in data">
                     <vs-td> {{indextr+1}} </vs-td>
                     <vs-td> {{tr.nombre}} <br> {{tr.descripcion}} </vs-td>
-                    <vs-td> {{tr.fecha_inicio}} <br> {{tr.fecha_fin}} </vs-td>
+                    <vs-td class="sm-fecha"> {{tr.fecha_inicio}} <br> {{tr.fecha_fin}} </vs-td>
                     <vs-td> <a :href="tr.link_reunion" target="_blank"> {{tr.link_reunion}} </a></vs-td>
                     <vs-td>
                         <div v-if="tr.asistencia == '1'">
-                            <vs-chip color="success">
-                                asistió
-                            </vs-chip>
+                            <vs-chip color="success">Asistió</vs-chip>
 
                         </div>
                         <div v-else>
-                            <vs-chip color="danger">
-                                No asistió
-                            </vs-chip>
+                            <vs-chip color="danger">No asistió</vs-chip>
                         </div>
                     </vs-td>
                     <vs-td>
@@ -97,7 +85,7 @@
                             <div v-if="tr.asistencia == '0'">
                                     <div v-if="tr.asistencia_activa == '1'">
                                         <vx-tooltip v-if="tr.respuestas == '0' || tr.respuestas == null || tr.respuestas == 'null'" style="display: inline-block;"  text="Registrar asistencia" position="top" color="primary">
-                                            <vs-button size="large" radius icon-pack="feather" icon="icon-thumbs-up"  @click="openConfirm(tr)" color="success" type="line"></vs-button>
+                                            <vs-button size="large" radius icon-pack="feather" icon="icon-thumbs-up"  @click="openConfirm(tr)" color="primary" type="line"></vs-button>
                                         </vx-tooltip>
                                     </div>
 
@@ -111,14 +99,14 @@
                                 </vx-tooltip>
 
                                 <vx-tooltip v-if="tr.respuestas == '0' || tr.respuestas == null || tr.respuestas == 'null'" style="display: inline-block;" text="Recursos del seminario" position="top" color="dark">
-                                    <vs-button size="large" radius icon-pack="feather" icon="icon-folder" @click="verRecursos(tr)" color="dark" type="line"></vs-button>
+                                    <vs-button size="large" radius icon-pack="feather" icon="icon-folder" @click="verRecursos(tr)" color="primary" type="line"></vs-button>
                                 </vx-tooltip>
                             </div>
 
 
 
                             <vx-tooltip v-if="tr.respuestas == '0' || tr.respuestas == null || tr.respuestas == 'null'" style="display: inline-block;" text="Ir al seminario." position="top" color="success">
-                                <vs-button size="large" radius icon-pack="feather" icon="icon-video" @click="irSeminario(tr)" color="success" type="line"></vs-button>
+                                <vs-button size="large" radius icon-pack="feather" icon="icon-video" @click="irSeminario(tr)" color="primary" type="line"></vs-button>
                             </vx-tooltip>
 
                             <div v-if="tr.asistencia == '1'">
@@ -127,7 +115,7 @@
                                 </div>
                                 <div v-else>
                                     <vx-tooltip style="display: inline-block;" text="Descargar certificado" position="top" color="warning">
-                                        <vs-button size="large" radius icon-pack="feather" icon="icon-printer" @click="descargarCertificado(tr)" color="warning" type="line"></vs-button>
+                                        <vs-button size="large" radius icon-pack="feather" icon="icon-printer" @click="descargarCertificado(tr)" color="primary" type="line"></vs-button>
                                     </vx-tooltip>
                                 </div>
 
@@ -190,6 +178,10 @@ export default {
 
 
     },
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto
+    beforeDestroy() {
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
+    },
     methods: {
 
          OpenConfirmarRegistro(tr){
@@ -201,12 +193,12 @@ export default {
                 me.seminario.seminario_id  = tr.id_seminario
                 me.institucion_id =  me.usuario.institucion_idInstitucion
                 this.$vs.dialog({
-                    acceptText:'Si, deseo registrarme',
+                    acceptText:'Sí, registrarme',
                     cancelText:'Cancelar',
                     type:'confirm',
                     color: 'warning',
-                    title: `Registro Webinar`,
-                    text: 'Estás seguro de registrarme al webinar?',
+                    title: `Registro al webinar`,
+                    text: '¿Seguro que quieres registrarte en este webinar?',
                     accept:this.guardarWebinar
                 })
             },
@@ -234,7 +226,7 @@ export default {
                     }
                     else{
                             me.$vs.notify({
-                            text: 'Webinar  asignado',
+                            text: 'Webinar asignado',
                             color: 'success',
                             iconPack: 'feather',
                             icon: 'icon-user'
@@ -263,12 +255,12 @@ export default {
               me.seminario.institucion_id = me.usuario.institucion_idInstitucion
 
                 this.$vs.dialog({
-                    acceptText:'Si, asistí a este seminario',
+                    acceptText:'Sí, asistí',
                     cancelText:'Cancelar',
                     type:'confirm',
                     color: 'warning',
-                    title: `Tomar Asistencia`,
-                    text: 'Estas seguro de registrar la asistencia?',
+                    title: `Tomar asistencia`,
+                    text: '¿Confirmas que asististe a este seminario?',
                     accept:this.RegistrarAsistencia
                 })
         },
@@ -398,3 +390,10 @@ export default {
     },
 }
 </script>
+
+<style scoped>
+.sm-chips >>> .vs-chip--text, .sm-fecha { white-space: nowrap; }
+/* Solo acomodo */
+.sm-fecha { white-space: nowrap; }
+.sm-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+</style>

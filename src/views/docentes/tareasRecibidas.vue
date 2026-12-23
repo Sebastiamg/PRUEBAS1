@@ -87,7 +87,7 @@
                 </vs-td>
                 <vs-td :data="tr">
                     <div class="flex">
-                        <vs-button type="border" class="mr-2" color="success" @click="calificar(tr)">Calificsdfsdfar</vs-button>
+                        <vs-button type="border" class="mr-2" color="primary" @click="calificar(tr)">Calificsdfsdfar</vs-button>
                     </div>
                 </vs-td>
             </vs-tr>
@@ -109,6 +109,10 @@ export default {
     }),
     mounted() {
         this.respuestas = JSON.parse(localStorage.getItem('respuesta'));
+    },
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto
+    beforeDestroy() {
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
     },
     created() {},
     methods: {

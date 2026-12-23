@@ -3,7 +3,7 @@
     <div>
         <vs-table max-items="10" search pagination :data="listaTareas">
             <template slot="header">
-                <vs-button @click="verAgregar" color="dark">Agregar tareas</vs-button>
+                <vs-button @click="verAgregar" color="primary">Agregar tareas</vs-button>
             </template>
             <template slot="thead">
                 <vs-th>Id</vs-th>
@@ -42,7 +42,7 @@
                     </vs-td>
                     <!-- <vs-td :data="data[indextr].tarea" class="text-center">
                         <div class="flex">
-                            <vs-button color="primary" type="relief" @click="foro(data[indextr].tarea)">Foro</vs-button>
+                            <vs-button color="primary" type="filled" @click="foro(data[indextr].tarea)">Foro</vs-button>
                         </div>
                     </vs-td> -->
                     <vs-td class="text-center" :data="tr.respuesta">
@@ -51,9 +51,9 @@
                         </div>
                     </vs-td>
                     <vs-td class="text-center" :data="data[indextr].tarea">
-                        <vs-button type="relief" color="warning" class="mb-2 w-full" size="small" @click="editar(data[indextr].tarea)"><b>Editar</b></vs-button>
+                        <vs-button type="filled" color="primary" class="mb-2 w-full" size="small" @click="editar(data[indextr].tarea)"><b>Editar</b></vs-button>
                         <br>
-                        <vs-button type="relief" color="danger" class="w-full" size="small" @click="confirmaEliminar(data[indextr].tarea.idtarea)"><b>Eliminar</b></vs-button>
+                        <vs-button type="filled" color="danger" class="w-full" size="small" @click="confirmaEliminar(data[indextr].tarea.idtarea)"><b>Eliminar</b></vs-button>
                     </vs-td>
                 </vs-tr>
             </template>
@@ -229,7 +229,7 @@ export default {
                 type: 'confirm',
                 color: 'danger',
                 title: `Confirmar`,
-                text: '¿Está seguro en eliminar esta tarea?',
+                text: '¿Seguro que quieres eliminar esta tarea?',
                 acceptText: 'Aceptar',
                 cancelText: 'Cancelar',
                 accept: me.eliminar
@@ -275,85 +275,3 @@ export default {
     },
 }
 </script>
-
-<style>
-@keyframes click-wave {
-    0% {
-        height: 25px;
-        width: 25px;
-        opacity: 0.35;
-        position: relative;
-    }
-
-    100% {
-        height: 60px;
-        width: 60px;
-        margin-left: -20px;
-        margin-top: -20px;
-        opacity: 0;
-    }
-}
-
-.option-input {
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    -ms-appearance: none;
-    -o-appearance: none;
-    appearance: none;
-    position: relative;
-    top: 13.33333px;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: 25px;
-    width: 25px;
-    transition: all 0.15s ease-out 0s;
-    background: #cbd1d8;
-    border: none;
-    color: #fff;
-    cursor: pointer;
-    display: inline-block;
-    margin-right: 0.5rem;
-    outline: none;
-    position: relative;
-    z-index: 1000;
-}
-
-.option-input:hover {
-    background: #046AE7;
-}
-
-.option-input:checked {
-    background: #046AE7;
-}
-
-.option-input:checked::before {
-    height: 25px;
-    width: 25px;
-    position: absolute;
-    content: '✔';
-    display: inline-block;
-    font-size: 26.66667px;
-    text-align: center;
-    line-height: 25px;
-}
-
-.option-input:checked::after {
-    -webkit-animation: click-wave 0.65s;
-    -moz-animation: click-wave 0.65s;
-    animation: click-wave 0.65s;
-    background: #046AE7;
-    content: '';
-    display: block;
-    position: relative;
-    z-index: 100;
-}
-
-.option-input.radio {
-    border-radius: 50%;
-}
-
-.option-input.radio::after {
-    border-radius: 50%;
-}
-</style>

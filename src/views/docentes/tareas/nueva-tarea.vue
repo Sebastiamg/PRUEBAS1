@@ -1,61 +1,54 @@
 <template>
 <div :class="['nt', { 'nt-modal': enModal }]">
-    <button v-if="!enModal" type="button" class="nt-volver" @click="regresar">
-        <feather-icon icon="ArrowLeftIcon" svgClasses="w-4 h-4" /> Listado de tareas
-    </button>
+    <vs-button v-if="!enModal" class="nt-volver" type="border" color="primary" icon-pack="feather" icon="icon-arrow-left" @click="regresar">Listado de tareas</vs-button>
     <vs-popup title="Confirmar" :active.sync="popupActiveConfirm">
-        <div align="center">
+        <div v-if="popupActiveConfirm" align="center">
             <div v-if="estudiantesSelect===null || estudiantesSelect==='' || estudiantesSelect.length == 0">
                 La tarea será agregada para todo el curso.<br>
             </div>
             <div v-else>
                 La Tarea será agregada únicamente para los estudiantes seleccionados.<br>
             </div>
-            <vs-button class="mt-5" color="warning" @click="popupActiveConfirm=false; enviar()" type="filled">Aceptar</vs-button>
+            <vs-button class="mt-5" color="primary" @click="popupActiveConfirm=false; enviar()" type="filled">Aceptar</vs-button>
         </div>
     </vs-popup>
 
-    <div class="nt-tarjeta">
+    <component :is="enModal ? 'div' : 'vx-card'" class="nt-tarjeta">
         <h2 v-if="!enModal" class="nt-titulo">Nueva tarea</h2>
 
         <div class="nt-campo">
-            <span class="nt-etiqueta">Archivo de la tarea</span>
-            <div class="nt-segmento" role="group" aria-label="Origen del archivo">
-                <button type="button" class="nt-seg" :class="{ 'nt-seg-activo': opcion == '0' }" @click="opcion = '0'; getArchivos()">Mis Archivos</button>
-                <button v-if="tipo_asignatura == 'prolipa' " type="button" class="nt-seg" :class="{ 'nt-seg-activo': opcion == '1' }" @click="opcion = '1'; getteletareas()">Teletareas</button>
-            </div>
+            <label class="vs-input--label">Archivo de la tarea</label>
+            <ul class="nt-opciones" role="radiogroup" aria-label="Origen del archivo">
+                <li><vs-radio v-model="opcion" vs-value="0" @input="getArchivos()">Mis Archivos</vs-radio></li>
+                <li v-if="tipo_asignatura == 'prolipa' "><vs-radio v-model="opcion" vs-value="1" @input="getteletareas()">Teletareas</vs-radio></li>
+            </ul>
             <v-select :options="listaTareas" :reduce="listaTareas => listaTareas.idcontenido" label="nombre" v-model="idcontenido" placeholder="Selecciona un archivo"></v-select>
         </div>
 
         <div class="nt-grid">
             <div class="nt-campo">
-                <span class="nt-etiqueta">Fecha de inicio *</span>
-                <flat-pickr class="nt-input" :config="configdateTimePicker" v-model="fecha_inicio" />
+                <label class="vs-input--label">Fecha de inicio *</label>
+                <flat-pickr class="w-full" :config="configdateTimePicker" v-model="fecha_inicio" />
             </div>
             <div class="nt-campo">
-                <span class="nt-etiqueta">Fecha de entrega *</span>
-                <flat-pickr class="nt-input" :config="configdateTimePicker" v-model="fecha_final" />
+                <label class="vs-input--label">Fecha de entrega *</label>
+                <flat-pickr class="w-full" :config="configdateTimePicker" v-model="fecha_final" />
             </div>
         </div>
 
-        <div class="nt-campo">
-            <span class="nt-etiqueta">Descripción *</span>
-            <textarea class="nt-input" v-model="descripcion" rows="6"></textarea>
-        </div>
+        <vs-textarea class="nt-campo w-full" label="Descripción *" v-model="descripcion" rows="6" />
 
         <div class="nt-campo">
-            <span class="nt-etiqueta">Estudiante</span>
+            <label class="vs-input--label">Estudiante</label>
             <v-select multiple :closeOnSelect="false" :options="listaEstudiantes" :reduce="listaEstudiantes => listaEstudiantes.idusuario" label="nombre_completo" v-model="estudiantesSelect" placeholder="Todo el curso"></v-select>
             <span class="nt-ayuda">Si desea agregar la tarea para <b>todo</b> el curso, deje este campo <b>vacío</b>.</span>
         </div>
 
         <div class="nt-pie">
-            <button type="button" class="nt-btn nt-btn-sec" @click="regresar">Cancelar</button>
-            <button type="button" class="nt-btn nt-btn-pri" @click="enviar()">
-                <feather-icon icon="SaveIcon" svgClasses="w-4 h-4" /> Guardar
-            </button>
+            <vs-button color="primary" type="border" @click="regresar">Cancelar</vs-button>
+            <vs-button color="primary" icon-pack="feather" icon="icon-save" @click="enviar()">Guardar</vs-button>
         </div>
-    </div>
+    </component>
 </div>
 </template>
 
@@ -125,6 +118,10 @@ export default {
     },
     computed: {
 
+    },
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto
+    beforeDestroy() {
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
     },
     mounted() {
         this.tipo_asignatura = localStorage.getItem('tipo_asignatura');
@@ -275,67 +272,16 @@ export default {
 }
 </script>
 
-<style>
-/* Elementos internos de vue-select y flatpickr dentro del formulario */
-.nt .vs__dropdown-toggle { min-height: 40px; padding: 0 4px 2px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; }
-.nt .vs--open .vs__dropdown-toggle { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-.nt .vs__selected { margin-top: 5px; color: #0f172a; font-size: 0.875rem; }
-.nt .vs__search, .nt .vs__search:focus { margin-top: 4px; font-size: 0.875rem; }
-.nt .vs__dropdown-menu { border-radius: 10px; border-color: #e2e8f0; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12); }
-.nt .vs__dropdown-option--highlight { background: #0284c7; }
-.nt .vs--multiple .vs__selected { padding: 1px 8px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 999px; color: #0369a1; }
-.nt .vs--multiple .vs__deselect { fill: #0369a1; }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .nt .vs__dropdown-toggle { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .nt .vs__selected { color: #ebeefd; }
-body.theme-dark .nt .vs__dropdown-menu { border-color: #414561; }
-body.theme-dark .nt .vs--multiple .vs__selected { background: hsla(204,100%,60%,.16); border: 1px solid hsla(201,70%,60%,.45); color: hsl(201,75%,74%); }
-/* ==== fin modo oscuro ==== */
-</style>
-
 <style scoped>
-button, select, input, textarea { font-family: inherit; }
-.nt-volver { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; padding: 7px 14px 7px 10px; font-size: 0.875rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
-.nt-volver:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
-.nt-modal textarea.nt-input { min-height: 96px; }
-.nt-modal .nt-pie { position: sticky; bottom: 0; z-index: 3; margin-top: 4px; padding: 14px 0 16px; background: #fff; }
-.nt-modal .nt-tarjeta { max-width: none; padding: 0; background: transparent; border: 0; box-shadow: none; }
-.nt-tarjeta { max-width: 860px; padding: 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
-.nt-titulo { margin: 0 0 18px; font-size: 1.1rem; font-weight: 600; color: #0f172a; }
+/* Solo acomodo: tarjeta, botones, campos y opciones son de Vuexy */
+.nt-volver { margin-bottom: 14px; }
+.nt-tarjeta { max-width: 860px; }
+.nt-modal .nt-tarjeta { max-width: none; }
+.nt-titulo { margin: 0 0 18px; font-size: 1.1rem; font-weight: 600; }
 .nt-campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; min-width: 0; }
-.nt-etiqueta { font-size: 0.8rem; font-weight: 600; color: #334155; }
-.nt-ayuda { font-size: 0.78rem; color: #64748b; }
+.nt-ayuda { font-size: 0.78rem; opacity: 0.7; }
 .nt-grid { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
-.nt-segmento { display: inline-flex; align-self: flex-start; padding: 4px; background: #f1f5f9; border-radius: 12px; }
-.nt-seg { padding: 7px 16px; font-size: 0.875rem; font-weight: 500; color: #475569; background: none; border: 0; border-radius: 8px; cursor: pointer; }
-.nt-seg-activo { color: #0f172a; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
-.nt-input { width: 100%; height: 40px; padding: 0 12px; font-family: inherit; font-size: 0.875rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
-textarea.nt-input { height: auto; min-height: 150px; padding: 10px 12px; line-height: 1.45; resize: vertical; }
-.nt-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-.nt-pie { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 16px; border-top: 1px solid #f1f5f9; }
-.nt-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; font-size: 0.875rem; font-weight: 600; border: 1px solid transparent; border-radius: 10px; cursor: pointer; transition: background 0.15s ease; }
-.nt-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
-.nt-btn-sec:hover { background: #f8fafc; }
-.nt-btn-pri { color: #fff; background: #0284c7; }
-.nt-btn-pri:hover { background: #0369a1; }
+.nt-opciones { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+.nt-pie { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 16px; }
 @media (min-width: 640px) { .nt-grid { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 640px) { .nt-btn { flex: 1; justify-content: center; } }
-body.theme-dark .nt-modal .nt-tarjeta { background: transparent; border: 0; }
-body.theme-dark .nt-modal .nt-pie { background: #171e49; }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .nt-volver { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .nt-volver:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
-body.theme-dark .nt-modal .nt-pie { background: #171e49; }
-body.theme-dark .nt-tarjeta { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .nt-titulo { color: #ebeefd; }
-body.theme-dark .nt-etiqueta { color: #ebeefd; }
-body.theme-dark .nt-ayuda { color: #c2c6dc; }
-body.theme-dark .nt-segmento { background: #222a5c; }
-body.theme-dark .nt-seg { color: #c2c6dc; }
-body.theme-dark .nt-seg-activo { color: #ebeefd; background: #171e49; }
-body.theme-dark .nt-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .nt-pie { border-top: 1px solid #414561; }
-body.theme-dark .nt-btn-sec { color: #ebeefd; background: #171e49; border-color: #414561; }
-body.theme-dark .nt-btn-sec:hover { background: #1b2252; }
-/* ==== fin modo oscuro ==== */
 </style>

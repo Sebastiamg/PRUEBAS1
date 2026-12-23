@@ -1,70 +1,40 @@
 <template>
   <div class="chat-page" v-if="usuario.id_group == 1 || usuario.id_group == 6 || usuario.id_group == 10">
-    <!-- Header -->
-    <div class="chat-header">
+    <!-- Encabezado -->
+    <vx-card class="chat-header">
       <div class="header-content">
-        <div class="bot-avatar">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
-          </svg>
-        </div>
+        <vs-avatar color="primary" icon-pack="feather" icon="icon-cpu" size="52px" />
         <div class="header-info">
-          <h1>Prolipa AI - Asistente Inteligente</h1>
-          <span class="status-online">
-            <span class="status-dot"></span>
-            En línea • IA Activa
-          </span>
+          <h4>Prolipa AI - Asistente Inteligente</h4>
+          <vs-chip color="success" transparent>En línea • IA Activa</vs-chip>
         </div>
-
         <div class="header-actions">
-          <button class="action-btn" v-if="messages.length > 1" @click="confirmNewChat" title="Empezar de nuevo">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/>
-              <path d="M11 6h2v3h3v2h-3v3h-2v-3H8V9h3z"/>
-            </svg>
-            <span class="btn-text">Empezar de nuevo</span>
-          </button>
-          <!-- <button class="action-btn danger" @click="confirmClearAll" title="Limpiar Todo">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
-            </svg>
-          </button> -->
+          <vs-button v-if="messages.length > 1" color="primary" type="border" icon-pack="feather" icon="icon-message-square" title="Empezar de nuevo" @click="confirmNewChat">Empezar de nuevo</vs-button>
         </div>
       </div>
-    </div>
+    </vx-card>
 
-    <!-- Chat Container -->
-    <div class="chat-container">
-      <!-- Messages Area -->
+    <!-- Conversación -->
+    <vx-card class="chat-container">
       <div class="messages-area" ref="messagesArea">
         <div
           v-for="(message, index) in messages"
           :key="index"
           :class="['message', message.type]"
         >
-          <div class="message-avatar" v-if="message.type === 'bot'">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
-            </svg>
-          </div>
+          <vs-avatar v-if="message.type === 'bot'" color="primary" icon-pack="feather" icon="icon-cpu" size="40px" />
           <div class="message-content">
-            <div class="message-bubble" v-html="formatMessage(message.text)"></div>
+            <div :class="['message-bubble', message.type === 'user' ? 'bg-primary-gradient text-white' : 'message-bot']" v-html="formatMessage(message.text)"></div>
             <span class="message-time">{{ message.time }}</span>
           </div>
-          <div class="message-avatar user-avatar" v-if="message.type === 'user'">
-            <span>{{ getUserInitials() }}</span>
-          </div>
+          <vs-avatar v-if="message.type === 'user'" color="success" :text="getUserInitials()" size="40px" />
         </div>
 
-        <!-- Typing Indicator -->
-        <div class="message bot typing-indicator" v-if="isTyping">
-          <div class="message-avatar">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
-            </svg>
-          </div>
+        <!-- Escribiendo -->
+        <div class="message bot typing-indicator" v-if="isTyping" aria-label="Prolipa AI está escribiendo">
+          <vs-avatar color="primary" icon-pack="feather" icon="icon-cpu" size="40px" />
           <div class="message-content">
-            <div class="message-bubble typing">
+            <div class="message-bubble message-bot typing">
               <span class="dot"></span>
               <span class="dot"></span>
               <span class="dot"></span>
@@ -73,57 +43,52 @@
         </div>
       </div>
 
-      <!-- Quick Suggestions -->
+      <!-- Sugerencias rápidas -->
       <div class="quick-suggestions" v-if="showSuggestions && messages.length <= 1">
         <span class="suggestion-label">Sugerencias rápidas:</span>
         <div class="suggestions-list">
-          <button
+          <vs-button
             v-for="(suggestion, index) in suggestions"
             :key="index"
-            class="suggestion-btn"
+            color="primary"
+            type="border"
             @click="sendSuggestion(suggestion)"
-          >
-            {{ suggestion }}
-          </button>
+          >{{ suggestion }}</vs-button>
         </div>
       </div>
 
-      <!-- Input Area -->
+      <!-- Escribir mensaje -->
       <div class="input-area">
         <div class="input-container">
-          <input
-            type="text"
+          <vs-input
+            class="input-campo"
             v-model="userInput"
             @keyup.enter="sendMessage"
             placeholder="Escribe cualquier pregunta..."
             :disabled="isTyping"
             ref="inputField"
           />
-          <button
-            class="send-btn"
-            @click="sendMessage"
+          <vs-button
+            color="primary"
+            icon-pack="feather"
+            icon="icon-send"
+            title="Enviar"
+            aria-label="Enviar mensaje"
             :disabled="!userInput.trim() || isTyping"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
-            </svg>
-          </button>
+            @click="sendMessage"
+          />
         </div>
         <p class="input-hint">🤖 Pregunta lo que quieras • Prolipa AI puede responder cualquier consulta</p>
       </div>
-    </div>
+    </vx-card>
   </div>
 
-  <!-- Access Denied -->
-  <div class="access-denied" v-else>
-    <div class="denied-content">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-      </svg>
-      <h2>Acceso Restringido</h2>
-      <p>No tienes permisos para acceder a esta sección.</p>
-    </div>
-  </div>
+  <!-- Acceso restringido -->
+  <vx-card class="access-denied" v-else>
+    <feather-icon icon="LockIcon" svgClasses="w-8 h-8" class="p-4 inline-flex rounded-full text-danger" :style="{ background: 'rgba(var(--vs-danger),.15)' }" />
+    <h4>Acceso Restringido</h4>
+    <p>No tienes permisos para acceder a esta sección.</p>
+  </vx-card>
 </template>
 
 <script>
@@ -422,326 +387,50 @@ export default {
 </script>
 
 <style scoped>
-.chat-page {
-  --primary: #6366f1;
-  --primary-dark: #4f46e5;
-  --primary-light: #818cf8;
-  --secondary: #10b981;
-  --bg-dark: #0f172a;
-  --bg-card: #1e293b;
-  --bg-input: #334155;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --border-color: #334155;
-  --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+/* Solo acomodo (flex/espaciado/animación de «escribiendo»); botones, tarjetas, avatares y chips son de Vuexy */
+.chat-header { margin-bottom: 20px; }
+.header-content { display: flex; align-items: center; gap: 16px; }
+.header-info h4 { margin: 0 0 6px 0; }
+.header-actions { margin-left: auto; display: flex; gap: 12px; }
 
-  min-height: 100vh;
-  background: linear-gradient(135deg, var(--bg-dark) 0%, #1a1a2e 50%, #16213e 100%);
-  padding: 20px;
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-}
+.chat-container >>> .vx-card__body { display: flex; flex-direction: column; height: calc(100vh - 290px); min-height: 460px; padding: 0; }
+.messages-area { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 
-.chat-header {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  border-radius: 20px 20px 0 0;
-  padding: 24px 30px;
-  box-shadow: var(--shadow);
-}
-
-.header-content {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.bot-avatar {
-  width: 56px;
-  height: 56px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  backdrop-filter: blur(10px);
-}
-
-.bot-avatar svg {
-  width: 32px;
-  height: 32px;
-  color: white;
-}
-
-.header-info h1 {
-  color: white;
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin: 0 0 4px 0;
-}
-
-.status-online {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 0.875rem;
-}
-
-.header-actions {
-  margin-left: auto;
-  display: flex;
-  gap: 12px;
-}
-
-.action-btn {
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: white;
-  height: 42px;
-  padding: 0 16px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  backdrop-filter: blur(5px);
-  font-family: inherit;
-}
-
-.action-btn svg { width: 20px; height: 20px; }
-.action-btn span { font-size: 0.9rem; font-weight: 500; }
-
-.action-btn:hover {
-  background: rgba(255, 255, 255, 0.25);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-}
-
-.action-btn:active { transform: translateY(0); }
-
-.action-btn.danger { padding: 0 12px; }
-.action-btn.danger:hover {
-  background: rgba(239, 68, 68, 0.2);
-  border-color: rgba(239, 68, 68, 0.4);
-}
-
-.status-dot {
-  width: 10px;
-  height: 10px;
-  background: #10b981;
-  border-radius: 50%;
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.7; transform: scale(1.1); }
-}
-
-.chat-container {
-  background: var(--bg-card);
-  border-radius: 0 0 20px 20px;
-  box-shadow: var(--shadow);
-  display: flex;
-  flex-direction: column;
-  height: calc(100vh - 180px);
-  min-height: 500px;
-}
-
-.messages-area {
-  flex: 1;
-  overflow-y: auto;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.messages-area::-webkit-scrollbar { width: 6px; }
-.messages-area::-webkit-scrollbar-track { background: transparent; }
-.messages-area::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
-
-.message {
-  display: flex;
-  gap: 12px;
-  max-width: 85%;
-  animation: slideIn 0.3s ease-out;
-}
-
-@keyframes slideIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
+.message { display: flex; gap: 12px; max-width: 85%; }
 .message.user { align-self: flex-end; flex-direction: row-reverse; }
 .message.bot { align-self: flex-start; }
-
-.message-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.message.bot .message-avatar {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-}
-
-.message.bot .message-avatar svg { width: 24px; height: 24px; color: white; }
-
-.user-avatar {
-  background: linear-gradient(135deg, var(--secondary) 0%, #059669 100%);
-  color: white;
-  font-weight: 600;
-  font-size: 0.875rem;
-}
-
-.message-content { display: flex; flex-direction: column; gap: 4px; }
-
-.message-bubble {
-  padding: 14px 18px;
-  border-radius: 18px;
-  line-height: 1.6;
-  font-size: 0.95rem;
-}
-
-.message.bot .message-bubble {
-  background: var(--bg-input);
-  color: var(--text-primary);
-  border-bottom-left-radius: 6px;
-}
-
-.message.user .message-bubble {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  color: white;
-  border-bottom-right-radius: 6px;
-}
-
-.message-time { font-size: 0.75rem; color: var(--text-muted); padding: 0 4px; }
+.message-content { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.message-bubble { padding: 12px 16px; border-radius: 18px; line-height: 1.6; font-size: 0.95rem; }
+.message.bot .message-bubble { border-bottom-left-radius: 6px; }
+.message.user .message-bubble { border-bottom-right-radius: 6px; }
+.message-bot { background: rgba(var(--vs-primary), 0.1); }
+.message-time { font-size: 0.75rem; opacity: 0.6; padding: 0 4px; }
 .message.user .message-time { text-align: right; }
 
 .typing-indicator .message-bubble.typing { display: flex; gap: 6px; padding: 16px 20px; }
-
-.typing-indicator .dot {
-  width: 8px;
-  height: 8px;
-  background: var(--text-secondary);
-  border-radius: 50%;
-  animation: bounce 1.4s infinite ease-in-out;
-}
-
-.typing-indicator .dot:nth-child(1) { animation-delay: 0s; }
+.typing-indicator .dot { width: 8px; height: 8px; background: rgba(var(--vs-primary), 1); border-radius: 50%; opacity: 0.6; animation: bounce 1.4s infinite ease-in-out; }
 .typing-indicator .dot:nth-child(2) { animation-delay: 0.2s; }
 .typing-indicator .dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .typing-indicator .dot { animation: none; } }
 
-@keyframes bounce {
-  0%, 80%, 100% { transform: translateY(0); }
-  40% { transform: translateY(-8px); }
-}
-
-.quick-suggestions {
-  padding: 16px 24px;
-  border-top: 1px solid var(--border-color);
-  background: rgba(99, 102, 241, 0.05);
-}
-
-.suggestion-label { display: block; color: var(--text-secondary); font-size: 0.8rem; margin-bottom: 12px; }
+.quick-suggestions { padding: 16px 24px; }
+.suggestion-label { display: block; font-size: 0.8rem; opacity: 0.7; margin-bottom: 12px; }
 .suggestions-list { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.suggestion-btn {
-  background: var(--bg-input);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  padding: 8px 16px;
-  border-radius: 20px;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
+.input-area { padding: 16px 24px 20px; }
+.input-container { display: flex; align-items: center; gap: 12px; }
+.input-campo { flex: 1; }
+.input-hint { text-align: center; font-size: 0.75rem; opacity: 0.6; margin: 10px 0 0; }
 
-.suggestion-btn:hover {
-  background: var(--primary);
-  border-color: var(--primary);
-  transform: translateY(-2px);
-}
-
-.input-area {
-  padding: 20px 24px;
-  border-top: 1px solid var(--border-color);
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.input-container {
-  display: flex;
-  gap: 12px;
-  background: var(--bg-input);
-  border-radius: 16px;
-  padding: 6px;
-  border: 2px solid transparent;
-  transition: border-color 0.2s ease;
-}
-
-.input-container:focus-within { border-color: var(--primary); }
-
-.input-container input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--text-primary);
-  font-size: 1rem;
-  padding: 12px 16px;
-}
-
-.input-container input::placeholder { color: var(--text-muted); }
-
-.send-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  border: none;
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  color: white;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-}
-
-.send-btn:hover:not(:disabled) { transform: scale(1.05); box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4); }
-.send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.send-btn svg { width: 22px; height: 22px; }
-
-.input-hint { text-align: center; color: var(--text-muted); font-size: 0.75rem; margin-top: 10px; }
-
-.access-denied {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #0f172a 0%, #1a1a2e 100%);
-}
-
-.denied-content { text-align: center; color: white; }
-.denied-content svg { width: 80px; height: 80px; color: #ef4444; margin-bottom: 20px; }
-.denied-content h2 { font-size: 1.5rem; margin-bottom: 10px; }
-.denied-content p { color: #94a3b8; }
+.access-denied { text-align: center; }
+.access-denied >>> .vx-card__body { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 16px; }
+.access-denied h4, .access-denied p { margin: 0; }
 
 @media (max-width: 768px) {
-  .chat-page { padding: 10px; }
-  .chat-header { padding: 16px 20px; border-radius: 16px 16px 0 0; }
-  .header-content { flex-direction: column; align-items: flex-start; gap: 12px; }
-  .header-info h1 { font-size: 1.1rem; }
-  .bot-avatar { width: 48px; height: 48px; }
-  .header-actions { width: 100%; margin: 0; display: flex; gap: 8px; }
-  .action-btn { flex: 1; justify-content: center; height: 38px; }
-  .message { max-width: 90%; }
-  .suggestions-list { flex-direction: column; }
-  .suggestion-btn { text-align: center; }
+  .header-content { flex-wrap: wrap; }
+  .header-actions { width: 100%; margin: 0; }
+  .message { max-width: 95%; }
+  .suggestions-list { flex-direction: column; align-items: stretch; }
 }
 </style>

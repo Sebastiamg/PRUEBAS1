@@ -102,7 +102,7 @@
                 :icon="iconoDe(item)" :target="item.target"
                 :isDisabled="item.isDisabled"
                 :slug="item.slug">
-                  <span v-show="!verticalNavMenuItemsMin" class="truncate">{{ item.name }}</span>
+                  <span v-show="!verticalNavMenuItemsMin" class="truncate">{{ nombreDe(item) }}</span>
                   <vs-chip class="ml-auto" :color="item.tagColor" v-if="item.tag && (isMouseEnter || !reduce)">{{ item.tag }}</vs-chip>
               </v-nav-menu-item>
 
@@ -361,13 +361,27 @@ export default {
       const porUrl = {
         '/home': 'HomeIcon',
         '/docente/libros2': 'BookOpenIcon',
+        '/docente/mis_cursos': 'UsersIcon',
         '/cursosevaluaciones': 'CheckSquareIcon',
         '/soporte/docente': 'LifeBuoyIcon',
         '/soporte/estudiante': 'LifeBuoyIcon',
+        // Estudiante (grupo 4)
+        '/estudiante/libros': 'BookOpenIcon',
+        '/estudiante/cursos': 'UsersIcon',
         '/docente/evaluacionesSalle': 'AwardIcon',
         '/otras/plataformas': 'GridIcon',
       }
       return porUrl[item.url] || item.icon
+    },
+    // Nombres más claros para el estudiante (en la base: Bienvenido / Libros / Cursos)
+    nombreDe (item) {
+      if (this.usuario && this.usuario.id_group == 4) {
+        const porUrl = { '/home': 'Inicio', '/estudiante/libros': 'Mis libros', '/estudiante/cursos': 'Mis cursos' }
+        return porUrl[item.url] || item.name
+      }
+      // Docente: corrige la ortografía del nombre guardado en la base
+      if (item.url === '/docente/evaluacionesSalle') return 'Evaluación docente'
+      return item.name
     },
     toggleReduce (val) {
       this.reduceButton = val

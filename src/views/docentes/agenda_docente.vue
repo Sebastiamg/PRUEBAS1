@@ -1,6 +1,6 @@
 <template>
   <div id="simple-calendar-app" :style="{ '--ev-n': maxEventosDia }">
-    <div class="vx-card" :class="{ 'ev-vista-anio': calendarView === 'year' }">
+    <vx-card :class="{ 'ev-vista-anio': calendarView === 'year' }">
       <calendar-view
         ref="calendar"
         :displayPeriodUom="calendarView === 'year' ? 'month' : calendarView"
@@ -20,26 +20,18 @@
             <!-- Month Name -->
             <div class="vx-col w-1/3 items-center sm:flex hidden">
               <!-- Add new event button -->
-              <vs-button icon-pack="feather" class="mr-2" color="dark" style="padding: 7px 10px 7px 10px; font-size: 14px;" icon="icon-plus" @click="promptAddNewEvent(new Date())">Crear evento</vs-button>
-              <vs-button color="dark" type="border" style="padding: 7px 10px 7px 10px; font-size: 14px;" @click="showDate = new Date()">Hoy</vs-button>
+              <vs-button icon-pack="feather" class="mr-2" color="primary" icon="icon-plus" @click="promptAddNewEvent(new Date())">Crear evento</vs-button>
+              <vs-button color="primary" type="border" @click="showDate = new Date()">Hoy</vs-button>
             </div>
 
             <!-- Current Month -->
             <div class="vx-col sm:w-1/3 w-full sm:my-0 my-3 flex sm:justify-end justify-center order-last">
               <div class="flex items-center">
-                <feather-icon
-                  :icon="$vs.rtl ? 'ChevronRightIcon' : 'ChevronLeftIcon'"
-                  @click="updateMonth(-1)"
-                  svgClasses="w-5 h-5 m-1"
-                  class="cursor-pointer bg-primary text-white rounded-full" />
+                <vs-button radius color="primary" icon-pack="feather" :icon="$vs.rtl ? 'icon-chevron-right' : 'icon-chevron-left'" title="Anterior" aria-label="Anterior" @click="updateMonth(-1)" />
 
                 <span class="mx-3 text-xl font-medium whitespace-no-wrap">{{ tituloMes }}</span>
 
-                <feather-icon
-                  :icon="$vs.rtl ? 'ChevronLeftIcon' : 'ChevronRightIcon'"
-                  @click="updateMonth(1)"
-                  svgClasses="w-5 h-5 m-1"
-                  class="cursor-pointer bg-primary text-white rounded-full" />
+                <vs-button radius color="primary" icon-pack="feather" :icon="$vs.rtl ? 'icon-chevron-left' : 'icon-chevron-right'" title="Siguiente" aria-label="Siguiente" @click="updateMonth(1)" />
               </div>
             </div>
 
@@ -48,16 +40,14 @@
                 <vs-button
                   v-if="calendarView === view.val"
                   :key="String(view.val) + 'filled'"
-                  type="filled" style="padding: 7px 10px 7px 10px !important; font-size: 14px;"
-                  class="p-3 md:px-8 md:py-3" 
+                  type="filled"
                   :class="{'border-l-0': index, 'rounded-r-none': calendarViewTypes.length !== index+1}"
                   @click="calendarView = view.val"
                   >{{ view.label }}</vs-button>
                 <vs-button
                   v-else
                   :key="String(view.val) + 'border'"
-                  type="line" style="padding: 7px 10px 7px 10px !important; font-size: 14px;"
-                  class="p-3 md:px-8 md:py-3"
+                  type="line"
                   :class="{'border-l-0': index, 'rounded-r-none': calendarViewTypes.length !== index+1}"
                   @click="calendarView = view.val"
                   >{{ view.label }}</vs-button>
@@ -65,16 +55,12 @@
 
             </div>
           </div>
-            
+
           <div class="vx-row sm:flex hidden mt-4">
             <div class="vx-col w-full flex">
               <!-- Labels -->
-              <!-- {{calendarLabels}} -->
               <div class="flex flex-wrap sm:justify-start justify-center">
-                  <div v-for="(label, index) in calendarLabels" :key="index" class="flex items-center mr-4 mb-2">
-                      <div class="h-3 w-3 inline-block rounded-full mr-2" :class="'bg-' + label.color"></div>
-                      <span>{{ label.text }}</span>
-                  </div>
+                <vs-chip v-for="(label, index) in calendarLabels" :key="index" :color="label.color" transparent class="mr-2 mb-2">{{ label.text }}</vs-chip>
               </div>
             </div>
           </div>
@@ -82,25 +68,22 @@
           <!-- Vista anual: los 12 meses; los días con eventos van marcados. Un clic abre ese mes -->
           <div v-if="calendarView === 'year'" class="ev-anio">
             <div v-for="m in mesesAnio" :key="m.indice" class="ev-mes">
-              <button type="button" class="ev-mes-titulo" @click="irAlMes(m.indice)">{{ m.nombre }}</button>
+              <vs-button class="ev-mes-titulo" type="flat" color="primary" @click="irAlMes(m.indice)">{{ m.nombre }}</vs-button>
               <div class="ev-mes-grid">
                 <span v-for="(l, i) in letrasDias" :key="'l' + i" class="ev-mes-letra">{{ l }}</span>
                 <template v-for="(c, i) in m.celdas">
                   <span v-if="!c" :key="'v' + i"></span>
-                  <button v-else :key="'d' + i" type="button" class="ev-mes-dia"
-                    :class="{ 'ev-mes-hoy': c.hoy, 'ev-mes-evento': c.color }"
-                    :title="c.titulos"
-                    @click="irAlMes(m.indice)">
-                    {{ c.dia }}
-                    <span v-if="c.color" class="ev-mes-punto" :class="'bg-' + c.color"></span>
-                  </button>
+                  <vs-button v-else :key="'d' + i" class="ev-mes-dia" radius
+                    :type="c.hoy ? 'filled' : 'flat'" :color="c.hoy ? 'primary' : (c.color ? c.color : 'dark')"
+                    :title="c.titulos" :aria-label="c.titulos ? c.dia + ': ' + c.titulos : String(c.dia)"
+                    @click="irAlMes(m.indice)">{{ c.dia }}</vs-button>
                 </template>
               </div>
             </div>
           </div>
         </div>
       </calendar-view>
-    </div>
+    </vx-card>
 
     <!-- CREAR / EDITAR EVENTO -->
     <vs-prompt
@@ -109,34 +92,28 @@
         :buttons-hidden="true"
         :active.sync="activePromptAddEvent">
 
-        <div class="ev-form">
+        <div v-if="activePromptAddEvent" class="ev-form">
           <!-- Título -->
-          <div class="ev-campo">
-            <label class="ev-label" for="ev-titulo">Título del evento *</label>
-            <input id="ev-titulo" class="ev-input" type="text" v-model="title" placeholder="Ej. Reunión con padres de familia" maxlength="150" autocomplete="off">
-          </div>
+          <vs-input class="w-full" label="Título del evento *" v-model="title" placeholder="Ej. Reunión con padres de familia" maxlength="150" autocomplete="off" />
 
           <!-- Prioridad -->
           <div class="ev-campo">
-            <span class="ev-label">Prioridad</span>
-            <div class="ev-prioridad" role="radiogroup" aria-label="Prioridad">
-              <button v-for="(label, index) in calendarLabels" :key="index" type="button" role="radio"
-                :aria-checked="String(labelLocal.text === label.text)"
-                class="ev-pill" :class="{ 'ev-pill-activa': labelLocal.text === label.text, ['ev-pill-' + label.color]: true }"
-                @click="labelLocal = label">
-                <span class="ev-punto" :class="'bg-' + label.color"></span>{{ label.text }}
-              </button>
-            </div>
+            <label class="vs-input--label">Prioridad</label>
+            <ul class="ev-prioridad" role="radiogroup" aria-label="Prioridad">
+              <li v-for="(label, index) in calendarLabels" :key="index">
+                <vs-radio v-model="prioridad" :vs-value="label.text" :color="label.color">{{ label.text }}</vs-radio>
+              </li>
+            </ul>
           </div>
 
           <!-- Fechas -->
           <div class="ev-fila">
             <div class="ev-campo">
-              <label class="ev-label">Fecha de inicio *</label>
+              <label class="vs-input--label">Fecha de inicio *</label>
               <datepicker class="ev-fecha" name="start-date" v-model="startDate" :language="langEs" format="d MMM yyyy" :monday-first="true" @input="formatoFechas()" :disabled="disabledFrom"></datepicker>
             </div>
             <div class="ev-campo">
-              <label class="ev-label">Fecha de fin *</label>
+              <label class="vs-input--label">Fecha de fin *</label>
               <datepicker class="ev-fecha" name="end-date" v-model="endDate" :language="langEs" format="d MMM yyyy" :monday-first="true" :disabledDates="disabledDatesTo" @input="formatoFechas()"></datepicker>
             </div>
           </div>
@@ -144,30 +121,26 @@
           <!-- Horas -->
           <div class="ev-fila">
             <div class="ev-campo">
-              <label class="ev-label">Hora de inicio *</label>
-              <flat-pickr class="ev-input" :config="configdateTimePicker" v-model="hora_inicio" placeholder="--:--"/>
+              <label class="vs-input--label">Hora de inicio *</label>
+              <flat-pickr class="w-full" :config="configdateTimePicker" v-model="hora_inicio" placeholder="--:--"/>
             </div>
             <div class="ev-campo">
-              <label class="ev-label">Hora de fin *</label>
-              <flat-pickr class="ev-input" :config="configdateTimePicker" v-model="hora_fin" placeholder="--:--"/>
+              <label class="vs-input--label">Hora de fin *</label>
+              <flat-pickr class="w-full" :config="configdateTimePicker" v-model="hora_fin" placeholder="--:--"/>
             </div>
           </div>
 
           <!-- Descripción -->
-          <div class="ev-campo">
-            <label class="ev-label" for="ev-descripcion">Descripción *</label>
-            <textarea id="ev-descripcion" class="ev-input ev-textarea" name="event-url" rows="3" v-model="url" placeholder="¿De qué trata? Lugar, enlace de la reunión, notas…"></textarea>
-          </div>
+          <vs-textarea class="w-full" label="Descripción *" name="event-url" rows="3" v-model="url" placeholder="¿De qué trata? Lugar, enlace de la reunión, notas…" />
 
           <!-- Acciones -->
           <div class="ev-acciones">
-            <button v-if="id != 0" type="button" class="ev-btn ev-btn-eliminar" :class="{ 'ev-btn-confirmar': confirmarEliminar }" @click="pedirEliminar">
-              <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" />
+            <vs-button v-if="id != 0" :type="confirmarEliminar ? 'filled' : 'flat'" color="danger" icon-pack="feather" icon="icon-trash" @click="pedirEliminar">
               {{ confirmarEliminar ? '¿Seguro? Eliminar' : 'Eliminar' }}
-            </button>
+            </vs-button>
             <span class="ev-espacio"></span>
-            <button type="button" class="ev-btn ev-btn-sec" @click="activePromptAddEvent = false">Cancelar</button>
-            <button type="button" class="ev-btn ev-btn-pri" :disabled="guardando" @click="addEvent">{{ id != 0 ? 'Guardar cambios' : 'Crear evento' }}</button>
+            <vs-button color="primary" type="border" @click="activePromptAddEvent = false">Cancelar</vs-button>
+            <vs-button color="primary" :disabled="guardando" @click="addEvent">{{ id != 0 ? 'Guardar cambios' : 'Crear evento' }}</vs-button>
           </div>
         </div>
 
@@ -307,6 +280,14 @@ export default {
         return { indice: m, nombre: nombre.charAt(0).toUpperCase() + nombre.slice(1), celdas }
       })
     },
+    // Prioridad elegida (por texto) para el grupo de vs-radio; labelLocal conserva texto y color
+    prioridad: {
+      get () { return this.labelLocal.text },
+      set (t) {
+        const l = (this.calendarLabels || []).find(x => x.text === t)
+        if (l) this.labelLocal = l
+      }
+    },
     simpleCalendarEvents () {
       return this.$store.state.calendar.events
     },
@@ -445,6 +426,8 @@ export default {
     this.$store.dispatch('calendar/fetchEventLabels')
   },
   beforeDestroy () {
+    // vs-prompt se mueve a <body>: al salir se quita para que no quede abierto
+    this.$children.forEach(c => { if (['VsPrompt', 'VsPopup'].indexOf(c.$options.name) > -1 && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
     this.$store.unregisterModule('calendar')
   }
 }
@@ -459,99 +442,29 @@ export default {
 /* Las celdas llenan toda la fila aunque esta crezca por tener varios eventos */
 #simple-calendar-app .theme-default .cv-weeks .cv-week .cv-day { height: auto; align-self: stretch; }
 
-/* Vista anual */
+/* Vista anual (solo acomodo: los botones son vs-button) */
 #simple-calendar-app .ev-vista-anio .cv-header-days,
 #simple-calendar-app .ev-vista-anio .cv-weeks { display: none; }
 .ev-anio { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 24px; margin-top: 8px; }
 .ev-mes { min-width: 0; }
-.ev-mes-titulo {
-  display: block; margin-bottom: 6px; padding: 0; background: none; border: 0;
-  font-size: 0.9rem; font-weight: 600; color: #0f172a; cursor: pointer;
-}
-.ev-mes-titulo:hover { color: rgba(var(--vs-primary), 1); }
+.ev-mes-titulo { margin-bottom: 6px; }
 .ev-mes-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
-.ev-mes-letra { font-size: 0.65rem; font-weight: 600; color: #94a3b8; padding-bottom: 2px; }
-.ev-mes-dia {
-  position: relative; aspect-ratio: 1 / 1; padding: 0; font-size: 0.72rem; color: #475569;
-  background: none; border: 0; border-radius: 50%; cursor: pointer;
-}
-.ev-mes-dia:hover { background: #f1f5f9; }
-.ev-mes-evento { font-weight: 700; color: #0f172a; background: #eff6ff; }
-.ev-mes-hoy { color: #fff !important; background: rgba(var(--vs-primary), 1) !important; font-weight: 700; }
-.ev-mes-punto { position: absolute; left: 50%; bottom: 1px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; }
-.ev-mes-hoy .ev-mes-punto { background: #fff !important; }
+.ev-mes-letra { font-size: 0.65rem; font-weight: 600; opacity: 0.6; padding-bottom: 2px; }
+.ev-mes-grid .ev-mes-dia.vs-button { width: 100%; aspect-ratio: 1 / 1; padding: 0; font-size: 0.72rem; }
+.ev-mes-grid .ev-mes-dia .vs-button-text { padding: 0; }
 @media (max-width: 1024px) { .ev-anio { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 640px) { .ev-anio { grid-template-columns: repeat(2, 1fr); gap: 16px; } }
 
-/* Modal de evento */
-.calendar-event-dialog {
-  .vs-dialog { max-width: 520px; width: 94vw; border-radius: 16px; overflow: visible; }
-  .vs-dialog-text { padding: 4px 24px 24px !important; }
-  .vs-dialog > header, .vs-dialog header { padding: 18px 24px 8px; background: #fff; border-bottom: 0; }
-  .vs-dialog header h3 { margin: 0; padding: 0 !important; font-size: 1.15rem; font-weight: 600; color: #0f172a; text-align: left; }
-}
+/* Modal de evento (solo acomodo) */
+.calendar-event-dialog .vs-dialog { max-width: 520px; width: 94vw; overflow: visible; }
 .ev-form { display: flex; flex-direction: column; gap: 16px; text-align: left; }
 .ev-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ev-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ev-label { font-size: 0.8rem; font-weight: 600; color: #475569; }
-.ev-input,
-.ev-fecha input {
-  width: 100%;
-  height: 40px;
-  padding: 9px 12px;
-  font-family: inherit;
-  font-size: 0.9rem;
-  color: #0f172a;
-  background: #fff;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.ev-input::placeholder { color: #94a3b8; }
-.ev-input:focus,
-.ev-fecha input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-.ev-input:disabled,
-.ev-fecha input:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
-.ev-textarea { resize: vertical; height: auto; min-height: 84px; }
 .ev-fecha { width: 100%; }
-
-/* Prioridad */
-.ev-prioridad { display: flex; flex-wrap: wrap; gap: 8px; }
-.ev-pill {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 5px 12px;
-  font-size: 0.82rem; font-weight: 500; color: #475569;
-  background: #fff; border: 1px solid #e2e8f0; border-radius: 999px;
-  cursor: pointer; transition: all 0.15s ease;
-}
-.ev-pill:hover { border-color: #cbd5e1; background: #f8fafc; }
-.ev-punto { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-.ev-pill-activa { color: #0f172a; font-weight: 600; box-shadow: 0 0 0 2px #fff, 0 0 0 4px currentColor; }
-.ev-pill-activa.ev-pill-danger { border-color: #ef4444; background: #fef2f2; color: #b91c1c; }
-.ev-pill-activa.ev-pill-warning { border-color: #f59e0b; background: #fffbeb; color: #b45309; }
-.ev-pill-activa.ev-pill-primary { border-color: #3b82f6; background: #eff6ff; color: #1d4ed8; }
-.ev-pill-activa.ev-pill-success { border-color: #22c55e; background: #f0fdf4; color: #15803d; }
-.ev-pill-activa { box-shadow: none; }
-
-/* Acciones */
-.ev-acciones { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding-top: 16px; border-top: 1px solid #eef2f7; }
+.ev-fecha input { width: 100%; }
+.ev-prioridad { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }
+.ev-acciones { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .ev-espacio { flex: 1; }
-.ev-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 9px 16px; font-size: 0.875rem; font-weight: 500;
-  border-radius: 10px; border: 1px solid transparent; cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-.ev-btn:disabled { opacity: 0.6; cursor: wait; }
-.ev-btn-pri { color: #fff; background: rgba(var(--vs-primary), 1); }
-.ev-btn-pri:hover:not(:disabled) { filter: brightness(0.92); }
-.ev-btn-sec { color: #475569; background: #fff; border-color: #cbd5e1; }
-.ev-btn-sec:hover { background: #f8fafc; }
-.ev-btn-eliminar { color: #dc2626; background: transparent; }
-.ev-btn-eliminar:hover { background: #fef2f2; }
-.ev-btn-confirmar { color: #fff; background: #dc2626; }
-.ev-btn-confirmar:hover { background: #b91c1c; }
 
 @media (max-width: 480px) {
   .ev-fila { grid-template-columns: 1fr; }

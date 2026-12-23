@@ -25,7 +25,7 @@
                 <vs-td :data="tr.idInstitucion">
                     <div class="flex">
                         <vs-button type="border" size="small" icon-pack="feather" icon="icon-info" class="mr-2" color="primary" @click="getInformacion(tr)"></vs-button>
-                        <vs-button type="border" size="small" icon-pack="feather" icon="icon-edit" class="mr-2" color="success" @click="getEditar(tr)"></vs-button>
+                        <vs-button type="border" size="small" icon-pack="feather" icon="icon-edit" class="mr-2" color="primary" @click="getEditar(tr)"></vs-button>
                         <vs-button type="border" size="small" icon-pack="feather" icon="icon-trash" class="mr-2" color="danger" @click="getEliminar(tr)"></vs-button>
                     </div>
                 </vs-td>
@@ -61,6 +61,19 @@ export default {
             console.log(idarea);
         },
         getEliminar(idarea) {
+            let me = this;
+            let nombre = idarea && typeof idarea === 'object' ? ((idarea.nombres || '') + ' ' + (idarea.apellidos || '')).trim() : '';
+            me.$vs.dialog({
+                type: 'confirm',
+                color: 'danger',
+                title: 'Eliminar estudiante',
+                text: '¿Seguro que quieres eliminar ' + (nombre ? '«' + nombre + '»' : 'este estudiante') + '? Esta acción no se puede deshacer.',
+                acceptText: 'Eliminar',
+                cancelText: 'Cancelar',
+                accept: () => me.confirmarEliminar(idarea)
+            })
+        },
+        confirmarEliminar(idarea) {
             let me = this;
             this.$http.delete(this.$server_url+"estudiante/" + idarea)
                 .then(function (response) {

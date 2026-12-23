@@ -1,20 +1,20 @@
 <template>
 <div class="vx-row">
     <div class="vx-col w-full lg:w-1/4 ">
-        <vs-alert color="rgb(231, 154, 23)" active="true" class="mt-4 text-warning">
+        <vs-alert color="primary" icon-pack="feather" icon="icon-info" active="true" class="mt-4">
             Para mostrar contenidos seleccione una ASIGNATURA, o presione en TODO para visualizar todos sus Contenidos.
         </vs-alert>
         <v-select class="mt-8 mb-base" @input="getContenido()" :options="asignaturas" :reduce="asignaturas => asignaturas.asignatura_idasignatura" v-model="idasignatura" label="nombreasignatura" />
         <vx-card class="mt-4" he title-color="primary">
-            <vs-button class="w-full mb-4" type="relief" @click="getContenidoTodo()">Todo</vs-button>
-            <vs-button class="w-full mb-4" type="relief" @click="idasignatura = '';getContenido()">Mi Contenido</vs-button>
+            <vs-button class="w-full mb-4" type="filled" @click="getContenidoTodo()">Todo</vs-button>
+            <vs-button class="w-full mb-4" type="filled" @click="idasignatura = '';getContenido()">Mi Contenido</vs-button>
         </vx-card>
     </div>
     <div class="vx-col mt-4 sm:w-4/4 md:w-3/4 lg:w-3/4 xl:w-3/4">
         <vx-card he title-color="primary">
             <vue-dropzone class="vx-card" ref="dropzone" id="drop1" @vdropzone-complete="guardar" :options="dropzoneOptions"></vue-dropzone>
         </vx-card>
-        <vs-table max-items="10" search pagination :data="listaContenido">
+        <vs-table max-items="10" search pagination no-data-text="No hay contenido para mostrar" :data="listaContenido">
             <template slot="thead">
                 <vs-th>Archivo</vs-th>
                 <vs-th>Fecha de registro</vs-th>
@@ -43,7 +43,7 @@
         <div class="vx-row">
             <div class="vx-col w-full mt-4 sm:w-1/4 md:w-1/4 lg:w-2/4 xl:w-4/4  mt-3" v-for="(item,$index) in listaContenido" :key="$index">
                 <vx-card class="text-center">
-                    <vs-alert color="#fff" active="true" class="responsive card-img-top">
+                    <vs-alert color="primary" active="true" class="responsive card-img-top">
                         <a v-bind:href="'./'+item.url" target="_blank">
                             <p>
                                 {{item.nombre}}

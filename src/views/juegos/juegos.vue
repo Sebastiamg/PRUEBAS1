@@ -1,5 +1,10 @@
 <template>
 <div>
+    <vx-card v-if="cargado && !juegos.length" class="text-center">
+        <vs-avatar square size="48px" color="primary" icon-pack="feather" icon="icon-play-circle" />
+        <h5 class="mt-3">Aún no hay juegos disponibles</h5>
+        <p class="mt-1">Cuando se publiquen juegos aparecerán aquí.</p>
+    </vx-card>
     <div class="vx-row">
         <div class="vx-col w-1/2 md:w-1/3 xl:w-1/4 mt-3" v-for="(item,$index) in juegos" :key="$index">
             <vx-card class="text-center">
@@ -43,6 +48,7 @@ export default {
             },
             select: [],
             juegos: [],
+            cargado: false,
         }
     },
     computed: {
@@ -62,9 +68,11 @@ export default {
             this.$http.get(this.$server_url+'juegos?idusuario=')
                 .then(function (response) {
                     me.juegos = response.data
+                    me.cargado = true
                     me.$vs.loading.close()
                 })
                 .catch(function (error) {
+                    me.cargado = true
                     me.$vs.loading.close()
                 })
         },

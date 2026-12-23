@@ -1,7 +1,7 @@
 <template>
 <div>
 <vx-card>
-    <vs-button style="display:inline-block" @click="$router.go(-1);" color="dark" type="border" class="mr-4"><b>← Volver</b></vs-button>
+    <vs-button style="display:inline-block" @click="$router.go(-1);" color="primary" type="border" class="mr-4"><b>← Volver</b></vs-button>
     <h4 style="display:inline-block">
         <b>Curso:</b> {{nombre_curso}} - <b>Material:</b> {{nombre_material}}
     </h4>

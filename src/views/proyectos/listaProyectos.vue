@@ -44,17 +44,17 @@
                                     <!-- <vx-tooltip style="display: inline-block;" text="editar proyecto" position="top" color="success" v-if="data[indextr].idusuario == miusuario.idusuario"> -->
 
                                     <vx-tooltip style="display: inline-block;" text="editar proyecto" position="top" color="success">
-                                        <vs-button @click="editaWebQ(data[indextr])" size="small" radius icon-pack="feather" icon="icon-edit" color="success" type="gradient"></vs-button>
+                                        <vs-button @click="editaWebQ(data[indextr])" radius icon-pack="feather" icon="icon-edit" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <vx-tooltip style="display: inline-block;" text="visualizar proyecto" position="top" color="primary">
-                                        <vs-button @click="verWebQ(data[indextr],tipoProy='docente')" size="small" radius icon-pack="feather" icon="icon-eye" color="primary" type="gradient"></vs-button>
+                                        <vs-button @click="verWebQ(data[indextr],tipoProy='docente')" radius icon-pack="feather" icon="icon-eye" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <vx-tooltip style="display: inline-block;" text="asignar proyecto" position="top" color="warning">
-                                        <vs-button @click="confirmarAsignar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-link" color="warning" type="gradient"></vs-button>
+                                        <vs-button @click="confirmarAsignar(data[indextr])" radius icon-pack="feather" icon="icon-link" color="primary" type="filled"></vs-button>
                                     </vx-tooltip>
 
                                     <vx-tooltip style="display: inline-block;" text="eliminar proyecto" position="top" color="danger" v-if="data[indextr].idusuario == miusuario.idusuario">
-                                        <vs-button @click="openConfirmEliminar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-trash" color="danger" type="gradient"></vs-button>
+                                        <vs-button @click="openConfirmEliminar(data[indextr])" radius icon-pack="feather" icon="icon-trash" color="danger" type="border"></vs-button>
                                     </vx-tooltip>
                                 </vs-td>
                             </vs-tr>
@@ -92,20 +92,20 @@
                                 </vs-td>
                                 <vs-td width="15%">
                                     <vx-tooltip style="display: inline-block;" text="visualizar proyecto" position="top" color="primary">
-                                        <vs-button @click="verWebQ(data[indextr], tipoProy='prolipa')" size="small" radius icon-pack="feather" icon="icon-eye" color="primary" type="line"></vs-button>
+                                        <vs-button @click="verWebQ(data[indextr], tipoProy='prolipa')" radius icon-pack="feather" icon="icon-eye" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
 
                                     <vx-tooltip style="display: inline-block;" text="asignar proyecto" position="top" color="warning">
-                                        <vs-button @click="confirmarAsignar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-link" color="warning" type="gradient"></vs-button>
+                                        <vs-button @click="confirmarAsignar(data[indextr])" radius icon-pack="feather" icon="icon-link" color="primary" type="filled"></vs-button>
                                     </vx-tooltip>
 
                                     <label v-if="grupo_usuario == 1">
                                         <vx-tooltip style="display: inline-block;" text="editar proyecto" position="top" color="success" v-if="data[indextr].idusuario == miusuario.idusuario">
-                                            <vs-button @click="editaWebQ(data[indextr])" size="small" radius icon-pack="feather" icon="icon-edit" color="success" type="gradient"></vs-button>
+                                            <vs-button @click="editaWebQ(data[indextr])" radius icon-pack="feather" icon="icon-edit" color="primary" type="border"></vs-button>
                                         </vx-tooltip>
 
                                         <vx-tooltip style="display: inline-block;" text="eliminar proyecto" position="top" color="danger" v-if="data[indextr].idusuario == miusuario.idusuario">
-                                            <vs-button @click="openConfirmEliminar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-trash" color="danger" type="gradient"></vs-button>
+                                            <vs-button @click="openConfirmEliminar(data[indextr])" radius icon-pack="feather" icon="icon-trash" color="danger" type="border"></vs-button>
                                         </vx-tooltip>
                                     </label>
                                 </vs-td>
@@ -145,8 +145,8 @@
                                         <small v-if="data[indextr].estado == false" class="text-danger" style="font-size:10px">Los estudiantes no podrán visualizar este proyecto</small>
                                     </vs-td>
                                     <vs-td width="10%">
-                                        <vs-button class="m-1" color="primary" type="gradient" icon-pack="feather" icon="icon-eye" size="small" @click="verRespuestas(data[indextr])">Respuestas</vs-button>
-                                        <vs-button class="m-1" color="danger" type="gradient" icon-pack="feather" icon="icon-trash" size="small" @click="confirmarQuitarAsignacion(tr)">Quitar</vs-button>
+                                        <vs-button class="m-1" color="primary" type="border" icon-pack="feather" icon="icon-eye" @click="verRespuestas(data[indextr])">Respuestas</vs-button>
+                                        <vs-button class="m-1" color="danger" type="border" icon-pack="feather" icon="icon-trash" @click="confirmarQuitarAsignacion(tr)">Quitar</vs-button>
                                     </vs-td>
 
                                 </vs-tr>
@@ -697,7 +697,7 @@ export default {
                             type: 'confirm',
                             color: 'danger',
                             title: `Confirmar`,
-                            text: 'Este proyecto ya tiene ' + res.data.length + ' respuestas. Si lo elimina, NO PODRÁ RECUPERAR DICHA INFORMACIÓN. ¿Esta seguro que desea eliminar? ',
+                            text: 'Este proyecto ya tiene ' + res.data.length + ' respuestas. Si lo elimina, NO PODRÁ RECUPERAR DICHA INFORMACIÓN. ¿Está seguro de que desea eliminar?',
                             acceptText: 'Aceptar',
                             cancelText: 'Cancelar',
                             accept: me.eliminarAsignacion

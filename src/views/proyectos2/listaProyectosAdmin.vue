@@ -2,7 +2,7 @@
 <div class="vx-col md:w-full w-full mb-base">
     <!-- <vs-button @click="volver()" color="dark" type="border">Volver</vs-button> &nbsp; -->
     <vx-card>
-        <vs-button @click="crearProyecto()" color="success">Agregar proyecto</vs-button>
+        <vs-button @click="crearProyecto()" color="primary" type="filled" icon-pack="feather" icon="icon-plus">Agregar proyecto</vs-button>
         <div class="mt-5">
             <vs-tabs alignment="fixed">
                 <vs-tab :label="'Mis proyectos'">
@@ -39,13 +39,13 @@
                                 </vs-td>
                                 <vs-td width="10%">
                                     <vx-tooltip style="display: inline-block;" text="editar webquest" position="top" color="success">
-                                        <vs-button @click="editaWebQ(data[indextr])" size="small" radius icon-pack="feather" icon="icon-edit" color="success" type="gradient"></vs-button>
+                                        <vs-button @click="editaWebQ(data[indextr])" size="small" radius icon-pack="feather" icon="icon-edit" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <vx-tooltip style="display: inline-block;" text="visualizar webquest" position="top" color="primary">
-                                        <vs-button @click="verWebQ(data[indextr], tipoProy=true)" size="small" radius icon-pack="feather" icon="icon-eye" color="primary" type="line"></vs-button>
+                                        <vs-button @click="verWebQ(data[indextr], tipoProy=true)" size="small" radius icon-pack="feather" icon="icon-eye" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <vx-tooltip style="display: inline-block;" text="eliminar webquest" position="top" color="danger" v-if="data[indextr].idusuario == usuario.idusuario || usuario.id_group == 1">
-                                        <vs-button @click="openConfirmEliminar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-trash" color="danger" type="gradient"></vs-button>
+                                        <vs-button @click="openConfirmEliminar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-trash" color="danger" type="border"></vs-button>
                                     </vx-tooltip>
                                 </vs-td>
                             </vs-tr>
@@ -86,15 +86,15 @@
                                 </vs-td>
                                 <vs-td width="15%">
                                     <vx-tooltip v-if="usuario.id_group == 1" style="display: inline-block;" text="editar webquest" position="top" color="success">
-                                        <vs-button @click="editaWebQ(data[indextr])" size="small" radius icon-pack="feather" icon="icon-edit" color="success" type="gradient"></vs-button>
+                                        <vs-button @click="editaWebQ(data[indextr])" size="small" radius icon-pack="feather" icon="icon-edit" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <vx-tooltip style="display: inline-block;" text="visualizar webquest" position="top" color="primary">
-                                        <vs-button @click="verWebQ(data[indextr], tipoProy=true)" size="small" radius icon-pack="feather" icon="icon-eye" color="primary" type="line"></vs-button>
+                                        <vs-button @click="verWebQ(data[indextr], tipoProy=true)" size="small" radius icon-pack="feather" icon="icon-eye" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
 
                                     <label v-if="grupo_usuario == 1">
                                         <vx-tooltip style="display: inline-block;" text="eliminar webquest" position="top" color="danger" v-if="data[indextr].idusuario == usuario.idusuario || usuario.id_group == 1">
-                                            <vs-button @click="openConfirmEliminar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-trash" color="danger" type="gradient"></vs-button>
+                                            <vs-button @click="openConfirmEliminar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-trash" color="danger" type="border"></vs-button>
                                         </vx-tooltip>
                                     </label>
                                 </vs-td>
@@ -136,14 +136,14 @@
                                 </vs-td>
                                 <vs-td width="15%">
                                     <vx-tooltip v-if="usuario.id_group == 1" style="display: inline-block;" text="editar webquest" position="top" color="success">
-                                        <vs-button @click="editaWebQ(data[indextr])" size="small" radius icon-pack="feather" icon="icon-edit" color="success" type="gradient"></vs-button>
+                                        <vs-button @click="editaWebQ(data[indextr])" size="small" radius icon-pack="feather" icon="icon-edit" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <vx-tooltip style="display: inline-block;" text="visualizar webquest" position="top" color="primary">
-                                        <vs-button @click="verWebQ(data[indextr], tipoProy=false)" size="small" radius icon-pack="feather" icon="icon-eye" color="primary" type="line"></vs-button>
+                                        <vs-button @click="verWebQ(data[indextr], tipoProy=false)" size="small" radius icon-pack="feather" icon="icon-eye" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <label v-if="grupo_usuario == 1">
                                         <vx-tooltip style="display: inline-block;" text="eliminar webquest" position="top" color="danger" v-if="usuario.id_group == 1">
-                                            <vs-button @click="openConfirmEliminar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-trash" color="danger" type="gradient"></vs-button>
+                                            <vs-button @click="openConfirmEliminar(data[indextr])" size="small" radius icon-pack="feather" icon="icon-trash" color="danger" type="border"></vs-button>
                                         </vx-tooltip>
                                     </label> 
                                 </vs-td>
@@ -250,7 +250,7 @@ export default {
                 type: 'confirm',
                 color: 'danger',
                 title: `Confirmar`,
-                text: '¿Está seguro en eliminar este proyecto?',
+                text: '¿Seguro que quieres eliminar este proyecto?',
                 acceptText: 'Aceptar',
                 cancelText: 'Cancelar',
                 accept: me.f_eliminarWebQ

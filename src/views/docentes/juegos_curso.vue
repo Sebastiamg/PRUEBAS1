@@ -2,23 +2,22 @@
 <div class="zn">
     <encabezado-curso titulo="Notas del juego" icono="AwardIcon" color="ambar" regresar-a="/docente/tipos_juegos_docente">
         <template slot="subtitulo"><b>{{ nombre_juego_calif }}</b> · Curso {{ nombre_curso_calif }} · {{ tipo_juego_calif }}</template>
-        <button type="button" class="zn-btn" @click="$router.push('/docente/tipos_juegos_docente')">
-            <feather-icon icon="SmileIcon" svgClasses="w-4 h-4" /> Ir a la Zona de diversión
-        </button>
+        <vs-button color="primary" type="border" icon-pack="feather" icon="icon-play-circle" @click="$router.push('/docente/tipos_juegos_docente')">Ir a la Zona de diversión</vs-button>
     </encabezado-curso>
 
-    <div v-if="tipo_juego_calif == 'Rompecabezas'" class="zn-nota">
-        <feather-icon icon="InfoIcon" svgClasses="w-5 h-5" />
-        <span>La nota de este tipo de juego se muestra así: <b>cantidad de piezas . cantidad de movimientos</b>.</span>
-    </div>
+    <vs-alert v-if="tipo_juego_calif == 'Rompecabezas'" class="zn-nota" active="true" color="warning" icon-pack="feather" icon="icon-info">
+        La nota de este tipo de juego se muestra así: <b>cantidad de piezas . cantidad de movimientos</b>.
+    </vs-alert>
 
     <div v-if="cargando" class="zn-aviso">Cargando notas…</div>
-    <div v-else-if="!calificaciones || !calificaciones.length" class="zn-vacio">
-        <span class="zn-vacio-icono"><feather-icon icon="AwardIcon" svgClasses="w-6 h-6" /></span>
-        <p class="zn-vacio-titulo">Todavía no hay notas en este curso</p>
-        <p class="zn-desc">Cuando tus estudiantes jueguen, sus notas aparecerán aquí.</p>
-    </div>
-    <div v-else class="zn-tarjeta">
+    <vx-card v-else-if="!calificaciones || !calificaciones.length">
+        <div class="zn-vacio">
+            <feather-icon icon="AwardIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
+            <p class="zn-vacio-titulo">Todavía no hay notas en este curso</p>
+            <p class="zn-desc">Cuando tus estudiantes jueguen, sus notas aparecerán aquí.</p>
+        </div>
+    </vx-card>
+    <vx-card v-else>
         <vs-table stripe pagination max-items="25" search :data="calificaciones">
             <template slot="thead">
                 <vs-th>Estudiante</vs-th>
@@ -40,9 +39,10 @@
             </vs-tr>
             </template>
         </vs-table>
-    </div>
+    </vx-card>
 </div>
 </template>
+
 
 <script>
     import flatPickr from 'vue-flatpickr-component';
@@ -116,43 +116,12 @@
     }
 </script>
 
-<style>
-    .btnwizard{
-        width: 65px;
-        height: 65px;
-        font-size: 22px;
-        padding: 0px;
-        border-radius: 100%;
-        border: 2px solid rgb(29, 90, 182);
-        background-color: white;
-        color: rgb(29, 90, 182);
-        cursor: pointer;
-    }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .btnwizard { background-color: #171e49; }
-/* ==== fin modo oscuro ==== */
-</style>
-
 <style scoped>
-.zn{ max-width: 1100px; }
-.zn-desc{ margin: 2px 0 0; font-size: 0.875rem; color: #64748b; }
-.zn-btn{ display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; font-family: inherit; font-size: 0.85rem; font-weight: 600; color: #334155; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
-.zn-btn:hover{ color: #0369a1; background: #f0f9ff; border-color: #7dd3fc; }
-.zn-nota{ display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; padding: 12px 14px; font-size: 0.875rem; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; }
-.zn-aviso{ padding: 24px; text-align: center; font-size: 0.875rem; color: #64748b; }
-.zn-vacio{ display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 16px; background: #fff; }
-.zn-vacio-icono{ display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: #f1f5f9; color: #94a3b8; }
-.zn-vacio-titulo{ margin: 0; font-weight: 600; color: #334155; }
-.zn-tarjeta{ padding: 8px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .zn-desc { color: #c2c6dc; }
-body.theme-dark .zn-btn { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .zn-btn:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(199,70%,60%,.45); }
-body.theme-dark .zn-nota { color: hsl(23,75%,74%); background: hsla(48,100%,60%,.16); border: 1px solid hsla(48,70%,60%,.45); }
-body.theme-dark .zn-aviso { color: #c2c6dc; }
-body.theme-dark .zn-vacio { border: 1px dashed #414561; background: #171e49; }
-body.theme-dark .zn-vacio-icono { background: #222a5c; color: #9aa3c7; }
-body.theme-dark .zn-vacio-titulo { color: #ebeefd; }
-body.theme-dark .zn-tarjeta { background: #171e49; border: 1px solid #414561; }
-/* ==== fin modo oscuro ==== */
+/* Solo acomodo (flex/grid/espaciado); el aspecto lo ponen los componentes Vuexy */
+.zn { max-width: 1100px; padding-bottom: 72px; }
+.zn-desc { margin: 2px 0 0; font-size: 0.875rem; opacity: 0.7; }
+.zn-nota { margin-bottom: 16px; }
+.zn-aviso { padding: 24px; text-align: center; font-size: 0.875rem; opacity: 0.7; }
+.zn-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px; text-align: center; }
+.zn-vacio-titulo { margin: 0; font-weight: 600; }
 </style>

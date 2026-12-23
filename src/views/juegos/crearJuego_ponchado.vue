@@ -3,17 +3,17 @@
 <vx-card>
     <div class="vx-row text-center mt-2 cj-pasos">
     <div class="vx-col md:w-1/3" align="center">
-        <button class="btnwizardSelect" id="btnNav1">1</button><br>
+        <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 1 ? 'primary' : (tabActivo > 1 ? 'success' : 'rgb(190,190,190)')" text="1" /><br>
         Juego
     </div>
 
     <div class="vx-col md:w-1/3" align="center">
-        <button class="btnwizard" id="btnNav2">2</button><br>
+        <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 2 ? 'primary' : (tabActivo > 2 ? 'success' : 'rgb(190,190,190)')" text="2" /><br>
         Opciones
     </div>
 
     <div class="vx-col md:w-1/3" align="center">
-        <button class="btnwizard" id="btnNav3">3</button><br>
+        <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 3 ? 'primary' : (tabActivo > 3 ? 'success' : 'rgb(190,190,190)')" text="3" /><br>
         Ficha técnica
     </div>
 </div>
@@ -36,7 +36,7 @@
     
 
     <div class="vx-col md:w-1/2 w-full mt-5">
-        <vs-input label="Título juego"  v-model="juego.nombre_juego" class="w-full" />
+        <vs-input label="Título del juego"  v-model="juego.nombre_juego" class="w-full" />
     </div>
     <div class="vx-col md:w-1/2 w-full mt-5">
         <vs-input label="Descripción"  v-model="juego.descripcion_juego" class="w-full" />
@@ -47,7 +47,7 @@
     </div>
     
     <div class="vx-col md:w-1/3 w-full mt-5">
-        <vs-input type="number" min="1" label="Duración(minutos)"  v-model="juego.duracion" class="w-full" />
+        <vs-input type="number" min="1" label="Duración (minutos)"  v-model="juego.duracion" class="w-full" />
     </div>
 
     <div class="vx-col md:w-1/3 w-full mt-5">
@@ -70,7 +70,7 @@
     <vs-divider></vs-divider>
 
     <div class="vx-col md:w-1/2 w-full text-left cj-pie">
-        <vs-button type="border" color="dark" @click="volverJuegos()">Volver</vs-button>
+        <vs-button type="border" color="primary" @click="volverJuegos()">Volver</vs-button>
     </div>
     <div class="vx-col md:w-1/2 w-full text-right cj-pie">
         <vs-button type="filled" v-if="juego.id_juego==='' || juego.id_juego===undefined" @click="agregarJuego(1); pintartab(1)">Siguiente</vs-button>
@@ -88,9 +88,9 @@
         <vs-input v-model="datos_crear_juego.pregunta" class="mb-4 w-full" label="Pregunta"></vs-input>
         <vs-input v-model="datos_crear_juego.respuesta" class="mb-4 w-full" label="Respuesta"></vs-input>
             <div class="cj-acciones">
-                <vs-button color="success" type="filled" v-if="editarPregActivo===false" @click="cargarPreguntaJuego(2)">Guardar</vs-button>
-                <vs-button color="success" type="filled" v-else @click="editarPreguntaJuego(2)">Guardar cambios</vs-button>
-                <vs-button type="border" color="dark" v-if="editarPregActivo===true" @click="datos_crear_juego={}; editarPregActivo=false;">Cancelar</vs-button>
+                <vs-button color="primary" type="filled" v-if="editarPregActivo===false" @click="cargarPreguntaJuego(2)">Guardar</vs-button>
+                <vs-button color="primary" type="filled" v-else @click="editarPreguntaJuego(2)">Guardar cambios</vs-button>
+                <vs-button type="border" color="primary" v-if="editarPregActivo===true" @click="datos_crear_juego={}; editarPregActivo=false;">Cancelar</vs-button>
                 <vs-button type="border" color="danger" v-if="editarPregActivo===true" @click="eliminarPreguntaJuego(2)">Eliminar</vs-button>
             </div>
         </div>
@@ -116,7 +116,7 @@
     <vs-divider></vs-divider>
 
     <div class="vx-col sm:w-1/2 w-full text-left cj-pie">
-        <vs-button type="border" color="dark" @click="tabActivo=1; pintartab(1)">Atrás</vs-button>
+        <vs-button type="border" color="primary" @click="tabActivo=1; pintartab(1)">Atrás</vs-button>
     </div>
     <div class="vx-col sm:w-1/2 w-full text-right cj-pie">
         <vs-button type="filled" @click="tabActivo=3; getFicha(); pintartab(3)">Siguiente</vs-button>
@@ -163,7 +163,7 @@
     </div>
 
     <div class="vx-col sm:w-1/3 w-full">
-        <span>Intencion didáctica</span>
+        <span>Intención didáctica</span>
     </div>
     <div class="vx-col sm:w-2/3 w-full">
         <vs-textarea v-model="datos_ficha.intencion_didactica" class="mb-6 w-full"></vs-textarea>
@@ -186,10 +186,10 @@
     <vs-divider></vs-divider>
 
     <div class="vx-col sm:w-1/2 w-full text-left cj-pie">
-        <vs-button type="border" color="dark" @click="editarJuego(2); pintartab(2)">Atrás</vs-button>
+        <vs-button type="border" color="primary" @click="editarJuego(2); pintartab(2)">Atrás</vs-button>
     </div>
     <div class="vx-col sm:w-1/2 w-full text-right cj-pie">
-        <vs-button type="filled" @click="guardarFicha(3);">Guardar Ficha</vs-button>
+        <vs-button type="filled" @click="guardarFicha(3);">Guardar ficha</vs-button>
     </div>
 </div>
 
@@ -484,6 +484,18 @@
             },
             eliminarPreguntaJuego(){
                 let me = this
+                me.$vs.dialog({
+                    type: 'confirm',
+                    color: 'danger',
+                    title: 'Eliminar pregunta',
+                    text: '¿Seguro que quieres eliminar «' + (me.datos_crear_juego.pregunta || 'esta pregunta') + '»? Esta acción no se puede deshacer.',
+                    acceptText: 'Eliminar',
+                    cancelText: 'Cancelar',
+                    accept: () => me.confirmarEliminarPreguntaJuego()
+                })
+            },
+            confirmarEliminarPreguntaJuego(){
+                let me = this
                 this.$http.delete(this.$server_url+'j_contenidos/'+me.datos_crear_juego.id_contenido_juego)
                     .then(res => {
                         me.$vs.loading.close()
@@ -569,27 +581,6 @@
     .cj-texto { flex: 1; min-width: 0; line-height: 1.4; word-break: break-word; }
     .cj-texto b { color: #0f172a; }
     .cj-editar { flex-shrink: 0; font-size: 0.78rem; font-weight: 600; color: #0284c7; }
-
-    .btnwizard{
-        width: 65px;
-        height: 65px;
-        font-size: 22px;
-        padding: 0px;
-        border-radius: 100%;
-        border: 2px solid rgb(29, 90, 182);
-        background-color: white;
-        color: rgb(29, 90, 182);
-    }
-    .btnwizardSelect{
-        width: 65px;
-        height: 65px;
-        font-size: 22px;
-        padding: 0px;
-        border-radius: 100%;
-        border: 2px solid rgb(29, 90, 182);
-        background-color:  rgb(29, 90, 182);
-        color: white;
-    }
     .preguntasList:hover{
         color: rgb(36, 87, 226);
         text-decoration: underline;
@@ -606,6 +597,5 @@ body.theme-dark .cj-item:hover { border-color: hsla(199,70%,60%,.45); }
 body.theme-dark .cj-num { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
 body.theme-dark .cj-texto b { color: #ebeefd; }
 body.theme-dark .cj-editar { color: hsl(200,75%,74%); }
-body.theme-dark .btnwizard { background-color: #171e49; }
 /* ==== fin modo oscuro ==== */
 </style>

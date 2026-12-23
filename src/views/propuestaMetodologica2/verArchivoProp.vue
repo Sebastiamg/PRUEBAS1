@@ -2,7 +2,7 @@
 <div>
     <!-- <vs-popup fullscreen title="Publicación" :active.sync="modalPDF"> -->
 
-    <vs-button color="danger" @click="modalPDF=false; volver();" style="float: right; margin-top:-15px; " type="relief">Cerrar</vs-button>
+    <vs-button color="primary" @click="modalPDF=false; volver();" style="float: right; margin-top:-15px; " type="filled">Cerrar</vs-button>
     <small> Si el archivo no se visualiza, es posible que sea muy pesado, favor regrese a la pantalla anterior, y proceda con la descarga</small>
     <iframe v-if="formatoDoc == 0" id="t0_iframe" frameborder="0" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true" style="display: block; margin-left: auto; margin-right: auto; padding: 0px; top: 0px;  left: 0px;" v-bind:src="'https://view.officeapps.live.com/op/embed.aspx?src='+documentoUrl+'&embedded=true'"></iframe>
 

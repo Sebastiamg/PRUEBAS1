@@ -1632,7 +1632,7 @@ export default {
                 type: 'confirm',
                 color: 'danger',
                 title: `Confirmación`,
-                text: 'Está seguro de desactivar este libro?',
+                text: '¿Seguro que quieres desactivar este libro?',
                 acceptText: 'Aceptar',
                 cancelText: 'Cancelar',
                 accept: this.eliminarLibro
@@ -1644,7 +1644,7 @@ export default {
                 type: 'confirm',
                 color: 'danger',
                 title: `Confirmación`,
-                text: 'Está seguro de activar este libro?',
+                text: '¿Seguro que quieres activar este libro?',
                 acceptText: 'Aceptar',
                 cancelText: 'Cancelar',
                 accept: this.activarLibro

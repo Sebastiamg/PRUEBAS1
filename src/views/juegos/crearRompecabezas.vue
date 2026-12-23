@@ -2,17 +2,17 @@
 <div>
     <div class="vx-row text-center mt-2">
         <div class="vx-col md:w-1/3" align="center">
-            <button class="btnwizardSelect" id="btnNav1">1</button><br>
+            <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 1 ? 'primary' : (tabActivo > 1 ? 'success' : 'rgb(190,190,190)')" text="1" /><br>
             Juego
         </div>
 
         <div class="vx-col md:w-1/3" align="center">
-            <button class="btnwizard" id="btnNav2">2</button><br>
+            <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 2 ? 'primary' : (tabActivo > 2 ? 'success' : 'rgb(190,190,190)')" text="2" /><br>
             Imágenes
         </div>
 
         <div class="vx-col md:w-1/3" align="center">
-            <button class="btnwizard" id="btnNav3">3</button><br>
+            <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 3 ? 'primary' : (tabActivo > 3 ? 'success' : 'rgb(190,190,190)')" text="3" /><br>
             Ficha técnica
         </div>
     </div>
@@ -544,27 +544,6 @@ export default {
 </script>
 
 <style>
-.btnwizard {
-    width: 65px;
-    height: 65px;
-    font-size: 22px;
-    padding: 0px;
-    border-radius: 100%;
-    border: 2px solid rgb(29, 90, 182);
-    background-color: white;
-    color: rgb(29, 90, 182);
-}
-
-.btnwizardSelect {
-    width: 65px;
-    height: 65px;
-    font-size: 22px;
-    padding: 0px;
-    border-radius: 100%;
-    border: 2px solid rgb(29, 90, 182);
-    background-color: rgb(29, 90, 182);
-    color: white;
-}
 
 .preguntasList:hover {
     color: rgb(36, 87, 226);

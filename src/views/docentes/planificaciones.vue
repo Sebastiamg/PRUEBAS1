@@ -1,6 +1,6 @@
 <template>
 <vx-card title="Planificaciones">
-    <vs-table max-items="10" search pagination :data="planificacion">
+    <vs-table max-items="10" search pagination :data="planificacion" no-data-text="Todavía no hay planificaciones">
         <template slot="thead">
             <vs-th>Nombre</vs-th>
             <vs-th>Descripción</vs-th>
@@ -15,7 +15,7 @@
                     {{data[indextr].descripcionplanificacion}}
                 </vs-td>
                 <vs-td :data="data[indextr].webplanificacion">
-                    <a :href="$data_url+'archivos/upload/planificacion/'+data[indextr].webplanificacion" target="_blank" rel="noopener noreferrer">Descargar</a>
+                    <vs-button :href="$data_url+'archivos/upload/planificacion/'+data[indextr].webplanificacion" target="_blank" rel="noopener noreferrer" color="primary" type="filled" icon-pack="feather" icon="icon-download">Descargar</vs-button>
                 </vs-td>
             </vs-tr>
         </template>

@@ -1,54 +1,34 @@
 <template>
     <div>
-        <table class="styled-table">
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Estudiante</th>
-                    <th>Fecha de entrega</th>
-                    <th>Tarea</th>
-                    <th>Calificación</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="(item,key) in arregloEstudiantes" :key="key">
-                    <td>{{ key + 1  }}</td>
-                    <td>{{ item.estudiante }}</td>
-                    <td>
-                        <div v-if="item.tarea.length > 0">
-                            {{ item.tarea[0].created_at }}
-                        </div>
-                        <div v-else>
-                            <span>Tarea aun no subida</span>
-                        </div>
-                    </td>
-                    <td>
-                        <div v-if="item.tarea.length > 0">
-                            <button class="btnV" @click="estudianteTarea=item;getRespuestasTareas()">
-                                <feather-icon icon="FileTextIcon" svgClasses="h-4 w-4" class="ml-2" style="position: inherit;top:3px" />
-                                <span class="ml-2">Ver Tarea</span>
-                            </button>
-                        </div>
-                        <div v-else>
-                            <span>Tarea aun no subida</span>
-                        </div>
-                    </td>
-                    <td>
-                        <div v-if="item.tarea.length > 0">
-                            <span>{{ item.tarea[0].calificacion }}</span>
-                        </div>
-                        <div v-else>
-                            <span>0</span>
-                        </div>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+        <vs-table stripe :data="arregloEstudiantes">
+            <template slot="thead">
+                <vs-th>#</vs-th>
+                <vs-th>Estudiante</vs-th>
+                <vs-th>Fecha de entrega</vs-th>
+                <vs-th>Tarea</vs-th>
+                <vs-th>Calificación</vs-th>
+            </template>
+            <template slot-scope="{data}">
+                <vs-tr v-for="(item,key) in data" :key="key">
+                    <vs-td>{{ key + 1 }}</vs-td>
+                    <vs-td>{{ item.estudiante }}</vs-td>
+                    <vs-td>
+                        <span v-if="item.tarea.length > 0">{{ item.tarea[0].created_at }}</span>
+                        <span v-else>Tarea aun no subida</span>
+                    </vs-td>
+                    <vs-td>
+                        <vs-button v-if="item.tarea.length > 0" size="small" type="border" color="primary" icon-pack="feather" icon="icon-file-text" @click="estudianteTarea=item;getRespuestasTareas()">Ver tarea</vs-button>
+                        <span v-else>Tarea aun no subida</span>
+                    </vs-td>
+                    <vs-td>
+                        <span v-if="item.tarea.length > 0">{{ item.tarea[0].calificacion }}</span>
+                        <span v-else>0</span>
+                    </vs-td>
+                </vs-tr>
+            </template>
+        </vs-table>
         <!--MODALES-->
-        <vs-popup classContent="popup-example" title="Mostrar tarea" :active.sync="popupMostrarTarea">
-            <div>
-                <h4 class="title-informacion">Tarea enviada</h4>
-            </div>
+        <vs-popup classContent="popup-example" title="Tarea enviada" :active.sync="popupMostrarTarea">
             <DetalleTareasEnviadasVue @recharge="recharge" v-if="popupMostrarTarea" :arregloRespuestas="arregloRespuestas" :userDocente="userDocente" :estudianteTarea="estudianteTarea"/>
         </vs-popup>
     </div>
@@ -117,58 +97,3 @@ export default{
     },
 }
 </script>
-<style lang="scss">
-@import '@/assets/scss/general/general.scss';
-.styled-table {
-  border-collapse: collapse;
-  margin: 25px 0;
-  font-size: 0.9em;
-  font-family: sans-serif;
-  min-width: 100%;
-
-}
-.styled-table thead tr {
-  background-color: #EBF3F8;
-  color: #22262D;
-  text-align: left;
-}
-.styled-table th,
-.styled-table td {
-    padding: 12px 15px;
-}
-.styled-table tbody tr {
-  border-bottom: 1px solid #dddddd;
-}
-
-.styled-table tbody tr:nth-of-type(even) {
-  background-color: #f3f3f3;
-}
-
-.styled-table tbody tr:last-of-type {
-  border-bottom: 2px solid #009879;
-}
-.styled-table tbody tr.active-row {
-  font-weight: bold;
-  color: #009879;
-}
-/*ESTILOS BOTONES*/
-.btnV{
-    color:#3E4448;
-    background-color:#EBF3F8;
-    border: none;
-    padding: 5px 10px;
-    border-radius: 5px;
-    font-weight: 100;
-    font-size: 11px;
-    transition: 0.5s ease;
-    cursor: pointer;
-}
-.btnV:hover{
-    color: #3EA0EA;
-}
-.title-informacion{
-    background-color: var(--fondo);
-    padding: 10px;
-    color:var(--titulo)
-}
-</style>

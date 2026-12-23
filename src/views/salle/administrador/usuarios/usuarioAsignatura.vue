@@ -5,12 +5,12 @@
         <vs-list-header title="Docente"></vs-list-header>
         <vs-list-item title="Nombres"     :subtitle="user.nombres +' '+user.apellidos"></vs-list-item>
         <vs-list-item title="Cédula"     :subtitle="user.cedula"></vs-list-item>
-        <vs-list-item title="institucion" :subtitle="user.nombreInstitucion"></vs-list-item>
+        <vs-list-item title="Institución" :subtitle="user.nombreInstitucion"></vs-list-item>
       </vs-list>
     </div>
     <div class="vx-row">
         <div class="vx-col sm:w-1/2">
-            <vx-card title="Areas" class="mb-2">
+            <vx-card title="Áreas" class="mb-2">
                 <p>Seleccione el área:</p>
                 <vs-button class="m-2" type="border" @click="areaSelect(area_seleccionada = item)" v-for="(item, tr) in listaAreas" :key="tr"> {{item.nombre_area}}</vs-button>
             </vx-card>
@@ -32,7 +32,7 @@
             <vx-card title="Asignaturas seleccionadas:" class="vs-con-loading__container" id="div-asignaturas">
 
                 <!-- AREA BASICA DEBE MOSTRARSE POR DEFECTO  -->
-                <vs-list-header title="Área Fundamentales" color="primary"></vs-list-header>
+                <vs-list-header title="Áreas fundamentales" color="primary"></vs-list-header>
                 <span v-for="(itemB, trB) in asignaturasBasica" :key="trB">
                     <small class="p-2 m-1 asignatura-select"> {{itemB.nombre_asignatura}}
                         <vs-avatar class="asig-avatar-normal" color="success" icon-pack="feather" icon="icon-check" size="18px"></vs-avatar>
@@ -41,7 +41,7 @@
                 <!-- AREA BASICA DEBE MOSTRARSE POR DEFECTO  -->
                 <div v-if="asignaturasDocente.length > 0">
                     <div v-for="(item, tr) in areasDocente" :key="tr">
-                        <vs-list-header :title="'Area '+ item.nombre_area" color="primary"></vs-list-header>
+                        <vs-list-header :title="'Área '+ item.nombre_area" color="primary"></vs-list-header>
                         <span v-for="(itemD, trD) in asignaturasDocente" :key="trD">
                             <!-- <vs-list-item :subtitle="itemD.nombre_asignatura" v-if="item.id_area ==itemD.id_area">
                                 <vs-button icon-pack="feather" icon="icon-trash" size="small" color="danger"></vs-button>

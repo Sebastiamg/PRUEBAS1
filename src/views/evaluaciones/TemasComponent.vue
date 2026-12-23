@@ -1,13 +1,11 @@
 <template>
     <div class="tm">
         <encabezado-curso titulo="Temas" subtitulo="Organiza las preguntas de tus evaluaciones por tema, unidad y destreza." icono="TagIcon" color="violeta" regresar-a="/bancopreguntas">
-            <button v-if="Filtroasignatura" type="button" class="tm-btn tm-btn-pri" @click="abrirModalCrear()">
-                <feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Crear tema
-            </button>
+            <vs-button v-if="Filtroasignatura" color="primary" icon-pack="feather" icon="icon-plus" @click="abrirModalCrear()">Crear tema</vs-button>
         </encabezado-curso>
 
         <!-- Asignatura -->
-        <div class="tm-tarjeta tm-filtro">
+        <vx-card class="tm-filtro">
             <label class="tm-label" for="tm-asignatura">Asignatura</label>
             <v-select
                 input-id="tm-asignatura"
@@ -17,71 +15,72 @@
                 :dir="$vs.rtl ? 'rtl' : 'ltr'"
                 @input="onAsignaturaChange()"
             />
-        </div>
+        </vx-card>
 
         <!-- Sin asignatura -->
-        <div v-if="!Filtroasignatura" class="tm-estado">
-            <span class="tm-estado-icono"><feather-icon icon="TagIcon" svgClasses="w-6 h-6" /></span>
-            <p class="tm-estado-titulo">Elige una asignatura para comenzar</p>
-            <p class="tm-desc">Aquí verás y gestionarás los temas de esa asignatura.</p>
-        </div>
+        <vx-card v-if="!Filtroasignatura">
+            <div class="tm-estado">
+                <feather-icon icon="TagIcon" svgClasses="w-8 h-8" class="tm-estado-icono" />
+                <p class="tm-estado-titulo">Elige una asignatura para comenzar</p>
+                <p class="tm-desc">Aquí verás y gestionarás los temas de esa asignatura.</p>
+            </div>
+        </vx-card>
 
         <template v-else>
             <!-- Barra de herramientas -->
             <div class="tm-barra">
                 <p class="tm-total">{{ temas.length }} {{ temas.length === 1 ? 'tema' : 'temas' }} · <span class="tm-asig">{{ Filtroasignatura.label }}</span></p>
                 <div class="tm-barra-acciones">
-                    <div v-if="temas.length > 6" class="tm-buscar">
-                        <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="tm-buscar-icono" />
-                        <input v-model="texto" type="search" class="tm-buscar-input" placeholder="Buscar tema…" aria-label="Buscar tema">
-                    </div>
-                    <button type="button" class="tm-btn tm-btn-sec" @click="$router.push('/bancopreguntas')"><feather-icon icon="EditIcon" svgClasses="w-4 h-4" /> Crear preguntas</button>
-                    <button type="button" class="tm-btn tm-btn-sec" title="Volver a cargar los temas" @click="filtroTemas()"><feather-icon icon="RefreshCwIcon" svgClasses="w-4 h-4" /> Refrescar</button>
-                    <button v-if="temas.length > 0" type="button" class="tm-btn tm-btn-sec" @click="exportarTemas"><feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /> Exportar Excel</button>
+                    <vs-input v-if="temas.length > 6" v-model="texto" icon-pack="feather" icon="icon-search" class="tm-buscar" placeholder="Buscar tema…" aria-label="Buscar tema" />
+                    <vs-button type="border" color="primary" icon-pack="feather" icon="icon-edit" @click="$router.push('/bancopreguntas')">Crear preguntas</vs-button>
+                    <vs-button type="border" color="primary" icon-pack="feather" icon="icon-refresh-cw" title="Volver a cargar los temas" @click="filtroTemas()">Refrescar</vs-button>
+                    <vs-button v-if="temas.length > 0" type="border" color="primary" icon-pack="feather" icon="icon-download" @click="exportarTemas">Exportar Excel</vs-button>
                 </div>
             </div>
 
-            <div v-if="!temas.length" class="tm-estado">
-                <span class="tm-estado-icono"><feather-icon icon="TagIcon" svgClasses="w-6 h-6" /></span>
-                <p class="tm-estado-titulo">Esta asignatura aún no tiene temas</p>
-                <p class="tm-desc">Pulsa «Crear tema» para agregar el primero.</p>
-            </div>
-            <div v-else-if="!filtrados.length" class="tm-estado">
-                <p class="tm-estado-titulo">No hay temas que coincidan con la búsqueda</p>
-            </div>
+            <vx-card v-if="!temas.length">
+                <div class="tm-estado">
+                    <feather-icon icon="TagIcon" svgClasses="w-8 h-8" class="tm-estado-icono" />
+                    <p class="tm-estado-titulo">Esta asignatura aún no tiene temas</p>
+                    <p class="tm-desc">Pulsa «Crear tema» para agregar el primero.</p>
+                </div>
+            </vx-card>
+            <vx-card v-else-if="!filtrados.length">
+                <div class="tm-estado">
+                    <feather-icon icon="SearchIcon" svgClasses="w-8 h-8" class="tm-estado-icono" />
+                    <p class="tm-estado-titulo">No hay temas que coincidan con la búsqueda</p>
+                </div>
+            </vx-card>
             <template v-else>
                 <ul class="tm-lista">
-                    <li v-for="tr in visibles" :key="tr.id" class="tm-item">
-                        <span class="tm-item-icono"><feather-icon icon="TagIcon" svgClasses="w-5 h-5" /></span>
-                        <div class="tm-item-texto">
-                            <h3 class="tm-item-nombre">{{ tr.label }}</h3>
-                            <p class="tm-chips">
-                                <span class="tm-chip tm-chip-azul">Unidad {{ tr.unidad }}</span>
-                                <span v-if="tr.clasificacion && tr.clasificacion != 'null'" class="tm-chip tm-chip-verde" :title="tr.clasificacion">{{ tr.clasificacion }}</span>
-                                <span class="tm-chip">#{{ tr.id }}</span>
-                            </p>
-                        </div>
-                        <div class="tm-item-acciones">
-                            <button type="button" class="tm-btn tm-btn-sec" title="Editar tema" @click="editarFormulario(tr); popupEditTema=true"><feather-icon icon="EditIcon" svgClasses="w-4 h-4" /> Editar</button>
-                            <button type="button" class="tm-icono-btn" title="Eliminar tema" aria-label="Eliminar tema" @click="id_tema=tr.id; itemTemas=tr; openConfirm();"><feather-icon icon="Trash2Icon" svgClasses="w-4 h-4" /></button>
-                        </div>
+                    <li v-for="tr in visibles" :key="tr.id" class="tm-li">
+                        <vx-card class="tm-item">
+                            <div class="tm-item-int">
+                                <vs-avatar color="primary" icon-pack="feather" icon="icon-tag" class="tm-item-icono" />
+                                <div class="tm-item-texto">
+                                    <h3 class="tm-item-nombre">{{ tr.label }}</h3>
+                                    <div class="tm-chips">
+                                        <vs-chip color="primary">Unidad {{ tr.unidad }}</vs-chip>
+                                        <vs-chip v-if="tr.clasificacion && tr.clasificacion != 'null'" color="success" :title="tr.clasificacion">{{ tr.clasificacion }}</vs-chip>
+                                        <vs-chip>#{{ tr.id }}</vs-chip>
+                                    </div>
+                                </div>
+                                <div class="tm-item-acciones">
+                                    <vs-button type="border" color="primary" icon-pack="feather" icon="icon-edit" title="Editar tema" @click="editarFormulario(tr); popupEditTema=true">Editar</vs-button>
+                                    <vs-button type="flat" color="danger" icon-pack="feather" icon="icon-trash-2" title="Eliminar tema" aria-label="Eliminar tema" @click="id_tema=tr.id; itemTemas=tr; openConfirm();" />
+                                </div>
+                            </div>
+                        </vx-card>
                     </li>
                 </ul>
-                <div v-if="totalPaginas > 1" class="tm-pag" role="navigation" aria-label="Paginación">
-                    <button type="button" class="tm-pag-btn" :disabled="pagina === 1" aria-label="Página anterior" @click="pagina--"><feather-icon icon="ChevronLeftIcon" svgClasses="w-4 h-4" /></button>
-                    <span class="tm-pag-texto">Página {{ pagina }} de {{ totalPaginas }}</span>
-                    <button type="button" class="tm-pag-btn" :disabled="pagina === totalPaginas" aria-label="Página siguiente" @click="pagina++"><feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" /></button>
-                </div>
+                <vs-pagination v-if="totalPaginas > 1" :total="totalPaginas" v-model="pagina" class="tm-pag" />
             </template>
         </template>
 
         <!-- Modal agregar -->
         <vs-popup class="tm-popup" title="Agregar tema" :active.sync="popupAddTema">
-            <div class="tm-form">
-                <div class="tm-campo">
-                    <label class="tm-label" for="tm-nombre">Nombre del tema *</label>
-                    <input id="tm-nombre" v-model="tema.nombre" type="text" class="tm-input" placeholder="Nombre del tema" autocomplete="off">
-                </div>
+            <div v-if="popupAddTema" class="tm-form">
+                <vs-input v-model="tema.nombre" class="w-full" label="Nombre del tema *" placeholder="Nombre del tema" autocomplete="off" />
                 <div class="tm-campo">
                     <label class="tm-label">Asignatura</label>
                     <v-select v-model="tema.asignatura" :options="asignaturas" :dir="$vs.rtl ? 'rtl' : 'ltr'" @input="getUnidadesAsignatura()" disabled />
@@ -91,24 +90,18 @@
                     <label class="tm-label">Unidad *</label>
                     <v-select v-model="tema.unidad" :options="unidades_asignatura" placeholder="Elige la unidad" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
                 </div>
-                <div class="tm-campo">
-                    <label class="tm-label" for="tm-destreza">Destreza / indicador (opcional)</label>
-                    <input id="tm-destreza" v-model="tema.clasificacion" type="text" class="tm-input" placeholder="Ej.: LL.3.1.1" autocomplete="off">
-                </div>
+                <vs-input v-model="tema.clasificacion" class="w-full" label="Destreza / indicador (opcional)" placeholder="Ej.: LL.3.1.1" autocomplete="off" />
                 <div class="tm-form-pie">
-                    <button type="button" class="tm-btn tm-btn-sec" @click="popupAddTema = false">Cancelar</button>
-                    <button type="button" class="tm-btn tm-btn-pri" @click="agregar()"><feather-icon icon="SaveIcon" svgClasses="w-4 h-4" /> Guardar</button>
+                    <vs-button type="border" color="primary" @click="popupAddTema = false">Cancelar</vs-button>
+                    <vs-button color="primary" icon-pack="feather" icon="icon-save" @click="agregar()">Guardar</vs-button>
                 </div>
             </div>
         </vs-popup>
 
         <!-- Modal editar -->
         <vs-popup class="tm-popup" title="Editar tema" :active.sync="popupEditTema">
-            <div class="tm-form">
-                <div class="tm-campo">
-                    <label class="tm-label" for="tm-nombre-ed">Nombre del tema *</label>
-                    <input id="tm-nombre-ed" v-model="tema.nombre" type="text" class="tm-input" placeholder="Nombre del tema" autocomplete="off">
-                </div>
+            <div v-if="popupEditTema" class="tm-form">
+                <vs-input v-model="tema.nombre" class="w-full" label="Nombre del tema *" placeholder="Nombre del tema" autocomplete="off" />
                 <div class="tm-campo">
                     <label class="tm-label">Asignatura</label>
                     <v-select v-model="tema.asignatura" :options="asignaturas" :dir="$vs.rtl ? 'rtl' : 'ltr'" @input="getUnidadesAsignatura()" disabled />
@@ -117,13 +110,10 @@
                     <label class="tm-label">Unidad *</label>
                     <v-select v-model="tema.unidad" :options="unidades_asignatura" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
                 </div>
-                <div class="tm-campo">
-                    <label class="tm-label" for="tm-destreza-ed">Destreza / indicador (opcional)</label>
-                    <input id="tm-destreza-ed" v-model="tema.clasificacion" type="text" class="tm-input" placeholder="Ej.: LL.3.1.1" autocomplete="off">
-                </div>
+                <vs-input v-model="tema.clasificacion" class="w-full" label="Destreza / indicador (opcional)" placeholder="Ej.: LL.3.1.1" autocomplete="off" />
                 <div class="tm-form-pie">
-                    <button type="button" class="tm-btn tm-btn-sec" @click="popupEditTema = false">Cancelar</button>
-                    <button type="button" class="tm-btn tm-btn-pri" @click="editarTema(tema)"><feather-icon icon="SaveIcon" svgClasses="w-4 h-4" /> Guardar cambios</button>
+                    <vs-button type="border" color="primary" @click="popupEditTema = false">Cancelar</vs-button>
+                    <vs-button color="primary" icon-pack="feather" icon="icon-save" @click="editarTema(tema)">Guardar cambios</vs-button>
                 </div>
             </div>
         </vs-popup>
@@ -186,6 +176,10 @@
         watch: {
             texto(){ this.pagina = 1 },
             temas(){ if (this.pagina > this.totalPaginas) this.pagina = this.totalPaginas },
+        },
+        beforeDestroy(){
+            // vs-popup se mueve al body: se quita para que no quede abierto al navegar
+            this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
         },
         async created(){
             this.usuario = JSON.parse(localStorage.getItem('usuario'));
@@ -310,7 +304,7 @@
                     type: 'confirm',
                     color: 'danger',
                     title: `Confirmar`,
-                    text: '¿Está seguro de eliminar este tema y todas las preguntas que contenga?',
+                    text: '¿Seguro que quieres eliminar este tema y todas las preguntas que contenga?',
                     accept: this.eliminarTema
                 })
             },
@@ -444,102 +438,44 @@
     }
 </script>
 <style>
-/* Ventanas de crear y editar tema */
-.tm-popup .vs-popup { width: 520px; max-width: 96vw; border-radius: 16px; overflow: visible; background: #fff; }
-.tm-popup .vs-popup--header { border-radius: 16px 16px 0 0; background: #fff; border-bottom: 1px solid #e2e8f0; }
-.tm-popup .vs-popup--content { overflow: visible; margin: 0; padding: 18px 24px 22px; width: auto; border-radius: 0 0 16px 16px; }
-.tm-popup .vs-popup--title h3 { font-size: 1.05rem; font-weight: 600; color: #0f172a; }
+/* Ventanas de crear y editar tema: solo ancho y que la lista del selector no se recorte */
+.tm-popup .vs-popup { width: 520px; max-width: 96vw; }
+.tm-popup .vs-popup--content { overflow: visible; }
 .tm-popup .vs__dropdown-menu, .tm .vs__dropdown-menu { z-index: 9999; max-height: 300px; }
-body.theme-dark .tm-popup .vs-popup, body.theme-dark .tm-popup .vs-popup--content, body.theme-dark .tm-popup .vs-popup--header { background: #171e49 !important; }
-body.theme-dark .tm-popup .vs__actions button, body.theme-dark .tm-popup .vs__clear, body.theme-dark .tm .vs__actions button, body.theme-dark .tm .vs__clear { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-body.theme-dark .tm .vs__clear svg, body.theme-dark .tm .vs__open-indicator, body.theme-dark .tm-popup .vs__open-indicator { fill: #c2c6dc !important; }
-body.theme-dark .tm .vs--disabled .vs__actions *, body.theme-dark .tm-popup .vs--disabled .vs__actions *, body.theme-dark .tm-popup .vs--disabled .feather-icon { background: transparent !important; }
-body.theme-dark .tm .vs__search, body.theme-dark .tm-popup .vs__search { color: #ebeefd; background: transparent; }
-body.theme-dark .tm-popup .vs--disabled .vs__dropdown-toggle { opacity: .7; }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .tm-popup .vs-popup { background: #171e49; }
-body.theme-dark .tm-popup .vs-popup--header { background: #171e49; border-bottom: 1px solid #414561; }
-body.theme-dark .tm-popup .vs-popup--title h3 { color: #ebeefd; }
-/* ==== fin modo oscuro ==== */
+/* selector deshabilitado: sin cuadros blancos en modo oscuro */
+.tm-popup .vs--disabled .vs__search, .tm-popup .vs--disabled .vs__clear, .tm-popup .vs--disabled .vs__open-indicator, .tm-popup .vs--disabled .vs__dropdown-toggle { background: transparent; }
 </style>
 
 <style scoped>
-.tm { color: #0f172a; }
-.tm-label { display: block; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; color: #475569; }
-.tm-desc { margin: 2px 0 0; font-size: 0.875rem; color: #64748b; }
-.tm-tarjeta { padding: 16px 18px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
-.tm-filtro { margin-bottom: 18px; max-width: 520px; }
-.tm-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; font-family: inherit; font-size: 0.85rem; font-weight: 600; border-radius: 10px; border: 1px solid transparent; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; white-space: nowrap; }
-.tm-btn-pri { color: #fff; background: #0284c7; }
-.tm-btn-pri:hover { background: #0369a1; }
-.tm-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
-.tm-btn-sec:hover { background: #f1f5f9; }
+/* Solo acomodo: tarjetas, botones, chips, campos y paginación son de Vuexy */
+.tm-label { display: block; margin-bottom: 6px; padding-left: 5px; font-size: 0.85rem; opacity: 0.7; }
+.tm-desc { margin: 2px 0 0; font-size: 0.875rem; opacity: 0.7; }
+.tm-filtro { max-width: 520px; margin-bottom: 16px; }
 .tm-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-.tm-total { margin: 0; font-size: 0.875rem; font-weight: 600; color: #64748b; }
-.tm-asig { color: #0369a1; }
+.tm-total { margin: 0; font-size: 0.875rem; font-weight: 600; opacity: 0.8; }
+.tm-asig { color: rgba(var(--vs-primary), 1); }
 .tm-barra-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.tm-buscar { position: relative; }
-.tm-buscar-icono { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
-.tm-buscar-input { width: 200px; height: 36px; padding: 0 12px 0 32px; font-family: inherit; font-size: 0.85rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; }
-.tm-buscar-input:focus { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
-.tm-estado { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 36px 16px; text-align: center; background: #fff; border: 1px dashed #cbd5e1; border-radius: 16px; }
-.tm-estado-icono { display: grid; place-items: center; width: 48px; height: 48px; color: #94a3b8; background: #f1f5f9; border-radius: 999px; }
-.tm-estado-titulo { margin: 0; font-weight: 600; color: #334155; }
+.tm-buscar { width: 200px; }
+.tm-estado { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 0; text-align: center; }
+.tm-estado-icono { opacity: 0.5; }
+.tm-estado-titulo { margin: 0; font-weight: 600; }
 .tm-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.tm-item { display: flex; align-items: center; gap: 14px; padding: 12px 14px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-.tm-item:hover { border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08); }
-.tm-item-icono { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; color: #6d28d9; background: #f5f3ff; border-radius: 12px; }
+.tm-li { display: flex; }
+.tm-item { width: 100%; margin-bottom: 0; }
+.tm-item-int { display: flex; align-items: center; gap: 14px; }
+.tm-item-icono { flex-shrink: 0; }
 .tm-item-texto { flex: 1; min-width: 0; }
-.tm-item-nombre { margin: 0; font-size: 0.95rem; font-weight: 600; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
-.tm-chip { max-width: 260px; padding: 2px 10px; font-size: 0.74rem; font-weight: 600; color: #475569; background: #f1f5f9; border-radius: 999px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tm-chip-azul { color: #0369a1; background: #e0f2fe; }
-.tm-chip-verde { color: #047857; background: #ecfdf5; }
+.tm-item-nombre { margin: 0; font-size: 0.95rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .tm-item-acciones { flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
-.tm-icono-btn { display: grid; place-items: center; width: 36px; height: 36px; color: #94a3b8; background: none; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
-.tm-icono-btn:hover { color: #be123c; background: #fff1f2; border-color: #fecdd3; }
-.tm-pag { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; }
-.tm-pag-texto { font-size: 0.85rem; color: #64748b; }
-.tm-pag-btn { display: grid; place-items: center; width: 34px; height: 34px; color: #334155; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; }
-.tm-pag-btn:disabled { opacity: 0.4; cursor: default; }
+.tm-pag { margin-top: 18px; }
 .tm-form { display: flex; flex-direction: column; gap: 14px; }
 .tm-campo { display: flex; flex-direction: column; }
-.tm-ayuda { margin-top: 4px; font-size: 0.75rem; color: #94a3b8; }
-.tm-input { width: 100%; height: 40px; padding: 0 12px; font-family: inherit; font-size: 0.9rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; }
-.tm-input:focus { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
+.tm-ayuda { margin-top: 4px; font-size: 0.75rem; opacity: 0.7; }
 .tm-form-pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 @media (max-width: 640px) {
-  .tm-item { flex-wrap: wrap; }
+  .tm-item-int { flex-wrap: wrap; }
   .tm-item-acciones { width: 100%; justify-content: flex-end; }
-  .tm-buscar-input { width: 100%; }
-  .tm-buscar { flex: 1 1 100%; }
+  .tm-buscar { width: 100%; flex: 1 1 100%; }
 }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .tm { color: #ebeefd; }
-body.theme-dark .tm-label { color: #c2c6dc; }
-body.theme-dark .tm-desc { color: #c2c6dc; }
-body.theme-dark .tm-tarjeta { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .tm-btn-sec { color: #ebeefd; background: #171e49; border-color: #414561; }
-body.theme-dark .tm-btn-sec:hover { background: #222a5c; }
-body.theme-dark .tm-total { color: #c2c6dc; }
-body.theme-dark .tm-asig { color: hsl(201,75%,74%); }
-body.theme-dark .tm-buscar-icono { color: #9aa3c7; }
-body.theme-dark .tm-buscar-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .tm-estado { background: #171e49; border: 1px dashed #414561; }
-body.theme-dark .tm-estado-icono { color: #9aa3c7; background: #222a5c; }
-body.theme-dark .tm-estado-titulo { color: #ebeefd; }
-body.theme-dark .tm-item { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .tm-item:hover { border-color: hsla(199,70%,60%,.45); }
-body.theme-dark .tm-item-icono { color: hsl(263,75%,74%); background: hsla(250,100%,60%,.16); }
-body.theme-dark .tm-item-nombre { color: #ebeefd; }
-body.theme-dark .tm-chip { color: #c2c6dc; background: #222a5c; }
-body.theme-dark .tm-chip-azul { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
-body.theme-dark .tm-chip-verde { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
-body.theme-dark .tm-icono-btn { color: #9aa3c7; }
-body.theme-dark .tm-icono-btn:hover { color: hsl(345,75%,74%); background: hsla(356,100%,60%,.16); border-color: hsla(353,70%,60%,.45); }
-body.theme-dark .tm-pag-texto { color: #c2c6dc; }
-body.theme-dark .tm-pag-btn { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .tm-ayuda { color: #9aa3c7; }
-body.theme-dark .tm-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-/* ==== fin modo oscuro ==== */
 </style>

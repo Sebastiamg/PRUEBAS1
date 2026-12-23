@@ -14,7 +14,7 @@
                         <vs-divider></vs-divider>
                         <center>
                             <vx-tooltip style="display:inline-block" title="'Ver juego" color="success">
-                                <vs-button style="display:inline-block" radius icon-pack="feather" icon="icon-eye" color="success" @click="verJuegoCartas(item)"> </vs-button> &nbsp;
+                                <vs-button style="display:inline-block" radius icon-pack="feather" icon="icon-eye" color="primary" @click="verJuegoCartas(item)"> </vs-button> &nbsp;
                             </vx-tooltip>
                             <!-- <vx-tooltip style="display:inline-block" :title="'Editar '+ item.nombre_tipo_juego" color="warning">
                                 <vs-button style="display:inline-block" radius icon-pack="feather" icon="icon-edit" color="warning" @click="editarTipoJuego(item)"> </vs-button>

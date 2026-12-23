@@ -2,17 +2,17 @@
 <div>
     <div class="vx-row text-center mt-2 cj-pasos">
         <div class="vx-col md:w-1/3" align="center">
-            <button class="btnwizardSelect" id="btnNav1">1</button><br>
+            <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 1 ? 'primary' : (tabActivo > 1 ? 'success' : 'rgb(190,190,190)')" text="1" /><br>
             Juego
         </div>
 
         <div class="vx-col md:w-1/3" align="center">
-            <button class="btnwizard" id="btnNav2">2</button><br>
+            <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 2 ? 'primary' : (tabActivo > 2 ? 'success' : 'rgb(190,190,190)')" text="2" /><br>
             Preguntas
         </div>
 
         <div class="vx-col md:w-1/3" align="center">
-            <button class="btnwizard" id="btnNav3">3</button><br>
+            <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 3 ? 'primary' : (tabActivo > 3 ? 'success' : 'rgb(190,190,190)')" text="3" /><br>
             Ficha técnica
         </div>
     </div>
@@ -36,7 +36,7 @@
             </div>
 
             <div class="vx-col md:w-1/2 w-full mt-5">
-                <vs-input label="Título juego" v-model="juego.nombre_juego" class="w-full" />
+                <vs-input label="Título del juego" v-model="juego.nombre_juego" class="w-full" />
             </div>
             <div class="vx-col md:w-1/2 w-full mt-5">
                 <vs-input label="Descripción" v-model="juego.descripcion_juego" class="w-full" />
@@ -47,7 +47,7 @@
             </div>
 
             <div class="vx-col md:w-1/3 w-full mt-5">
-                <vs-input type="number" min="1" label="Duración(minutos)" v-model="juego.duracion" class="w-full" />
+                <vs-input type="number" min="1" label="Duración (minutos)" v-model="juego.duracion" class="w-full" />
             </div>
 
             <div class="vx-col md:w-1/3 w-full mt-5">
@@ -60,7 +60,7 @@
             <vs-divider></vs-divider>
 
             <div class="vx-col md:w-1/2 w-full text-left cj-pie">
-                <vs-button type="border" color="dark" @click="volverJuegos()">Volver</vs-button>
+                <vs-button type="border" color="primary" @click="volverJuegos()">Volver</vs-button>
             </div>
             <div class="vx-col md:w-1/2 w-full text-right cj-pie">
                 <vs-button type="filled" v-if="juego.id_juego==='' || juego.id_juego===undefined" @click="agregarJuego(1); pintartab(1)">Siguiente</vs-button>
@@ -73,9 +73,9 @@
     <div v-if="tabActivo===2">
         <vx-card>
             <vs-button color="primary" @click="cambiaVista()" v-if="view_op == 2">Agregar pregunta</vs-button>
-            <vs-button color="success" @click="cambiaVista()" v-if="view_op == 1">Ver preguntas</vs-button> <br><br>
-            <span>Total preguntas: &nbsp;<b>&nbsp; {{preguntas.length}}</b></span>
-            <div v-if="view_op == 1" style="margin-top:50px">
+            <vs-button color="primary" @click="cambiaVista()" v-if="view_op == 1">Ver preguntas</vs-button>
+            <span class="ml-3">Total de preguntas: <b>{{preguntas.length}}</b></span>
+            <div v-if="view_op == 1" class="mt-4">
                 <div class="pregunta m-4">
                     <div class="vx-row mb-3">
                         <div class="vx-col md:w-1/2 w-full mt-2">
@@ -91,8 +91,8 @@
                                 </div>
                                 <label v-if="file0 == '' &&  img_db0 == '' ">
                                     <input style="display:none" id="file0" ref="file0" accept="image/png, image/gif, image/jpeg, image/gif, image/jpg" type="file" @change="imagenPregunta(0)" />
-                                    <vs-button icon-pack="feather" icon="icon-image" color="dark" type="border" @click="$refs.file0.click()">Seleccionar imagen <small>(opcional)</small></vs-button>
-                                    <p><small> Tamaño máximo: {{limiteMegas}} mb. </small></p>
+                                    <vs-button icon-pack="feather" icon="icon-image" color="primary" type="border" @click="$refs.file0.click()">Seleccionar imagen <small>(opcional)</small></vs-button>
+                                    <p><small> Tamaño máximo: {{limiteMegas}} MB. </small></p>
                                 </label>
                                 <div class="v-row text-left" v-if="porcentaje0 > 0">
                                     <vs-progress style="height:20px" :percent="porcentaje0" color="success"> {{porcentaje0}}% </vs-progress>
@@ -114,7 +114,7 @@
                 </div>
                 <div class="opciones-pregunta">
                     <div class="vx-row m-2 p-1">
-                        <vs-divider>Opción 1 - requerida</vs-divider>
+                        <vs-divider class="cj-op-titulo">Opción 1 - requerida</vs-divider>
                         <div class="vx-col md:w-1/3">
                             <label>¿Respuesta correcta?</label>
                             <vs-checkbox v-model="id_check1" class="p-2 m-2 border" color="success">Si</vs-checkbox>
@@ -133,8 +133,8 @@
                                 </div>
                                 <label v-if="file1 == '' &&  img_db1 == '' ">
                                     <input style="display:none" id="file1" ref="file1" accept="image/png, image/gif, image/jpeg, image/gif, image/jpg" type="file" @change="imagenPregunta(1)" />
-                                    <vs-button icon-pack="feather" icon="icon-image" color="dark" type="border" @click="$refs.file1.click()">Seleccionar imagen <small>(opcional)</small></vs-button>
-                                    <p><small> Tamaño máximo: {{limiteMegas}} mb. </small></p>
+                                    <vs-button icon-pack="feather" icon="icon-image" color="primary" type="border" @click="$refs.file1.click()">Seleccionar imagen <small>(opcional)</small></vs-button>
+                                    <p><small> Tamaño máximo: {{limiteMegas}} MB. </small></p>
                                 </label>
                                 <div class="v-row text-left" v-if="porcentaje1 > 0">
                                     <vs-progress style="height:20px" :percent="porcentaje1" color="success"> {{porcentaje1}}% </vs-progress>
@@ -154,7 +154,7 @@
                         </center>
                     </div>
                     <div class="vx-row m-2 p-1">
-                        <vs-divider>Opción 2 - requerida</vs-divider>
+                        <vs-divider class="cj-op-titulo">Opción 2 - requerida</vs-divider>
                         <div class="vx-col md:w-1/3">
                             <label>¿Respuesta correcta?</label>
                             <vs-checkbox v-model="id_check2" class="p-2 m-2 border" color="success">Si</vs-checkbox>
@@ -173,8 +173,8 @@
                                 </div>
                                 <label v-if="file2 == '' &&  img_db2 == '' ">
                                     <input style="display:none" id="file2" ref="file2" accept="image/png, image/gif, image/jpeg, image/gif, image/jpg" type="file" @change="imagenPregunta(2)" />
-                                    <vs-button icon-pack="feather" icon="icon-image" color="dark" type="border" @click="$refs.file2.click()">Seleccionar imagen <small>(opcional)</small></vs-button>
-                                    <p><small> Tamaño máximo: {{limiteMegas}} mb. </small></p>
+                                    <vs-button icon-pack="feather" icon="icon-image" color="primary" type="border" @click="$refs.file2.click()">Seleccionar imagen <small>(opcional)</small></vs-button>
+                                    <p><small> Tamaño máximo: {{limiteMegas}} MB. </small></p>
                                 </label>
                                 <div class="v-row text-left" v-if="porcentaje2 > 0">
                                     <vs-progress style="height:20px" :percent="porcentaje2" color="success"> {{porcentaje2}}% </vs-progress>
@@ -194,7 +194,7 @@
                         </center>
                     </div>
                     <div class="vx-row m-2 p-1">
-                        <vs-divider>Opción 3</vs-divider>
+                        <vs-divider class="cj-op-titulo">Opción 3</vs-divider>
                         <div class="vx-col md:w-1/3">
                             <label>¿Respuesta correcta?</label>
                             <vs-checkbox v-model="id_check3" class="p-2 m-2 border" color="success">Si</vs-checkbox>
@@ -213,8 +213,8 @@
                                 </div>
                                 <label v-if="file3 == '' &&  img_db3 == ''  ">
                                     <input style="display:none" id="file3" ref="file3" accept="image/png, image/gif, image/jpeg, image/gif, image/jpg" type="file" @change="imagenPregunta(3)" />
-                                    <vs-button icon-pack="feather" icon="icon-image" color="dark" type="border" @click="$refs.file3.click()">Seleccionar imagen <small>(opcional)</small></vs-button>
-                                    <p><small> Tamaño máximo: {{limiteMegas}} mb. </small></p>
+                                    <vs-button icon-pack="feather" icon="icon-image" color="primary" type="border" @click="$refs.file3.click()">Seleccionar imagen <small>(opcional)</small></vs-button>
+                                    <p><small> Tamaño máximo: {{limiteMegas}} MB. </small></p>
                                 </label>
                                 <div class="v-row text-left" v-if="porcentaje3 > 0">
                                     <vs-progress style="height:20px" :percent="porcentaje3" color="success"> {{porcentaje3}}% </vs-progress>
@@ -231,7 +231,7 @@
                         </div>
                     </div>
                     <div class="vx-row m-2 p-1">
-                        <vs-divider>Opción 4</vs-divider>
+                        <vs-divider class="cj-op-titulo">Opción 4</vs-divider>
                         <div class="vx-col md:w-1/3">
                             <label>¿Respuesta correcta?</label>
                             <vs-checkbox v-model="id_check4" class="p-2 m-2 border" color="success">Si</vs-checkbox>
@@ -250,8 +250,8 @@
                                 </div>
                                 <label v-if="file4 == '' &&  img_db4 == '' ">
                                     <input style="display:none" id="file4" ref="file4" accept="image/png, image/gif, image/jpeg, image/gif, image/jpg" type="file" @change="imagenPregunta(4)" />
-                                    <vs-button icon-pack="feather" icon="icon-image" color="dark" type="border" @click="$refs.file4.click()">Seleccionar imagen <small>(opcional)</small></vs-button>
-                                    <p><small> Tamaño máximo: {{limiteMegas}} mb. </small></p>
+                                    <vs-button icon-pack="feather" icon="icon-image" color="primary" type="border" @click="$refs.file4.click()">Seleccionar imagen <small>(opcional)</small></vs-button>
+                                    <p><small> Tamaño máximo: {{limiteMegas}} MB. </small></p>
                                 </label>
                                 <div class="v-row text-left" v-if="porcentaje4 > 0">
                                     <vs-progress style="height:20px" :percent="porcentaje4" color="success"> {{porcentaje4}}% </vs-progress>
@@ -296,7 +296,7 @@
                                             <tr>
                                                 <th width="10%"></th>
                                                 <th width="10%">opción</th>
-                                                <th>imagen</th>
+                                                <th>Imagen</th>
                                                 <th>respuesta</th>
                                             </tr>
                                         </thead>
@@ -306,7 +306,7 @@
                                                     <span>{{indexop+1}}</span>                                                    
                                                 </td>
                                                 <td>
-                                                    <vs-button v-if="op.tipo_opcion == 1" size="small" icon-pack="feather" icon="icon-check" color="success"></vs-button>
+                                                    <vs-button v-if="op.tipo_opcion == 1" size="small" icon-pack="feather" icon="icon-check" color="primary"></vs-button>
                                                     <vs-button v-if="op.tipo_opcion == 0" size="small" icon-pack="feather" icon="icon-x" color="danger"></vs-button>
                                                 </td>
                                                 <td>
@@ -318,7 +318,7 @@
                                     </table>
                                 </vs-td>
                                 <vs-td>
-                                    <vs-button class="mb-4 m-1" color="success" type="filled" @click="editarPreguntaJuego(2,tr)">Editar</vs-button>
+                                    <vs-button class="mb-4 m-1" color="primary" type="filled" @click="editarPreguntaJuego(2,tr)">Editar</vs-button>
                                 </vs-td>
                             </vs-tr>
                         </template>
@@ -329,7 +329,7 @@
             <div class="vx-row w-full">
                 <vs-divider></vs-divider>
                 <div class="vx-col sm:w-1/2 w-full text-left cj-pie">
-                    <vs-button type="border" color="dark" @click="tabActivo=1; pintartab(1)">Atrás</vs-button>
+                    <vs-button type="border" color="primary" @click="tabActivo=1; pintartab(1)">Atrás</vs-button>
                 </div>
                 <div class="vx-col sm:w-1/2 w-full text-right cj-pie">
                     <vs-button type="filled" @click="tabActivo=3; getFicha(); pintartab(3)">Siguiente</vs-button>
@@ -377,7 +377,7 @@
             </div>
 
             <div class="vx-col sm:w-1/3 w-full">
-                <span>Intencion didáctica</span>
+                <span>Intención didáctica</span>
             </div>
             <div class="vx-col sm:w-2/3 w-full">
                 <vs-textarea v-model="datos_ficha.intencion_didactica" class="mb-6 w-full"></vs-textarea>
@@ -400,10 +400,10 @@
             <vs-divider></vs-divider>
 
             <div class="vx-col sm:w-1/2 w-full text-left cj-pie">
-                <vs-button type="border" color="dark" @click="editarJuego(2); pintartab(2)">Atrás</vs-button>
+                <vs-button type="border" color="primary" @click="editarJuego(2); pintartab(2)">Atrás</vs-button>
             </div>
             <div class="vx-col sm:w-1/2 w-full text-right cj-pie">
-                <vs-button type="filled" @click="guardarFicha(3);">Guardar Ficha</vs-button>
+                <vs-button type="filled" @click="guardarFicha(3);">Guardar ficha</vs-button>
             </div>
 
         </div>
@@ -1063,6 +1063,18 @@ export default {
         },
         deleteImagen(item, val, id_update) {
             let me = this;
+            me.$vs.dialog({
+                type: 'confirm',
+                color: 'danger',
+                title: 'Eliminar imagen',
+                text: '¿Seguro que quieres eliminar esta imagen? Esta acción no se puede deshacer.',
+                acceptText: 'Eliminar',
+                cancelText: 'Cancelar',
+                accept: () => me.confirmarDeleteImagen(item, val, id_update)
+            })
+        },
+        confirmarDeleteImagen(item, val, id_update) {
+            let me = this;
             let formData = new FormData();
             me.$vs.loading();
             if (val == 0) {
@@ -1200,27 +1212,6 @@ export default {
 </script>
 
 <style>
-.btnwizard {
-    width: 65px;
-    height: 65px;
-    font-size: 22px;
-    padding: 0px;
-    border-radius: 100%;
-    border: 2px solid rgb(29, 90, 182);
-    background-color: white;
-    color: rgb(29, 90, 182);
-}
-
-.btnwizardSelect {
-    width: 65px;
-    height: 65px;
-    font-size: 22px;
-    padding: 0px;
-    border-radius: 100%;
-    border: 2px solid rgb(29, 90, 182);
-    background-color: rgb(29, 90, 182);
-    color: white;
-}
 
 .preguntasList:hover {
     color: rgb(36, 87, 226);
@@ -1233,9 +1224,14 @@ export default {
     /* display: inline-block; */
     padding: 6px;
     cursor: pointer;
-}
+}/* Opciones de respuesta: una tarjeta por opción, con su título visible y los controles alineados */
+.opciones-pregunta > .vx-row, .pregunta > .vx-row { margin: 0 0 12px !important; padding: 8px 12px 14px !important; border: 1px solid #e2e8f0; border-radius: 12px; align-items: flex-start; }
+.opciones-pregunta .vs-divider.cj-op-titulo { display: flex !important; margin: 4px 0 10px !important; font-weight: 600; }
+.opciones-pregunta .vx-col > label { display: block; margin-bottom: 4px; font-size: 0.82rem; font-weight: 600; }
+.borde-unidad { border-radius: 10px; text-align: center; }
+body.theme-dark .opciones-pregunta > .vx-row, body.theme-dark .pregunta > .vx-row { border-color: #414561; }
 /* ==== modo oscuro (generado) ==== */
-body.theme-dark .btnwizard { background-color: #171e49; }
+
 body.theme-dark .borde-unidad { border: 1px dashed #414561; }
 /* ==== fin modo oscuro ==== */
 </style>

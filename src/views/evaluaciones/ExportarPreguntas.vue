@@ -32,8 +32,8 @@
             </ul>
           </vs-divider>
           <div class="flex">
-            <vs-button @click="ExportToDoc()"  color="#3dd495"  gradient-color-secondary="rgb(130, 207, 23)" type="gradient"><i class="fa-solid fa-download"></i><span class="ml-2">Exportar</span></vs-button>
-            <!-- <vs-button @click="exportAll()"  color="#7DB6B6"  gradient-color-secondary="rgb(130, 207, 23)" type="gradient" class="ml-2"><i class="fa-solid fa-cloud-arrow-down"></i><span class="ml-2">Exportar Todo</span></vs-button> -->
+            <vs-button @click="ExportToDoc()" color="primary" icon-pack="feather" icon="icon-download">Exportar</vs-button>
+            <!-- <vs-button @click="exportAll()"  color="primary" type="filled" class="ml-2"><i class="fa-solid fa-cloud-arrow-down"></i><span class="ml-2">Exportar Todo</span></vs-button> -->
             <vs-chip class="ml-2 mt-2" color="primary">Total temas: {{ preguntas.length }}</vs-chip>
           </div>
         </div>

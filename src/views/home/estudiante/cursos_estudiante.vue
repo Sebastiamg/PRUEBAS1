@@ -3,7 +3,7 @@
         <vs-list>
             <div style="display:flex;">
                 <vs-input placeholder="Codido del Curso" class="mr-2" v-model="codigoCurso" />
-                <vs-button type="relief" color="success" @click="btn_asociarEstudiante()"> Asignar Curso</vs-button>
+                <vs-button type="relief" color="primary" @click="btn_asociarEstudiante()"> Asignar Curso</vs-button>
             </div>
             <br>
             <vs-chip color="primary">

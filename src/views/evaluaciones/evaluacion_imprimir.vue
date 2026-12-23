@@ -47,13 +47,13 @@
                         <vs-radio v-for="(grupos_g, key) in evaluaciones[0].grupos_evaluacion" :key="key" v-model="radios1" v-bind:vs-value="grupos_g" class="m-3" @input="verPreguntasEvaluacionGrupos()">
                             Grupo {{grupos_g}}
                         </vs-radio>
-                        <vs-button v-if="usuario.id_group === 6"  color="primary" class="ml-6" style="display: inline-block;" @click="verPreguntasEvaluacionGrupos()"><ion-icon name="shuffle-outline"></ion-icon> Nueva combinación</vs-button>
-                        <vs-button color="warning" class="ml-6" style="display: inline-block;" @click="imprimirEval()">Generar reporte</vs-button>
+                        <vs-button v-if="usuario.id_group === 6" color="primary" class="ml-6" style="display: inline-block;" icon-pack="feather" icon="icon-shuffle" @click="verPreguntasEvaluacionGrupos()">Nueva combinación</vs-button>
+                        <vs-button color="primary" class="ml-6" style="display: inline-block;" icon-pack="feather" icon="icon-printer" @click="imprimirEval()">Generar reporte</vs-button>
                         <vs-button v-if="usuario.id_group === 4" color="primary" type="border" class="ml-4" @click="$router.push('/estudiante/evaluaciones')"><b>← Volver</b></vs-button>
                         <vs-button v-else color="primary" type="border" class="ml-4" @click="$router.go(-1)"><b>← Volver</b></vs-button>
                     </ul>
                     <ul align="center" class="mt-2 mb-0" v-else>
-                        <vs-button color="warning" class="ml-6" style="display: inline-block;" @click="imprimirEval()">Imprimir</vs-button>
+                        <vs-button color="primary" class="ml-6" style="display: inline-block;" icon-pack="feather" icon="icon-printer" @click="imprimirEval()">Imprimir</vs-button>
                         <vs-button v-if="usuario.id_group === 4" color="primary" type="border" class="ml-4" @click="$router.push('/estudiante/evaluaciones')"><b>← Volver</b></vs-button>
                         <vs-button v-else color="primary" type="border" class="ml-4" @click="$router.go(-1)"><b>← Volver</b></vs-button>
                     </ul>
@@ -100,10 +100,10 @@
                                 <!-----PREGUNTAS ESCRITAS---->
                                 <div v-if="item.id_tipo_pregunta===2 || item.id_tipo_pregunta===6">
                                     <div v-for="(itemop, index1) in item.opciones" :key="index1">
-                                        <textarea disabled="true" v-bind:placeholder="item.respuesta" class="w-full respAbierta inputRespuesta" />
+                                        <vs-textarea disabled :placeholder="item.respuesta" height="80px" class="w-full" />
                                     </div>
                                     <div v-if="item.opciones.length <= 0">
-                                        <textarea disabled="true" v-bind:placeholder="item.respuesta" class="w-full respAbierta inputRespuesta" />
+                                        <vs-textarea disabled :placeholder="item.respuesta" height="80px" class="w-full" />
                                     </div>
                                 </div>
                             </div>
@@ -111,7 +111,7 @@
                     </div>
                     <div v-if="preguntas.items===undefined"></div>
                     <div v-else>
-                        <vs-pagination class="mt-6 oculto-impresion" color="success" v-if="iniciarActivo===true" :total="preguntas.items.length" v-model="currentx" @input="verPreguntaSelec(currentx-1)"></vs-pagination>
+                        <vs-pagination class="mt-6 oculto-impresion" color="primary" v-if="iniciarActivo===true" :total="preguntas.items.length" v-model="currentx" @input="verPreguntaSelec(currentx-1)"></vs-pagination>
                     </div>
                 </div>
             </div>
@@ -275,7 +275,7 @@ export default {
                             var pregOpcion = response.data.items;
                             if (pregOpcion === undefined) {
                                 me.$vs.notify({
-                                    text: 'Esta evaluación aun no tiene preguntas asignadas',
+                                    text: 'Esta evaluación aún no tiene preguntas asignadas',
                                     color: 'warning',
                                     iconPack: 'feather'
                                 })
@@ -295,7 +295,7 @@ export default {
                             console.log(error);
                         })
                     } else {
-                        alert('No existen preguntas para esta evaluación');
+                        me.$vs.notify({ text: 'No existen preguntas para esta evaluación.', color: 'warning', iconPack: 'feather', icon: 'icon-alert-triangle' });
                         //window.location.href = this.urlOrigen;
                     }
                 })
@@ -494,15 +494,6 @@ export default {
 </script>
 
 <style>
-.inputRespuesta {
-    height: 80px;
-    border-radius: 5px;
-    border: 1px solid #d5d5d5;
-    font-size: 18px;
-    padding: 5px 10px 5px 10px;
-    resize: vertical;
-}
-
 .altura{
     max-height: 350px;
 }

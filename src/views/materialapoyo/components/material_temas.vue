@@ -247,7 +247,19 @@ export default {
           })
       },
           //para eliminar el tema
-        eliminarTema(id){
+        eliminarTema(id) {
+            let me = this;
+            me.$vs.dialog({
+                type: 'confirm',
+                color: 'danger',
+                title: 'Eliminar tema',
+                text: '¿Seguro que quieres eliminar este tema? Esta acción no se puede deshacer.',
+                acceptText: 'Eliminar',
+                cancelText: 'Cancelar',
+                accept: () => me.confirmarEliminarTema(id)
+            })
+        },
+        confirmarEliminarTema(id) {
             let me = this;
             let formData = new FormData();
             formData.append('id', id);

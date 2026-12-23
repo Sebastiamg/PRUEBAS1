@@ -1,13 +1,13 @@
 <template>
   <vx-card>
-    <vs-tabs :color="colorx">
-      <vs-tab label="Temas" icon-pack="feather" icon="icon-align-justify" @click="getTemas();colorx = '#8B0000';menu = 0;">
+    <vs-tabs>
+      <vs-tab label="Temas" icon-pack="feather" icon="icon-align-justify" @click="getTemas();menu = 0;">
         <Nee_temasVue/>
       </vs-tab>
-      <vs-tab label="Subir documentos" icon-pack="feather" icon="icon-upload" @click="getTemas();colorx = '#551A8B';menu = 1;">
+      <vs-tab label="Subir documentos" icon-pack="feather" icon="icon-upload" @click="getTemas();menu = 1;">
         <Nee_ScreenSubirVue :arregloTemas="arregloTemas"/>
       </vs-tab>
-      <vs-tab label="Asignar documentos" icon-pack="feather" icon="icon-user" @click="getTemas();colorx = '#569B58';menu = 2;">
+      <vs-tab label="Asignar documentos" icon-pack="feather" icon="icon-user" @click="getTemas();menu = 2;">
         <AsignarDocumentosVue v-if="menu == '2'" :arregloTemas="arregloTemas"/>
       </vs-tab>
     </vs-tabs>
@@ -20,7 +20,6 @@ import AsignarDocumentosVue from '@/views/nee_documentos/components/AsignarDocum
 export default {
   data(){
     return{
-      colorx: '#8B0000',
       arregloTemas:[],
       menu:0,
     }

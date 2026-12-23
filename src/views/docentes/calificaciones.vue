@@ -2,71 +2,53 @@
 <div class="ca">
     <!-- Barra: cantidad, buscador y exportar -->
     <div class="ca-barra">
-        <span class="ca-cantidad">{{ filtradas.length }} {{ filtradas.length === 1 ? 'estudiante' : 'estudiantes' }}</span>
+        <vs-chip color="primary" transparent>{{ filtradas.length }} {{ filtradas.length === 1 ? 'estudiante' : 'estudiantes' }}</vs-chip>
         <div class="ca-herramientas">
-            <div class="ca-buscar">
-                <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="ca-buscar-icono" />
-                <input v-model="busqueda" type="search" class="ca-buscar-input" placeholder="Buscar estudiante…" aria-label="Buscar estudiante">
-            </div>
-            <button type="button" class="ca-exportar" @click="activePrompt=true;">
-                <feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /> Exportar
-            </button>
+            <vs-input v-model="busqueda" class="ca-buscar" icon-pack="feather" icon="icon-search" placeholder="Buscar estudiante…" aria-label="Buscar estudiante" />
+            <vs-button color="primary" type="border" icon-pack="feather" icon="icon-download" @click="activePrompt=true;">Exportar</vs-button>
         </div>
     </div>
 
-    <p v-if="!filtradas.length" class="ca-vacio">{{ respuestas.length ? 'No hay estudiantes que coincidan con la búsqueda.' : 'Aún no hay estudiantes con calificaciones en este curso.' }}</p>
+    <vx-card v-if="!filtradas.length" class="ca-vacio">
+        {{ respuestas.length ? 'No hay estudiantes que coincidan con la búsqueda.' : 'Aún no hay estudiantes con calificaciones en este curso.' }}
+    </vx-card>
 
-    <div v-else class="ca-tabla-caja">
-        <table class="ca-tabla">
-            <thead>
-                <tr>
-                    <th class="ca-th ca-th-est">Estudiante</th>
-                    <th v-for="col in columnas" :key="col" class="ca-th ca-th-nota">T{{ col }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="(tr, indextr) in visibles" :key="tr.idusuario || indextr" class="ca-fila">
-                    <td class="ca-td ca-td-est">
-                        <div class="ca-persona">
-                            <img class="ca-avatar" :src="$data_url+'archivos/perfil/'+tr.Avatar" alt="">
-                            <div class="ca-persona-texto">
-                                <p class="ca-nombre">{{tr.Estudiante}}</p>
-                                <span class="ca-meta">{{tr.Email}}</span>
-                                <span class="ca-meta">{{tr.Cedula}}</span>
-                            </div>
-                            <button type="button" class="ca-eliminar" title="Eliminar estudiante" aria-label="Eliminar estudiante" @click="eliminar(tr.idusuario)">
-                                <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" />
-                            </button>
+    <vs-table v-else class="ca-tabla" :data="visibles">
+        <template slot="thead">
+            <vs-th>Estudiante</vs-th>
+            <vs-th v-for="col in columnas" :key="col">T{{ col }}</vs-th>
+        </template>
+        <template slot-scope="{ data }">
+            <vs-tr v-for="(tr, indextr) in data" :key="tr.idusuario || indextr" :data="tr">
+                <vs-td>
+                    <div class="ca-persona">
+                        <vs-avatar :src="$data_url+'archivos/perfil/'+tr.Avatar" size="40px" />
+                        <div class="ca-persona-texto">
+                            <p class="ca-nombre">{{tr.Estudiante}}</p>
+                            <span class="ca-meta">{{tr.Email}}</span>
+                            <span class="ca-meta">{{tr.Cedula}}</span>
                         </div>
-                    </td>
-                    <td v-for="(item, $indexs) in tr.tareas" :key="$indexs" class="ca-td ca-td-nota">
-                        <span v-if="item" class="ca-nota">{{item}}</span>
-                        <span v-else class="ca-nota ca-nota-cero">0</span>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+                        <vs-button type="border" color="danger" size="small" icon-pack="feather" icon="icon-trash" title="Eliminar estudiante" aria-label="Eliminar estudiante" @click="eliminar(tr.idusuario)" />
+                    </div>
+                </vs-td>
+                <vs-td v-for="(item, $indexs) in tr.tareas" :key="$indexs">
+                    <vs-chip v-if="item" color="success" transparent>{{item}}</vs-chip>
+                    <vs-chip v-else>0</vs-chip>
+                </vs-td>
+            </vs-tr>
+        </template>
+    </vs-table>
 
-    <div v-if="totalPaginas > 1" class="ca-paginas">
-        <button type="button" class="ca-pag" :disabled="paginaActual === 1" @click="pagina = paginaActual - 1" aria-label="Página anterior"><feather-icon icon="ChevronLeftIcon" svgClasses="w-4 h-4" /></button>
-        <button v-for="p in totalPaginas" :key="p" type="button" class="ca-pag" :class="{ 'ca-pag-activa': p === paginaActual }" @click="pagina = p">{{ p }}</button>
-        <button type="button" class="ca-pag" :disabled="paginaActual === totalPaginas" @click="pagina = paginaActual + 1" aria-label="Página siguiente"><feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" /></button>
-    </div>
+    <vs-pagination v-if="totalPaginas > 1" class="ca-paginas" :total="totalPaginas" v-model="pagina" />
 
     <!----modal exportar--------->
     <vs-prompt title="Exportar Calificaciones" class="export-options ca-prompt" @cancle="clearFields" @accept="exportToExcel" accept-text="Exportar" @close="clearFields" :active.sync="activePrompt">
-        <div class="ca-campo">
-            <label class="ca-etiqueta">Nombre del archivo</label>
-            <vs-input v-model="fileName" placeholder="Nombre del archivo" class="w-full" />
-        </div>
-        <div class="ca-campo">
-            <label class="ca-etiqueta">Formato</label>
-            <v-select v-model="selectedFormat" :options="formats" />
-        </div>
-        <div class="flex">
-            <!--<span class="mr-4">Cell Auto Width:</span>
-            <vs-switch v-model="cellAutoWidth">Cell Auto Width</vs-switch>-->
+        <div v-if="activePrompt">
+            <vs-input v-model="fileName" label="Nombre del archivo" placeholder="Nombre del archivo" class="w-full ca-campo" />
+            <div class="ca-campo">
+                <label class="vs-input--label">Formato</label>
+                <v-select v-model="selectedFormat" :options="formats" />
+            </div>
         </div>
     </vs-prompt>
     <!----fin modal exportar--------->
@@ -125,6 +107,10 @@ export default {
             const ini = (this.paginaActual - 1) * this.porPagina
             return this.filtradas.slice(ini, ini + this.porPagina)
         },
+    },
+    // vs-prompt se mueve a <body>: al salir se quita para que no quede abierto
+    beforeDestroy() {
+        this.$children.forEach(c => { if (c.$options.name === 'VsPrompt' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
     },
     watch: {
         busqueda() { this.pagina = 1 },
@@ -236,7 +222,7 @@ export default {
             this.$vs.dialog({
                 color: 'danger',
                 title: `Eliminar estudiante`,
-                text: 'Seguro desea eliminar?',
+                text: '¿Seguro que quieres eliminar a este estudiante? Esta acción no se puede deshacer.',
                 acceptText:'Aceptar',
                 accept: this.acceptAlert,
             })
@@ -267,50 +253,18 @@ export default {
 }
 </script>
 
-<style>
-/* vue-select dentro del cuadro de exportar */
-.ca-prompt .vs__dropdown-toggle { min-height: 40px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; }
-.ca-prompt .vs--open .vs__dropdown-toggle { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-</style>
-
 <style scoped>
-button, select, input, textarea { font-family: inherit; }
+/* Solo acomodo: tabla, botones, avatar y chips son de Vuexy */
 .ca-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.ca-cantidad { font-size: 0.85rem; font-weight: 600; color: #64748b; }
 .ca-herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ca-buscar { position: relative; }
-.ca-buscar .ca-buscar-icono { position: absolute !important; left: 12px; top: 50%; display: flex; color: #94a3b8; pointer-events: none; transform: translateY(-50%); }
-.ca-buscar-input { width: 260px; max-width: 100%; height: 36px; padding: 6px 12px 6px 34px; font-family: inherit; font-size: 0.875rem; color: #0f172a; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; outline: none; }
-.ca-buscar-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-.ca-exportar { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; font-size: 0.875rem; font-weight: 600; color: #047857; background: #fff; border: 1px solid #a7f3d0; border-radius: 10px; cursor: pointer; transition: background 0.15s ease; }
-.ca-exportar:hover { background: #ecfdf5; }
-.ca-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
-.ca-tabla-caja { overflow-x: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
-.ca-tabla { width: 100%; border-collapse: collapse; }
-.ca-th { padding: 12px 16px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-align: left; text-transform: uppercase; color: #64748b; background: #f8fafc; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
-.ca-th-nota { text-align: center; }
-.ca-th-est, .ca-td-est { position: sticky; left: 0; min-width: 280px; }
-.ca-td { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; }
-.ca-td-est { z-index: 1; background: #fff; }
-.ca-th-est { z-index: 2; }
-.ca-fila:last-child .ca-td { border-bottom: 0; }
-.ca-fila:hover .ca-td, .ca-fila:hover .ca-td-est { background: #f8fafc; }
-.ca-td-nota { text-align: center; }
-.ca-persona { display: flex; align-items: center; gap: 12px; }
-.ca-avatar { flex-shrink: 0; width: 40px; height: 40px; object-fit: cover; background: #e2e8f0; border-radius: 50%; }
+.ca-buscar { width: 260px; max-width: 100%; }
+.ca-vacio { text-align: center; font-size: 0.875rem; }
+.ca-tabla { margin-bottom: 8px; }
+.ca-persona { display: flex; align-items: center; gap: 12px; min-width: 260px; }
+.ca-persona >>> .vs-avatar--con-img { flex-shrink: 0; }
 .ca-persona-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.ca-nombre { margin: 0; font-size: 0.9rem; font-weight: 600; color: #0f172a; }
-.ca-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; color: #64748b; }
-.ca-eliminar { display: grid; flex-shrink: 0; place-items: center; width: 32px; height: 32px; color: #64748b; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; }
-.ca-eliminar:hover { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
-.ca-nota { display: inline-block; min-width: 36px; padding: 3px 10px; font-size: 0.82rem; font-weight: 700; color: #047857; background: #ecfdf5; border-radius: 999px; }
-.ca-nota-cero { color: #94a3b8; background: #f1f5f9; font-weight: 600; }
-.ca-paginas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 18px; }
-.ca-pag { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; font-size: 0.85rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; cursor: pointer; }
-.ca-pag:hover:not(:disabled) { border-color: #7dd3fc; color: #0369a1; }
-.ca-pag:disabled { opacity: 0.4; cursor: not-allowed; }
-.ca-pag-activa, .ca-pag-activa:hover { color: #fff !important; background: #0284c7; border-color: #0284c7 !important; }
-.ca-campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-.ca-etiqueta { font-size: 0.8rem; font-weight: 600; color: #334155; }
-@media (max-width: 640px) { .ca-th-est, .ca-td-est { min-width: 230px; } }
+.ca-nombre { margin: 0; font-size: 0.9rem; font-weight: 600; }
+.ca-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; opacity: 0.7; }
+.ca-paginas { margin-top: 18px; }
+.ca-campo { margin-bottom: 14px; }
 </style>

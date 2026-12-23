@@ -1,86 +1,77 @@
 <template>
-<div class="vx-col md:w-full w-full mb-base">
-    <vs-button color="primary" type="border" class="m-1" @click="$router.go(-1)"><b>← Volver</b></vs-button>
-    <vx-card>
-        <div class="w-full">
-            <h3>Titulo: {{contenido.tema}}</h3>
-        </div>
-        <div class="w-full">
-            <p v-html="contenido.descripcion" class="foro-detalle p-5"></p>
-        </div>
-        <vs-button type="gradient" color="success" class="w-full mt-6" @click="verificarFecha(contenido)">Responder foro</vs-button>
+<div class="ce-foro-pag">
+    <encabezado-curso :titulo="contenido.tema || 'Foro'" subtitulo="Lee la consigna y participa con tu respuesta" icono="MessageCircleIcon" color="verde" regresar-a="/estudiante/foro" />
 
-    </vx-card>
-    <vx-card class="mt-4">
-        <div class="vx-col sm:w-1/1 w-full">
-            <vs-popup fullscreen title="Responder foro" title-color="primary" :active.sync="popupActive">
-                <div class="vx-col mt-4 w-full">
-                    <quill-editor class="w-full h-25" style="height:250px" v-model="descripcion"></quill-editor>
-                </div>
-                <br>
-                <div class="vx-row mt-6">
-                    <div class="vx-col mt-8 sm:w-2/3 w-full ml-auto">
-                        <vs-button class="mr-3 mb-2" @click="guardarRespuesta()">Guardar</vs-button>
-                        <vs-button color="danger" type="border" @click="popupActive = false" class="mb-2">Cancelar</vs-button>
-                    </div>
-                </div>
-            </vs-popup>
-            <div class="vx-row mt-6">
-                <div class="vx-col sm:w-1/2 w-full">
-                    <h4>Respuestas:</h4>
-                    <p>
-                        <vs-chip color="primary" v-if="ver_coments">Todas las respuestas</vs-chip>
-                        <vs-chip color="success" v-else>Mis respuestas</vs-chip>
-                    </p>
-                </div>
-                <!-- <div class="vx-col sm:w-1/2 w-full">
-                    <ul class="centerx" v-if="ver_coments">
-                        <li>
-                            <vs-radio color="success" v-model="radios2" @input="getRespuestas()" vs-value="1">Solo mis respuestas</vs-radio>
-                        </li>
-                        <li>
-                            <vs-radio color="success" v-model="radios2" @input="getRespuestas()" vs-value="2">Todas las respuestas</vs-radio>
-                        </li>
-                    </ul>
-                </div> -->
+    <!-- Consigna del foro -->
+    <vx-card class="ce-consigna">
+        <div class="ce-consigna-cuerpo">
+            <div class="ce-consigna-cab">
+                <h2 class="ce-consigna-titulo"><feather-icon icon="FileTextIcon" svgClasses="w-5 h-5" /> Consigna</h2>
+                <vs-chip :color="foroAbierto ? 'success' : null" :transparent="foroAbierto">
+                    <feather-icon :icon="foroAbierto ? 'UnlockIcon' : 'LockIcon'" svgClasses="w-4 h-4" class="mr-1" /> {{ foroAbierto ? 'Abierto' : 'Cerrado' }}
+                </vs-chip>
             </div>
-            <vx-card class="p-2 mt-4" v-for="(item,$indexs) in respuestas" :key="$indexs+'a'">
-                <div class="twitter-feed-header flex items-center">
-                    <div class="con-vs-avatar m-0 35px" style="width: 35px; height: 35px; background: rgb(195, 195, 195);">
-                        <div class="con-img vs-avatar--con-img"><img :src="'/img/avatar-s-17.4a7d2722.jpg'" alt=""></div>
-                    </div>
-                    <div class="leading-tight ml-3">
-                        <p class="feed-author font-semibold">{{item.nombres}} {{item.apellidos}}</p>
-                        <span class="flex items-center"><small>{{fechaCorta(item.updated_at)}}</small>
-                            <span class="ml-1 feather-icon select-none relative">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check h-3 w-3 bg-primary rounded-full text-white">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                            </span>
-                        </span>
-                    </div>
-                </div>
-                <quill-editor :disabled="true" v-model="item.respuesta" :options="editorOption"></quill-editor>
-                <div class="px-2" v-if="radios2==1">
-                    <div class="flex -mx-2">
-                        <div class="w-2/5 px-2">
-                            <div class="bg-grid-color-secondary h-12"></div>
-                        </div>
-                        <div class="w-2/5 px-2">
-                            <div class="bg-grid-color h-12"></div>
-                        </div>
-                        <div class="w-1/5 px-2">
-                            <div class="bg-grid-color-secondary h-12">
-                                Puntaje:
-                                <star-rating v-model="item.nota" read-only :active-on-click="false" :star-size="30"></star-rating>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-            </vx-card>
+            <div v-html="contenido.descripcion" class="foro-detalle ce-consigna-texto"></div>
+            <p v-if="contenido.fecha_final" class="ce-consigna-fecha"><feather-icon icon="FlagIcon" svgClasses="w-4 h-4" /> Finaliza: <b>{{ fechaLarga(contenido.fecha_final) }}</b></p>
+            <vs-button color="primary" icon-pack="feather" icon="icon-edit" @click="verificarFecha(contenido)">Responder foro</vs-button>
         </div>
     </vx-card>
+
+    <!-- Responder -->
+    <vs-popup class="ce-popup" title="Responder foro" :active.sync="popupActive">
+        <div class="ce-responder">
+            <div class="ce-responder-cab">
+                <feather-icon icon="MessageCircleIcon" svgClasses="w-5 h-5" class="ce-icono p-3 inline-flex rounded-full text-success" :style="estiloIcono('success')" />
+                <div>
+                    <p class="ce-responder-et">Estás respondiendo a</p>
+                    <p class="ce-responder-tema">{{ contenido.tema || 'Foro' }}</p>
+                </div>
+            </div>
+            <p class="ce-responder-ayuda">Escribe tu respuesta. Puedes dar formato al texto con la barra de herramientas.</p>
+            <quill-editor class="w-full h-25" style="height:200px" v-model="descripcion" @input="errorRespuesta = ''"></quill-editor>
+            <div v-if="errorRespuesta" role="alert">
+                <vs-alert color="danger" icon-pack="feather" icon="icon-alert-triangle" margin="0">{{ errorRespuesta }}</vs-alert>
+            </div>
+            <div class="ce-botones">
+                <vs-button color="primary" type="border" :disabled="guardando" @click="popupActive = false">Cancelar</vs-button>
+                <vs-button color="primary" icon-pack="feather" :icon="guardando ? 'icon-loader' : 'icon-send'" :disabled="guardando" @click="guardarRespuesta()">{{ guardando ? 'Publicando…' : 'Publicar respuesta' }}</vs-button>
+            </div>
+        </div>
+    </vs-popup>
+
+    <!-- Conversación -->
+    <section class="ce-conversacion" aria-labelledby="ce-conv-t">
+        <div class="ce-conv-cab">
+            <h2 id="ce-conv-t" class="ce-conv-titulo">Respuestas <vs-chip class="ce-conv-cuenta">{{ respuestas.length }}</vs-chip></h2>
+            <vs-chip :color="ver_coments ? 'primary' : 'success'" transparent>
+                <feather-icon :icon="ver_coments ? 'UsersIcon' : 'UserIcon'" svgClasses="w-4 h-4" class="mr-1" /> {{ ver_coments ? 'Todas las respuestas' : 'Mis respuestas' }}
+            </vs-chip>
+        </div>
+
+        <vx-card v-if="!respuestas.length" class="ce-vacio">
+            <feather-icon icon="MessageCircleIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="estiloIcono('primary')" />
+            <p class="ce-vacio-titulo">{{ ver_coments ? 'Aún nadie ha respondido' : 'Todavía no has respondido' }}</p>
+            <p class="ce-vacio-texto">Toca «Responder foro» para dar tu opinión.</p>
+        </vx-card>
+
+        <ul v-else class="ce-hilo">
+            <li v-for="(item,$indexs) in respuestas" :key="$indexs+'a'" class="ce-resp">
+                <vs-avatar class="ce-avatar" :text="iniciales(item)" :color="esMia(item) ? 'success' : 'primary'" aria-hidden="true" />
+                <vx-card class="ce-resp-caja">
+                    <div class="ce-resp-cab">
+                        <span class="ce-resp-autor">{{ item.nombres }} {{ item.apellidos }}</span>
+                        <vs-chip v-if="esMia(item)" color="success" transparent>Tú</vs-chip>
+                        <span class="ce-resp-fecha">{{ fechaCorta(item.updated_at) }}</span>
+                    </div>
+                    <div class="ce-resp-texto" v-html="item.respuesta"></div>
+                    <div v-if="radios2==1 && item.nota" class="ce-resp-nota">
+                        <span class="ce-resp-nota-et">Puntaje</span>
+                        <star-rating v-model="item.nota" read-only :active-on-click="false" :star-size="22"></star-rating>
+                    </div>
+                </vx-card>
+            </li>
+        </ul>
+    </section>
 </div>
 </template>
 
@@ -107,6 +98,7 @@ Vue.use(VueYoutube);
 Vue.use(axios);
 import moment from "moment";
 import _color from '@/assets/utils/color.js';
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
 Vue.filter('fecha', function (value) {
     if (value) {
         return moment(String(value)).format('YYYY-MM-DD HH:mm')
@@ -114,6 +106,7 @@ Vue.filter('fecha', function (value) {
 });
 export default {
     components: {
+        EncabezadoCurso,
         StarRating,
         quillEditor,
         flatPickr,
@@ -151,7 +144,20 @@ export default {
             ver_coments: '',
             radios2: 1, //primero ver solo respuestas del estudiante
             id_respuesta_selected: '',
+            guardando: false,
+            errorRespuesta: '',
         }
+    },
+    computed: {
+        // el foro sigue abierto mientras no pase su fecha final
+        foroAbierto() {
+            const fin = new Date(String(this.contenido && this.contenido.fecha_final || '').replace(' ', 'T'))
+            return isNaN(fin) ? true : new Date() < fin
+        },
+    },
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto sobre la siguiente
+    beforeDestroy() {
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
     },
     mounted() {
         let me = this;
@@ -206,8 +212,29 @@ export default {
             // }
         },
 
+        // fondo suave del ícono, como las tarjetas de estadísticas de Vuexy
+        estiloIcono(color) {
+            return { background: 'rgba(var(--vs-' + color + '),.15)' }
+        },
+        // ¿la respuesta es del estudiante actual?
+        esMia(item) {
+            return item.id_usuario == this.usuario.idusuario
+        },
+        iniciales(item) {
+            const n = String(item.nombres || '').trim().charAt(0)
+            const a = String(item.apellidos || '').trim().charAt(0)
+            return (n + a).toUpperCase() || '?'
+        },
         guardarRespuesta() {
             let me = this;
+            // validación en línea: la respuesta no puede estar vacía
+            const textoPlano = String(me.descripcion || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()
+            const hayImagen = /<img\b/i.test(String(me.descripcion || ''))
+            if (!textoPlano && !hayImagen) {
+                me.errorRespuesta = 'Escribe tu respuesta antes de publicarla.'
+                return
+            }
+            me.guardando = true
 
             let formData = new FormData();
             formData.append('id', me.id_respuesta_selected);
@@ -219,12 +246,16 @@ export default {
 
             this.$http.post(this.$server_url+'guardar_respuesta_foro', formData)
                 .then(function (response) {
+                    me.guardando = false
                     me.getRespuestasTotal();
                     me.popupActive = false;
                     me.descripcion = "";
                     me.$vs.notify({ text: 'Respuesta registrada correctamente', color: 'success', iconPack: 'feather', icon: 'icon-check' })
                 })
-                .catch(function (error) { console.log(' No se guardó la respuesta ') });
+                .catch(function (error) {
+                    me.guardando = false
+                    me.errorRespuesta = 'No se pudo publicar tu respuesta. Intenta de nuevo.'
+                });
         },
         verificarFecha(item) {
             let me = this;
@@ -252,4 +283,46 @@ export default {
     border: 1px solid #ccc;
     border-radius: 10px;
 }
+</style>
+
+<style scoped>
+/* Solo acomodo (flex/grid/espaciado); el aspecto lo ponen los componentes Vuexy */
+.ce-consigna { margin-bottom: 20px; }
+.ce-consigna-cuerpo { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.ce-consigna-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+.ce-consigna-titulo { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; font-weight: 600; }
+.ce-consigna-texto { width: 100%; padding: 14px 16px; line-height: 1.6; border: 1px solid rgba(128, 128, 128, 0.25); border-radius: 8px; overflow-wrap: anywhere; }
+.ce-consigna-texto >>> img { max-width: 100%; height: auto; }
+.ce-consigna-fecha { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.85rem; opacity: 0.8; }
+
+.ce-responder { display: flex; flex-direction: column; gap: 14px; }
+.ce-responder-ayuda { margin: 0; font-size: 0.875rem; opacity: 0.75; }
+.ce-responder-cab { display: flex; align-items: center; gap: 12px; }
+.ce-icono { flex-shrink: 0; }
+.ce-responder-et { margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.7; }
+.ce-responder-tema { margin: 0; font-size: 0.95rem; font-weight: 600; }
+.ce-botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 50px; padding-top: 14px; border-top: 1px solid rgba(128, 128, 128, 0.2); }
+/* ventana: ancho cómodo y casi pantalla completa en móvil */
+.ce-popup >>> .vs-popup { width: 760px; max-width: calc(100vw - 16px); }
+
+.ce-conv-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.ce-conv-titulo { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.1rem; font-weight: 600; }
+.ce-hilo { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.ce-resp { display: flex; align-items: flex-start; gap: 12px; }
+.ce-avatar { flex-shrink: 0; }
+.ce-resp-caja { flex: 1; min-width: 0; margin: 0; }
+.ce-resp-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 6px; }
+.ce-resp-autor { font-size: 0.9rem; font-weight: 600; }
+.ce-resp-fecha { margin-left: auto; font-size: 0.75rem; opacity: 0.6; }
+.ce-resp-texto { font-size: 0.9rem; line-height: 1.6; overflow-wrap: anywhere; }
+.ce-resp-texto >>> p { margin: 0 0 6px; }
+.ce-resp-texto >>> img { max-width: 100%; height: auto; border-radius: 8px; }
+.ce-resp-nota { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(128, 128, 128, 0.2); }
+.ce-resp-nota-et { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.7; }
+
+.ce-vacio { text-align: center; }
+.ce-vacio >>> .vx-card__body { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 16px; }
+.ce-vacio-titulo { margin: 0; font-size: 1rem; font-weight: 600; }
+.ce-vacio-texto { margin: 0; max-width: 420px; font-size: 0.875rem; opacity: 0.75; }
+@media (max-width: 520px) { .ce-resp-fecha { margin-left: 0; width: 100%; } }
 </style>

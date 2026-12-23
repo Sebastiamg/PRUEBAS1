@@ -53,7 +53,7 @@
                     <p class="font-bold text-danger text-2xl">Estas seguro de eliminar este libro generado para los docentes?</p>
                     <vs-divider></vs-divider>
                     <div class="flex">
-                        <vs-button color="warning" @click="CancelarLibro();" type="filled">Si</vs-button>
+                        <vs-button color="primary" @click="CancelarLibro();" type="filled">Si</vs-button>
                         <vs-button  class="ml-2" color="primary" @click="deleteBook = false;" type="border">Cancelar</vs-button>
                     </div>
                 </div>
@@ -71,7 +71,7 @@
                         </div>
                     </div>
                     <div class="flex mt-5">
-                        <vs-button color="success" v-if="getError == false" icon="save" class="mr-3 mb-2" @click="openConfirm()">Guardar Selección</vs-button>
+                        <vs-button color="primary" v-if="getError == false" icon-pack="feather" icon="icon-save" class="mr-3 mb-2" @click="openConfirm()">Guardar Selección</vs-button>
                     </div>
                 </div>
               

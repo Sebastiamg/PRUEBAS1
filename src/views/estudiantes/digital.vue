@@ -1,14 +1,11 @@
 <template>
-<div>
-    <!-- <iframe id="t0_iframe" frameborder="0" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true" style="display: block; width: 100%; height: 100%; margin-left: auto; margin-right: auto; padding: 0px; top: 0px; position: absolute; left: 0px;" v-bind:src="$data_url+'/upload/libro/'+url+'?id_grupo='+usuario.id_group"></iframe> -->
-    <iframe id="t0_iframe" frameborder="0" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true" style="display: block; width: 100%; height: 100%; margin-left: auto; margin-right: auto; padding: 0px; top: 0px; position: absolute; left: 0px;" v-bind:src="$data_url+'archivos/upload/libro/'+url+'/?init='+pag_inicio+'&final='+pag_fin+'&id_group='+usuario.id_group+'&idasignatura='+idasignatura+'&idusuario='+idusuario+'&url='+url+'&periodo_id='+periodo_id"></iframe>
-
-    <!-- <vs-button color="danger" @click="salir()" class="mt-3 mb-3" type="relief">Salir</vs-button> -->
-</div>
+<LectorPantalla :titulo="nombrelibro || 'Libro'" :src="src" icono="BookOpenIcon" regresar-a="/estudiante/libros" etiqueta-volver="Regresar a Mis libros" />
 </template>
 
 <script>
+import LectorPantalla from '@/views/estudiantes/componentes/LectorPantalla.vue'
 export default {
+    components: { LectorPantalla },
     data() {
         return {
             url: '',
@@ -17,7 +14,17 @@ export default {
             idasignatura:'',
             idusuario:'',
             periodo_id:'',
+            pag_inicio: '',
+            pag_fin: '',
+            nombrelibro: '',
         }
+    },
+    computed: {
+        // Misma URL del libro digital de siempre (iframe con unidades, usuario y periodo)
+        src() {
+            if (!this.url) return ''
+            return this.$data_url+'archivos/upload/libro/'+this.url+'/?init='+this.pag_inicio+'&final='+this.pag_fin+'&id_group='+this.usuario.id_group+'&idasignatura='+this.idasignatura+'&idusuario='+this.idusuario+'&url='+this.url+'&periodo_id='+this.periodo_id
+        },
     },
     methods: {
         salir(){
@@ -34,9 +41,9 @@ export default {
         this.idasignatura = localStorage.idasignatura
         this.idusuario    = me.usuario.idusuario
         this.periodo_id   = localStorage.periodo_id
-        this.url = localStorage.getItem('url')
+        this.nombrelibro  = localStorage.getItem('nombrelibro') || ''
         this.puerto = localStorage.getItem('puerto')
-        console.log(this.puerto)
+        this.url = localStorage.getItem('url')
     },
 }
 </script>

@@ -6,7 +6,7 @@
       <v-select class="mb-4 w-full" @input="setearListado()" v-model="temaSelect" :options="arregloTemas" label="nombre" :reduce="arregloTemas => arregloTemas.id" />
     </div>
     <section v-if="!modoTarjetas">
-      <vs-table max-items="20" stripe search pagination :data="tmpArregloDocumentos">
+      <vs-table max-items="20" stripe search pagination no-data-text="No hay documentos para mostrar" :data="tmpArregloDocumentos">
           <template slot="header">
               <span>Cantidad: {{ tmpArregloDocumentos.length}} </span>
           </template>
@@ -50,9 +50,9 @@
                   <p class="imagen" @click="documento=item.url;openDocument(item)">
                     <b> {{ item.archivo }}
                       <!--IMAGE-->
-                      <ion-icon v-if="item.url.substr(-3) == 'png' || item.url.substr(-3) == 'jpg' || item.url.substr(-3) == 'PNG'" style="font-size:20px;color:green;position:relative;top:5px;" name="camera-outline"></ion-icon>
+                      <feather-icon v-if="item.url.substr(-3) == 'png' || item.url.substr(-3) == 'jpg' || item.url.substr(-3) == 'PNG'" icon="ImageIcon" svgClasses="w-5 h-5" class="text-success inline-block align-middle" />
                       <!--PDF-->
-                      <ion-icon v-else style="font-size:20px;color:green;position:relative;top:5px;" name="document-outline"></ion-icon>
+                      <feather-icon v-else icon="FileTextIcon" svgClasses="w-5 h-5" class="text-success inline-block align-middle" />
                     </b>
                   </p>
                 </div>
@@ -102,7 +102,7 @@
                   </vx-tooltip>
                   <!--asignar a curso-->
                   <div v-for="(item,key) in tr.cursosAsignados">
-                    <small class="font-bold text-warning" v-if="item.codigo_curso == codigoCurso"><ion-icon name="book-outline"></ion-icon> Tarea asignada</small>
+                    <small class="font-bold text-warning" v-if="item.codigo_curso == codigoCurso"><feather-icon icon="BookIcon" svgClasses="w-4 h-4" class="inline-block align-middle" /> Tarea asignada</small>
                   </div>
                   <vx-tooltip style="display: inline-block;" text="Asignar necesidad educativa a un curso" position="top" color="primary">
                     <vs-button v-if="userDocente" class="m-1" style="padding: 7px 5px 7px 5px; font-size: 12px;" size="small" icon-pack="feather" icon="icon-check" type="filled" target="_blank" color="success" @click="neetSelect = tr;getSeleccionadas()">Asignar</vs-button>
@@ -116,71 +116,65 @@
     <!-- MODO TARJETAS (docente) -->
     <section v-else class="ld">
       <div class="ld-barra">
-        <span class="ld-cantidad">{{ filtradas.length }} {{ filtradas.length === 1 ? 'documento' : 'documentos' }}</span>
-        <div class="ld-buscar">
-          <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="ld-buscar-icono" />
-          <input v-model="busqueda" type="search" class="ld-buscar-input" placeholder="Buscar por tema o documento…" aria-label="Buscar documento">
-        </div>
+        <vs-chip color="primary" class="ld-cantidad">{{ filtradas.length }} {{ filtradas.length === 1 ? 'documento' : 'documentos' }}</vs-chip>
+        <vs-input v-model="busqueda" icon-pack="feather" icon="icon-search" placeholder="Buscar por tema o documento…" aria-label="Buscar documento" class="ld-buscar" />
       </div>
 
-      <p v-if="!filtradas.length" class="ld-vacio">No hay documentos que coincidan.</p>
+      <vx-card v-if="!filtradas.length" class="ld-vacio">
+        <feather-icon icon="SearchIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
+        <p class="ld-vacio-texto">No hay documentos que coincidan.</p>
+      </vx-card>
 
-      <ul v-else class="ld-lista">
-        <li v-for="tr in visibles" :key="tr.id" class="ld-tarjeta">
-          <div class="ld-cab">
-            <div class="ld-cab-texto">
-              <p class="ld-tema">{{ tr.tema }}</p>
-              <h3 class="ld-nombre">{{ tr.nombre_documento }}</h3>
+      <div v-else class="ld-lista">
+        <vx-card v-for="tr in visibles" :key="tr.id" class="ld-tarjeta">
+          <div class="ld-tarjeta-in">
+            <div class="ld-cab">
+              <div class="ld-cab-texto">
+                <p class="ld-tema">{{ tr.tema }}</p>
+                <h5 class="ld-nombre">{{ tr.nombre_documento }}</h5>
+              </div>
+              <div class="ld-chips">
+                <vs-chip color="primary">{{ tr.subnivel }}</vs-chip>
+                <vs-chip v-if="tr.solucionario == '1'" color="success">Solucionario</vs-chip>
+                <vs-chip :color="tr.estado == 1 ? 'success' : 'warning'">{{ tr.estado == 1 ? 'Activo' : 'Inactivo' }}</vs-chip>
+              </div>
             </div>
-            <div class="ld-chips">
-              <span class="ld-chip">{{ tr.subnivel }}</span>
-              <span v-if="tr.solucionario == '1'" class="ld-chip ld-chip-verde">Solucionario</span>
-              <span class="ld-chip" :class="tr.estado == 1 ? 'ld-chip-verde' : 'ld-chip-gris'">{{ tr.estado == 1 ? 'Activo' : 'Inactivo' }}</span>
+
+            <p v-if="tr.desc_documento" class="ld-desc">{{ tr.desc_documento }}</p>
+            <p class="ld-fecha">Publicado: {{ tr.created_at | fecha }}</p>
+
+            <div v-if="tr.files && tr.files.length" class="ld-bloque">
+              <span class="ld-etiqueta">Archivos</span>
+              <div class="ld-enlaces">
+                <vs-button v-for="(item, key2) in tr.files" :key="key2" class="ld-enlace" color="primary" type="border" icon-pack="feather" :icon="esImagen(item) ? 'icon-image' : 'icon-file-text'" @click="documento = item.url; openDocument(item)">{{ item.archivo }}</vs-button>
+              </div>
+            </div>
+
+            <div class="ld-bloque">
+              <span class="ld-etiqueta">Actividades</span>
+              <div v-if="actividadesDe(tr).length" class="ld-enlaces">
+                <vs-button v-for="(a, k) in actividadesDe(tr)" :key="k" class="ld-enlace" color="primary" type="border" icon-pack="feather" icon="icon-play-circle" :title="a.url" @click="verActividad(a.url)">Actividad {{ a.n }}</vs-button>
+              </div>
+              <span v-else class="ld-sin">No hay actividades registradas</span>
+            </div>
+
+            <div class="ld-acciones">
+              <template v-for="(item, key) in tr.cursosAsignados">
+                <vs-chip v-if="item.codigo_curso == codigoCurso" :key="key" color="success" class="ld-asignada">
+                  <feather-icon icon="CheckCircleIcon" svgClasses="w-4 h-4" class="mr-1" /> Tarea asignada a este curso
+                </vs-chip>
+              </template>
+              <span class="ld-espacio"></span>
+              <vs-button v-if="btnAsignar == '1' && tr.nee_subnivel != '5'" color="primary" type="border" @click="$emit('changeAsignar',tr)">Asignar</vs-button>
+              <vs-button v-if="btnEditar == '1' && !userDocente" color="primary" type="border" radius icon-pack="feather" icon="icon-edit" title="Editar" aria-label="Editar" @click="feditar(tr)"></vs-button>
+              <vs-button v-if="btnEliminar == '1' && !userDocente" color="danger" type="border" radius icon-pack="feather" icon="icon-trash" title="Eliminar" aria-label="Eliminar" @click="ficha = tr;f_confirmarDelete(tr)"></vs-button>
+              <vs-button v-if="userDocente" class="ld-asignar" color="primary" type="filled" icon-pack="feather" icon="icon-check" title="Asignar necesidad educativa a un curso" @click="neetSelect = tr;getSeleccionadas()">Asignar al curso</vs-button>
             </div>
           </div>
-
-          <p v-if="tr.desc_documento" class="ld-desc">{{ tr.desc_documento }}</p>
-          <p class="ld-fecha">Publicado: {{ tr.created_at | fecha }}</p>
-
-          <div v-if="tr.files && tr.files.length" class="ld-bloque">
-            <span class="ld-etiqueta">Archivos</span>
-            <div class="ld-enlaces">
-              <button v-for="(item, key2) in tr.files" :key="key2" type="button" class="ld-enlace" @click="documento = item.url; openDocument(item)">
-                <feather-icon :icon="esImagen(item) ? 'ImageIcon' : 'FileTextIcon'" svgClasses="w-4 h-4" /> {{ item.archivo }}
-              </button>
-            </div>
-          </div>
-
-          <div class="ld-bloque">
-            <span class="ld-etiqueta">Actividades</span>
-            <div v-if="actividadesDe(tr).length" class="ld-enlaces">
-              <button v-for="(a, k) in actividadesDe(tr)" :key="k" type="button" class="ld-enlace ld-enlace-act" @click="verActividad(a.url)">
-                <feather-icon icon="PlayCircleIcon" svgClasses="w-4 h-4" /> <span class="ld-enlace-num">Actividad {{ a.n }}</span> {{ a.url }}
-              </button>
-            </div>
-            <span v-else class="ld-sin">No hay actividades registradas</span>
-          </div>
-
-          <div class="ld-acciones">
-            <span v-for="(item, key) in tr.cursosAsignados" :key="key">
-              <span v-if="item.codigo_curso == codigoCurso" class="ld-asignada"><feather-icon icon="CheckCircleIcon" svgClasses="w-4 h-4" /> Tarea asignada a este curso</span>
-            </span>
-            <span class="ld-espacio"></span>
-            <button v-if="btnAsignar == '1' && tr.nee_subnivel != '5'" type="button" class="ld-btn ld-btn-sec" @click="$emit('changeAsignar',tr)">Asignar</button>
-            <button v-if="btnEditar == '1' && !userDocente" type="button" class="ld-icono" title="Editar" aria-label="Editar" @click="feditar(tr)"><feather-icon icon="EditIcon" svgClasses="w-4 h-4" /></button>
-            <button v-if="btnEliminar == '1' && !userDocente" type="button" class="ld-icono ld-icono-peligro" title="Eliminar" aria-label="Eliminar" @click="ficha = tr;f_confirmarDelete(tr)"><feather-icon icon="TrashIcon" svgClasses="w-4 h-4" /></button>
-            <button v-if="userDocente" type="button" class="ld-btn ld-btn-pri" title="Asignar necesidad educativa a un curso" @click="neetSelect = tr;getSeleccionadas()">
-              <feather-icon icon="CheckIcon" svgClasses="w-4 h-4" /> Asignar al curso
-            </button>
-          </div>
-        </li>
-      </ul>
-
-      <div v-if="totalPaginas > 1" class="ld-paginas">
-        <button type="button" class="ld-pag" :disabled="pagina === 1" @click="pagina--" aria-label="Página anterior"><feather-icon icon="ChevronLeftIcon" svgClasses="w-4 h-4" /></button>
-        <button v-for="p in totalPaginas" :key="p" type="button" class="ld-pag" :class="{ 'ld-pag-activa': p === pagina }" @click="pagina = p">{{ p }}</button>
-        <button type="button" class="ld-pag" :disabled="pagina === totalPaginas" @click="pagina++" aria-label="Página siguiente"><feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" /></button>
+        </vx-card>
       </div>
+
+      <vs-pagination v-if="totalPaginas > 1" :total="totalPaginas" v-model="pagina" class="ld-paginas"></vs-pagination>
     </section>
     <!-- HTML !-->
     <!--MODAL PARA MOSTRAR DOCUMENTO-->
@@ -197,7 +191,7 @@
       </div>
     </vs-popup>
     <!--MODAL PARA ASIGNAR A UN CURSO DESDE EL DOCENTE-->
-    <vs-popup fullscreen :title="'Asignar: ' + neetSelect.documento" :active.sync="popupAsignarCurso">
+    <vs-popup class="ld-popup-asignar" :title="'Asignar: ' + neetSelect.documento" :active.sync="popupAsignarCurso">
       <AsignarDocumentoCursoVue
       v-if="popupAsignarCurso"
       :usuario="usuario"
@@ -337,6 +331,10 @@ export default{
     let me = this;
     me.setearListado()
   },
+  // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto sobre la siguiente
+  beforeDestroy(){
+    this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
+  },
   methods:{
     esImagen(item){
       const e = String(item.url || '').slice(-3).toLowerCase()
@@ -374,7 +372,7 @@ export default{
           let info = res.data.asignaciones
           if(info.length > 0){
             me.$vs.notify({
-            text:'No se puede eliminar por que existe asignaciones de este documento en algunos usuarios',
+            text:'No se puede eliminar porque existen asignaciones de este documento a algunos usuarios',
             color:'danger',
             iconPack: 'feather',
             icon:'icon-check',
@@ -393,10 +391,10 @@ export default{
       this.$vs.dialog({
         type:'confirm',
         color: 'danger',
-        acceptText:'Si, deseo eliminar',
+        acceptText:'Sí, eliminar',
         cancelText:'Cancelar',
         title: `Confirmar`,
-        text: 'Estas seguro de eliminar?',
+        text: '¿Seguro que quieres eliminar este documento?',
         accept:this.deleteDocumentos
       })
     },
@@ -459,50 +457,37 @@ export default{
 }
 </script>
 <style scoped>
+/* Ventana de asignar: un formulario, no necesita pantalla completa */
+.ld-popup-asignar >>> .vs-popup { width: 760px; max-width: calc(100vw - 16px); }
+/* Solo acomodo: barra, rejilla de tarjetas y bloques; chips, botones y paginación son de Vuexy */
 .ld-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.ld-cantidad { font-size: 0.85rem; font-weight: 600; color: #64748b; }
-.ld-buscar { position: relative; }
-.ld-buscar .ld-buscar-icono { position: absolute !important; left: 12px; top: 50%; display: flex; color: #94a3b8; pointer-events: none; transform: translateY(-50%); }
-.ld-buscar-input { width: 280px; max-width: 100%; height: 36px; padding: 6px 12px 6px 34px; font-family: inherit; font-size: 0.875rem; color: #0f172a; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; outline: none; }
-.ld-buscar-input:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.2); }
-.ld-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
-.ld-lista { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.ld-tarjeta { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.ld-cantidad { margin: 0; font-weight: 600; }
+.ld-buscar { width: 280px; max-width: 100%; }
+.ld-vacio >>> .vx-card__body { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; }
+.ld-vacio-texto { margin: 0; font-size: 0.875rem; opacity: 0.7; }
+.ld-lista { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.ld-tarjeta { margin-bottom: 0; }
+.ld-tarjeta-in { display: flex; flex-direction: column; gap: 10px; height: 100%; }
 .ld-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
 .ld-cab-texto { flex: 1; min-width: 200px; }
-.ld-tema { margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #7c3aed; }
-.ld-nombre { margin: 2px 0 0; font-size: 1rem; font-weight: 600; color: #0f172a; }
+.ld-tema { margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: rgba(var(--vs-primary), 1); }
+.ld-nombre { margin: 2px 0 0; line-height: 1.3; }
 .ld-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ld-chip { padding: 2px 10px; font-size: 0.72rem; font-weight: 600; color: #475569; background: #f1f5f9; border-radius: 999px; }
-.ld-chip-verde { color: #047857; background: #ecfdf5; }
-.ld-chip-gris { color: #64748b; background: #f1f5f9; }
-.ld-desc { margin: 0; font-size: 0.875rem; line-height: 1.45; color: #475569; }
-.ld-fecha { margin: 0; font-size: 0.75rem; color: #94a3b8; }
-.ld-bloque { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid #f1f5f9; }
-.ld-etiqueta { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #94a3b8; }
+.ld-chips .vs-chip, .ld-asignada { margin: 0; }
+.ld-desc { margin: 0; font-size: 0.875rem; line-height: 1.45; opacity: 0.85; }
+.ld-fecha { margin: 0; font-size: 0.75rem; opacity: 0.6; }
+.ld-bloque { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; }
+.ld-etiqueta { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.6; }
 .ld-enlaces { display: flex; flex-wrap: wrap; gap: 8px; }
-.ld-enlace { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px; font-family: inherit; font-size: 0.8rem; font-weight: 500; text-align: left; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease; word-break: break-all; }
-.ld-enlace:hover { color: #6d28d9; border-color: #c4b5fd; background: #faf5ff; }
-.ld-enlace-act { color: #0369a1; }
-.ld-enlace-num { font-weight: 700; }
-.ld-sin { font-size: 0.82rem; color: #94a3b8; }
-.ld-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid #f1f5f9; }
-.ld-espacio { flex: 1; }
-.ld-asignada { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; color: #b45309; }
-.ld-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 0.82rem; font-weight: 500; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
-.ld-btn-pri { color: #fff; background: #7c3aed; }
-.ld-btn-pri:hover { background: #6d28d9; }
-.ld-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
-.ld-btn-sec:hover { background: #f8fafc; }
-.ld-icono { display: grid; place-items: center; width: 34px; height: 34px; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; }
-.ld-icono:hover { color: #6d28d9; border-color: #c4b5fd; background: #faf5ff; }
-.ld-icono-peligro:hover { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
-.ld-paginas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 18px; }
-.ld-pag { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; font-size: 0.85rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; cursor: pointer; }
-.ld-pag:hover:not(:disabled) { border-color: #c4b5fd; color: #6d28d9; }
-.ld-pag:disabled { opacity: 0.4; cursor: not-allowed; }
-.ld-pag-activa, .ld-pag-activa:hover { color: #fff !important; background: #7c3aed; border-color: #7c3aed !important; }
+.ld-sin { font-size: 0.82rem; opacity: 0.6; }
+.ld-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(128, 128, 128, 0.2); }
+.ld-espacio { flex: 0 0 0; }
+.ld-asignar { flex: 1 1 200px; }
+.ld-enlace { max-width: 100%; }
+.ld-enlace >>> .vs-button-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ld-paginas { margin-top: 18px; }
 @media (min-width: 1100px) { .ld-lista { grid-template-columns: repeat(2, 1fr); } }
+/* Modo tabla (administración) */
 .imagen{
   cursor:pointer;
   opacity:0.8;
@@ -513,21 +498,6 @@ export default{
   color:#217bc5;
   text-shadow:2px 4px 2px #ccc;
 }
-/*ENLACE*/
-
-@import url("https://fonts.googleapis.com/css?family=Montserrat:400,700");
-
-body {
-  font-family: Montserrat, sans-serif;
-}
-
-.hover-container {
-  text-align: center;
-  margin-bottom: 2em;
-}
-
-/* --- this is the code you probably want ---- */
-
 .enlace {
   cursor: pointer;
   border-bottom: 3px solid #ff8cbc;
@@ -543,11 +513,10 @@ body {
   background-color: #61a3ff;
   position: absolute;
   left: 0;
-  bottom: -3px; /* this is to match where the border is */
+  bottom: -3px;
   transform-origin: left;
   transform: scale(0);
   transition: 0.25s linear;
-/*   will-change: transform; */
 }
 
 .enlace:hover:before {

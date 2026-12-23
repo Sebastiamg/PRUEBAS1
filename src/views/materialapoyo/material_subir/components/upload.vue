@@ -90,7 +90,19 @@ export default {
             var pocentaje = Math.round(uploadEvent.loaded / uploadEvent.total * 100);
             console.log(pocentaje)
         },
-        async quitarArchivo() {
+        quitarArchivo() {
+            let me = this;
+            me.$vs.dialog({
+                type: 'confirm',
+                color: 'danger',
+                title: 'Cambiar archivo',
+                text: '¿Seguro que quieres cambiar el archivo «' + (me.arch.nombre || '') + '»? Se eliminará el archivo ya subido.',
+                acceptText: 'Cambiar',
+                cancelText: 'Cancelar',
+                accept: () => me.confirmarQuitarArchivo()
+            })
+        },
+        async confirmarQuitarArchivo() {
             let me = this;
             this.arch = {}
             me.eliminarArchivo()

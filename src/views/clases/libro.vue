@@ -1,7 +1,7 @@
 <template>
 <div>
     <div class="demo-alignment">
-        <vs-button @click="activePrompt = true" color="dark">Agregar libro</vs-button>
+        <vs-button @click="activePrompt = true" color="primary">Agregar libro</vs-button>
     </div>
     <div class="vx-row">
         <div class="vx-col w-1/2 md:w-1/3 xl:w-1/4 mt-3" v-for="(item,$index) in libros" :key="$index">

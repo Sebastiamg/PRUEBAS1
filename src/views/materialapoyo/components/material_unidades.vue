@@ -171,7 +171,19 @@ export default {
           },
 
         //para eliminar la unidad
-        eliminarUnidad(id,id_material,id_unidad){
+        eliminarUnidad(id, id_material, id_unidad) {
+            let me = this;
+            me.$vs.dialog({
+                type: 'confirm',
+                color: 'danger',
+                title: 'Eliminar unidad',
+                text: '¿Seguro que quieres eliminar esta unidad? Esta acción no se puede deshacer.',
+                acceptText: 'Eliminar',
+                cancelText: 'Cancelar',
+                accept: () => me.confirmarEliminarUnidad(id, id_material, id_unidad)
+            })
+        },
+        confirmarEliminarUnidad(id, id_material, id_unidad) {
             let me = this;
             let formData = new FormData();
             formData.append('id', id);

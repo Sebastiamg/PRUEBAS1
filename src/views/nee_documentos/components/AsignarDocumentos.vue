@@ -40,7 +40,7 @@
           <div class="mt-2">
               <div class="vx-row">
                 <div class="vx-col sm:w-full text-right" v-if="arregloAsignados.length >1">
-                    <vs-button type="border" color="danger" size="small" @click="confirmaQuitar()">Quitar todas <span class="feather icon icon-trash"></span></vs-button>
+                    <vs-button type="border" color="danger" size="small" icon-pack="feather" icon="icon-trash" @click="confirmaQuitar()">Quitar todas</vs-button>
                 </div>
                 <div class="vx-col sm:w-full">
                     <!-- <div v-for="(item, index) in arregloAsignados" :key="index" class="m-1 p-1 asig-select text-dark">
@@ -73,6 +73,8 @@
                           <vs-td>
                             <vs-button
                               @click="eliminaAsignacion(tr)"
+                              title="Quitar asignación"
+                              aria-label="Quitar asignación"
                               size="small"
                               color="danger"
                               radius
@@ -247,12 +249,12 @@ export default {
       let me = this;
       me.msg = ""
       if(me.documento.id == null || me.documento.id == "" || me.documento.id == undefined){
-        me.msg = "Seleccione algun documento para asignar"
+        me.msg = "Seleccione algún documento para asignar"
         me.f_notificaciones(me.msg, 'warning', 'icon-alert-triangle')
         return
       }
       if(me.userSelect.idusuario == null || me.userSelect.idusuario == "" || me.userSelect.idusuario == undefined){
-        me.msg = "Seleccione algun usuario para asignar"
+        me.msg = "Seleccione algún usuario para asignar"
         me.f_notificaciones(me.msg, 'warning', 'icon-alert-triangle')
         return
       }
@@ -286,10 +288,10 @@ export default {
       this.$vs.dialog({
         type:'confirm',
         color: 'danger',
-        title: `Confirm`,
-        text: 'Estas seguro de quitar todo?',
+        title: `Confirmar`,
+        text: '¿Seguro que quieres quitar todo?',
         accept:this.f_quitarTodo,
-        acceptText:'Si, deseo quitar todo',
+        acceptText:'Sí, quitar todo',
         cancelText:'Cancelar',
       })
     },
@@ -315,6 +317,18 @@ export default {
         });
     },
     eliminaAsignacion(item) {
+      let me = this;
+      me.$vs.dialog({
+        type: 'confirm',
+        color: 'danger',
+        title: 'Quitar documento',
+        text: '¿Seguro que quieres quitar «' + (item.documento || 'este documento') + '»? Esta acción no se puede deshacer.',
+        acceptText: 'Quitar',
+        cancelText: 'Cancelar',
+        accept: () => me.confirmarEliminaAsignacion(item)
+      })
+    },
+    confirmarEliminaAsignacion(item) {
       let me = this;
       me.$vs.loading();
       this.$http.get(this.$server_url + "eliminaAsignacionNeet/" + item.id)

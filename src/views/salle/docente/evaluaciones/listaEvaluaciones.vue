@@ -39,7 +39,6 @@
                     :disabled="ver_respuestas_activo"
                     color="primary"
                     type="border"
-                    size="small"
                     icon-pack="feather"
                     icon="icon-eye"
                     class="action-btn"
@@ -126,7 +125,7 @@
                   <div class="eval-details-compact">
                     <div class="detail-row">
                       <i class="feather icon-play-circle"></i>
-                      <span>Empezo la evaluación: <strong>{{ formatDateTime(evaluacionEnCurso.fecha_inicio_evaluacion) }}</strong></span>
+                      <span>Empezó la evaluación: <strong>{{ formatDateTime(evaluacionEnCurso.fecha_inicio_evaluacion) }}</strong></span>
                     </div>
                     <div class="detail-row">
                       <i class="feather icon-calendar"></i>
@@ -138,7 +137,7 @@
                     </div> -->
                   </div>
 
-                  <vs-button class="btn-continue compact" color="#3b82f6" icon-pack="feather" icon="icon-arrow-right" @click="resolverEvaluacion()" :disabled="verificandoFinalizacion">
+                  <vs-button class="btn-continue compact" color="primary" type="filled" icon-pack="feather" icon="icon-arrow-right" @click="resolverEvaluacion()" :disabled="verificandoFinalizacion">
                       Continuar
                   </vs-button>
                 </div>
@@ -163,7 +162,7 @@
                     </div> -->
                   </div>
 
-                  <vs-button class="btn-start compact" color="#10b981" icon-pack="feather" icon="icon-play-circle" @click="resolverEvaluacion()" :disabled="verificandoFinalizacion">
+                  <vs-button class="btn-start compact" color="primary" type="filled" icon-pack="feather" icon="icon-play-circle" @click="resolverEvaluacion()" :disabled="verificandoFinalizacion">
                       Iniciar
                   </vs-button>
                 </div>
@@ -194,7 +193,7 @@
         <div class="divider-line" v-if="tipo_institucion == 2"></div>
 
         <div class="asignaturas-section" v-if="tipo_institucion == 2">
-            <vs-button class="w-full action-btn-secondary" color="warning" type="flat" icon-pack="feather" icon="icon-grid" @click="asignaturasUsuario()">
+            <vs-button class="w-full" color="primary" type="border" icon-pack="feather" icon="icon-grid" @click="asignaturasUsuario()">
                 Mis Asignaturas
             </vs-button>
         </div>
@@ -486,7 +485,7 @@ export default {
         let me = this;
         if (me.configuracion[0].ver_respuestas == 0) {
           me.$vs.notify({
-            text: 'Los resultados aún no estan disponibles, un administrador de La Salle, lo habilitará más adelante.',
+            text: 'Los resultados aún no están disponibles, un administrador de La Salle, lo habilitará más adelante.',
             color: 'warning',
             iconPack: 'feather',
             icon: 'icon-alert-triangle'
@@ -559,7 +558,7 @@ export default {
             }
           } else {
             me.evaluacionOk = false
-            me.mensajeEvaluacion = 'Su institucion no está configurada, comuníquese con el administrador.';
+            me.mensajeEvaluacion = 'Tu institución no está configurada. Comunícate con el administrador.';
             me.eval_color = '#998159';
           }
         })
@@ -597,7 +596,7 @@ export default {
   display: flex;
   flex-wrap: wrap;
   width: 100%;
-  padding: 1rem;
+  padding: 0.5rem 0 1rem;
   gap: 1.5rem;
 }
 

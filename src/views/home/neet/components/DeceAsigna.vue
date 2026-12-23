@@ -35,7 +35,7 @@
     <div class="vx-row">
       <div class="vx-col sm:w-2/3 w-full ml-auto flex">
         <vs-button class="mr-3 mb-2" icon-pack="feather" icon="icon-save" @click="asignarDocumento()">Asignar</vs-button>
-        <vs-button color="warning" type="border" class="mb-2" @click="$emit('changeRecharge','1')">Cancelar</vs-button>
+        <vs-button color="primary" type="border" class="mb-2" @click="$emit('changeRecharge','1')">Cancelar</vs-button>
       </div>
     </div>
   </div>

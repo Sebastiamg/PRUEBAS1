@@ -2,17 +2,12 @@
   <div class="game-wrapper">
     <div class="game-container" :class="{ 'container-md': !isMobile, 'container-sm': isMobile }">
 
+      <juego-barra :previa="esPrevia" />
+
       <!-- HEADER KAHOOT STYLE -->
       <div class="game-header">
         <!-- Botón Ficha Técnica con SVG -->
-        <button class="icon-btn" @click="modalFicha = true" title="Ficha técnica">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="9" y1="9" x2="15" y2="9"></line>
-            <line x1="9" y1="15" x2="15" y2="15"></line>
-            <line x1="9" y1="12" x2="15" y2="12"></line>
-          </svg>
-        </button>
+        <vs-button class="icon-btn" color="rgb(255,255,255)" type="border" radius icon-pack="feather" icon="icon-file-text" title="Ficha técnica" aria-label="Ficha técnica" @click="modalFicha = true"></vs-button>
 
         <div class="game-brand">
           <div class="brand-logo">
@@ -25,29 +20,23 @@
         </div>
 
         <div class="header-actions">
-          <div class="question-pill">
+          <vs-chip class="question-pill" color="warning">
             <span class="pill-number">{{ !resultados ? turno + 1 : t_preguntas }}</span>
             <span class="pill-total">/{{ t_preguntas }}</span>
-          </div>
+          </vs-chip>
 
-          <button class="icon-btn" @click="reiniciarJuego" title="Reiniciar juego">
-            <span style="font-size: 1.5rem;">🔄</span>
-          </button>
+          <vs-button class="icon-btn" color="rgb(255,255,255)" type="border" radius icon-pack="feather" icon="icon-refresh-cw" title="Reiniciar juego" aria-label="Reiniciar juego" @click="reiniciarJuego"></vs-button>
         </div>
       </div>
 
       <!-- PROGRESS BAR ANIMADA -->
       <div class="progress-section">
-        <div class="progress-track">
-          <div class="progress-fill" :style="{ width: ((turno + 1) / t_preguntas * 100) + '%' }"
-            :class="{ 'progress-pulse': !resultados && juega }">
-          </div>
-        </div>
+        <vs-progress class="progress-track" :height="16" :percent="(turno + 1) / t_preguntas * 100" color="success"></vs-progress>
 
-        <div class="points-badge" :class="{ 'points-pop': numero > 0 }">
+        <vs-chip class="points-badge" color="warning" :class="{ 'points-pop': numero > 0 }">
           <span class="points-icon">⚡</span>
           <span class="points-value">{{ numero }}</span>
-        </div>
+        </vs-chip>
       </div>
 
       <!-- TARJETA PRINCIPAL -->
@@ -74,10 +63,10 @@
           <!-- PREGUNTA CON ANIMACIÓN -->
           <transition name="bounce-in">
             <div class="question-container" :key="'question-' + turno">
-              <div class="question-badge">
-                <span class="badge-icon">❓</span>
+              <vs-chip class="question-badge" color="danger">
+                <feather-icon icon="HelpCircleIcon" svgClasses="w-4 h-4" class="mr-1" />
                 <span>Pregunta {{ turno + 1 }}</span>
-              </div>
+              </vs-chip>
               <h2 class="question-text" v-html="getPreguntaActual()"></h2>
             </div>
           </transition>
@@ -128,12 +117,7 @@
         </div>
 
         <!-- BOTÓN COMODÍN ANIMADO -->
-        <button v-if="t_ctrl_comodin < t_comodin && tieneUnaRespuestaCorrecta()" class="comodin-button"
-          @click="f_comodin">
-          <span class="comodin-icon">🎲</span>
-          <span class="comodin-text">50/50</span>
-          <span class="comodin-glow"></span>
-        </button>
+        <vs-button v-if="t_ctrl_comodin < t_comodin && tieneUnaRespuestaCorrecta()" class="comodin-button" color="warning" size="large" icon-pack="feather" icon="icon-shuffle" title="Eliminar dos opciones incorrectas" @click="f_comodin">50/50</vs-button>
       </div>
 
       <!-- VISTA DE RESULTADOS -->
@@ -149,54 +133,28 @@
           </div>
         </div>
 
-        <div class="results-actions">
-          <button class="btn-kahoot" @click="modalCalificacion = true">
-            <span>Guardar calificación</span>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M16 2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z" />
-              <path d="M14 2v4H6V2" />
-              <path d="M8 10h4" />
-              <path d="M10 8v4" />
-            </svg>
-          </button>
-        </div>
+        <juego-acciones :previa="esPrevia" :guardada="calificacionGuardada" @guardar="modalCalificacion = true" @repetir="recargar()" />
       </div>
 
       <!-- NOTIFICACIÓN -->
       <transition name="explode">
-        <div v-if="icono_ok" class="kahoot-toast" :class="resp_ok ? 'toast-correct' : 'toast-incorrect'">
-          <div class="toast-content">
-            <span class="toast-icon">{{ resp_ok ? '🎉' : '😢' }}</span>
-            <span class="toast-text">{{ resp_ok ? '¡Correcto!' : 'Incorrecto' }}</span>
-          </div>
-          <div class="toast-progress"
-            :class="{ 'toast-progress-correct': resp_ok, 'toast-progress-incorrect': !resp_ok }"></div>
+        <div v-if="icono_ok" class="kahoot-toast">
+          <vs-alert :active="true" :color="resp_ok ? 'success' : 'danger'" icon-pack="feather" :icon="resp_ok ? 'icon-check-circle' : 'icon-x-circle'" :title="resp_ok ? '¡Correcto!' : 'Incorrecto'">
+            {{ resp_ok ? '¡Muy bien, sigue así!' : 'Sigue intentando.' }}
+          </vs-alert>
         </div>
       </transition>
 
       <!-- MODALES -->
-      <vs-popup title="Ficha técnica" :active.sync="modalFicha">
-        <div class="modal-content-plain">
-          <div v-for="(value, key) in fichaData" :key="key" class="modal-row-plain">
-            <strong>{{ key }}:</strong>
-            <span v-html="value"></span>
-          </div>
-        </div>
+      <vs-popup :active.sync="modalFicha" title="Ficha técnica">
+        <juego-ficha :secciones="seccionesFicha" />
       </vs-popup>
 
-      <vs-popup title="Guardar calificación" :active.sync="modalCalificacion">
-        <div class="modal-content text-center">
-          <p>¿Deseas enviar esta calificación a tu docente?</p>
-          <div class="modal-actions">
-            <button class="btn-kahoot" @click="guardarCalificacion">Sí, enviar</button>
-            <button class="btn-kahoot-secondary" @click="recargar">Reintentar</button>
-          </div>
-        </div>
-      </vs-popup>
+      <juego-guardar :active.sync="modalCalificacion" :previa="esPrevia" :puntaje="notaMostrada" @guardar="guardarCalificacion" @repetir="recargar" />
 
-      <vs-popup title="Imagen" :active.sync="modalImagen">
-        <div class="modal-content text-center">
-          <img v-if="imagen_a_mostrar" :src="getImageUrl(imagen_a_mostrar)" class="modal-image">
+      <vs-popup :active.sync="modalImagen" title="Imagen">
+        <div class="text-center">
+          <img v-if="imagen_a_mostrar" :src="getImageUrl(imagen_a_mostrar)" class="ju-imagen-img" alt="Imagen ampliada">
         </div>
       </vs-popup>
     </div>
@@ -204,7 +162,13 @@
 </template>
 
 <script>
+import JuegoFicha from './componentes/JuegoFicha.vue'
+import JuegoGuardar from './componentes/JuegoGuardar.vue'
+import JuegoBarra from './componentes/JuegoBarra.vue'
+import JuegoAcciones from './componentes/JuegoAcciones.vue'
+
 export default {
+  components: { JuegoFicha, JuegoGuardar, JuegoBarra, JuegoAcciones },
   data() {
     return {
       op_cl_game: 0,
@@ -222,6 +186,7 @@ export default {
       resp_no: false,
       modalFicha: false,
       modalCalificacion: false,
+      calificacionGuardada: false,
       modalImagen: false,
       imagen_a_mostrar: '',
       t_comodin: 1,
@@ -244,6 +209,21 @@ export default {
   },
 
   computed: {
+    esPrevia() {
+      return this.$route.params.codigo === 'previsualizar'
+    },
+    hayFicha() {
+      return Object.values(this.fichaData).some(v => v)
+    },
+    // ficha técnica para <juego-ficha>: una sección con los datos que existan (el valor puede traer HTML)
+    seccionesFicha() {
+      if (!this.hayFicha) return []
+      return [{ filas: Object.keys(this.fichaData).filter(k => this.fichaData[k]).map(k => ({ etiqueta: k, valor: this.fichaData[k], html: true })) }]
+    },
+    // nota sobre 10 (la misma que se envía al guardar)
+    notaMostrada() {
+      return Math.min(this.total_calificacion, 10).toFixed(1)
+    },
     fichaData() {
       const p = this.preguntas.length > 0 && this.preguntas[0] ? this.preguntas[0].pregunta || {} : {}
       return {
@@ -424,14 +404,19 @@ export default {
       const valorOpcion = this.total_opciones > 1 ? valorPregunta / this.total_opciones : valorPregunta
 
       let inc = 0
+      // mismo conteo de siempre (suma de 1 en 1), pero en bloques de 10 por tick para que la nota final llegue rápido
       const incrementar = () => {
-        inc++
-        if (inc < valorOpcion + this.num_incremento) {
-          this.numero = Math.min(this.numero + 1, 1000)
-          setTimeout(incrementar, 2)
-        } else {
-          this.total_calificacion = this.numero / 100
+        for (let k = 0; k < 10; k++) {
+          inc++
+          if (inc < valorOpcion + this.num_incremento) {
+            this.numero = Math.min(this.numero + 1, 1000)
+          } else {
+            this.total_calificacion = this.numero / 100
+            return
+          }
         }
+        this.total_calificacion = this.numero / 100
+        setTimeout(incrementar, 2)
       }
       incrementar()
     },
@@ -482,9 +467,12 @@ export default {
       }
 
       this.$vs.dialog({
+        type: 'confirm',
         color: 'primary',
         title: 'Comodín 50/50',
-        text: '¿Usar el comodín para reducir las opciones?',
+        text: 'Se descartarán opciones incorrectas y quedarán solo dos. Solo puedes usarlo una vez en todo el juego. ¿Quieres usarlo ahora?',
+        acceptText: 'Usar comodín',
+        cancelText: 'Cancelar',
         accept: this.ejecutarComodin
       })
     },
@@ -531,6 +519,7 @@ export default {
           text: 'Calificación enviada correctamente',
           color: 'success'
         })
+        this.calificacionGuardada = true
         this.msj_final = 'Calificación enviada a tu docente'
       } catch (error) {
         console.error('Error guardando calificación:', error)
@@ -563,11 +552,11 @@ export default {
 /* =====================================================
    OVERRIDE VUEXY - FUERZA ESTILOS CON !IMPORTANT
 ===================================================== */
-.game-wrapper *,
-.game-container *,
-.game-header *,
-.game-card *,
-.results-card * {
+.game-wrapper *:not([class*="ju-"]):not([class*="vs-"]):not([class*="vx-"]):not([class*="con-vs"]),
+.game-container *:not([class*="ju-"]):not([class*="vs-"]):not([class*="vx-"]):not([class*="con-vs"]),
+.game-header *:not([class*="vs-"]):not([class*="con-vs"]),
+.game-card *:not([class*="vs-"]):not([class*="con-vs"]),
+.results-card *:not([class*="ju-"]):not([class*="vs-"]):not([class*="vx-"]):not([class*="con-vs"]) {
   all: revert;
 }
 
@@ -608,43 +597,6 @@ export default {
 /* =====================================================
    ESTILOS PARA BOTONES CON SVG - CORREGIDO
 ===================================================== */
-.icon-btn {
-  width: 48px !important;
-  height: 48px !important;
-  border-radius: 50% !important;
-  background: rgba(255, 255, 255, 0.15) !important;
-  backdrop-filter: blur(10px) !important;
-  border: 2px solid rgba(255, 255, 255, 0.2) !important;
-  color: white !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  cursor: pointer !important;
-  transition: all 0.3s ease !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  outline: none !important;
-}
-
-.icon-btn:hover {
-  transform: scale(1.1) rotate(5deg) !important;
-  background: rgba(255, 255, 255, 0.25) !important;
-  border-color: white !important;
-  box-shadow: 0 0 20px rgba(255, 255, 255, 0.3) !important;
-}
-
-.icon-btn svg {
-  width: 24px !important;
-  height: 24px !important;
-  stroke: white !important;
-  fill: none !important;
-  transition: all 0.3s ease !important;
-  display: block !important;
-}
-
-.icon-btn:hover svg {
-  transform: scale(1.1) !important;
-}
 
 /* Para asegurar que el botón sea visible incluso si Vuexy lo oculta */
 .header-actions {
@@ -655,11 +607,7 @@ export default {
 }
 
 /* Forzar visibilidad del botón */
-.header-actions .icon-btn {
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-}
+
 /* =====================================================
    CONTAINER SIZES
 ===================================================== */
@@ -746,25 +694,6 @@ export default {
   gap: 10px !important;
 }
 
-.question-pill {
-  background: #ffb700 !important;
-  padding: 8px 16px !important;
-  border-radius: 40px !important;
-  color: #2c0e5c !important;
-  font-weight: 800 !important;
-  border: 3px solid white !important;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2) !important;
-}
-
-.pill-number {
-  font-size: 1.3rem !important;
-}
-
-.pill-total {
-  font-size: 0.9rem !important;
-  opacity: 0.8 !important;
-}
-
 /* =====================================================
    PROGRESS BAR
 ===================================================== */
@@ -779,75 +708,7 @@ export default {
 
 .progress-track {
   flex: 1 !important;
-  height: 20px !important;
-  background: rgba(0, 0, 0, 0.3) !important;
-  border-radius: 30px !important;
-  border: 3px solid white !important;
-  overflow: hidden !important;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2) !important;
-}
-
-.progress-fill {
-  height: 100% !important;
-  background: linear-gradient(90deg, #26890c, #ffb700) !important;
-  border-radius: 30px !important;
-  transition: width 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) !important;
-  position: relative !important;
-  overflow: hidden !important;
-}
-
-.progress-pulse {
-  animation: progressPulse 1s ease infinite !important;
-}
-
-@keyframes progressPulse {
-
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.7;
-  }
-}
-
-.progress-fill::after {
-  content: '' !important;
-  position: absolute !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  background: linear-gradient(90deg,
-      rgba(255, 255, 255, 0.3) 0%,
-      rgba(255, 255, 255, 0.1) 50%,
-      transparent 100%) !important;
-  animation: shine 2s infinite !important;
-}
-
-@keyframes shine {
-  0% {
-    transform: translateX(-100%);
-  }
-
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-.points-badge {
-  background: linear-gradient(135deg, #ffb700, #f15a23) !important;
-  padding: 10px 20px !important;
-  border-radius: 40px !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  color: #2c0e5c !important;
-  font-weight: 800 !important;
-  border: 3px solid white !important;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2) !important;
-  transition: all 0.2s ease !important;
+  margin: 0 !important;
 }
 
 .points-pop {
@@ -864,14 +725,6 @@ export default {
   50% {
     transform: scale(1.2);
   }
-}
-
-.points-icon {
-  font-size: 1.3rem !important;
-}
-
-.points-value {
-  font-size: 1.3rem !important;
 }
 
 /* =====================================================
@@ -1042,24 +895,6 @@ export default {
 /* PREGUNTA */
 .question-container {
   margin-bottom: 25px !important;
-}
-
-.question-badge {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  background: #e21b3c !important;
-  color: white !important;
-  padding: 8px 20px !important;
-  border-radius: 40px !important;
-  font-weight: 800 !important;
-  margin-bottom: 15px !important;
-  border: 3px solid white !important;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3) !important;
-}
-
-.badge-icon {
-  font-size: 1.2rem !important;
 }
 
 .question-text {
@@ -1270,87 +1105,6 @@ export default {
 }
 
 /* COMODÍN */
-.comodin-button {
-  position: fixed !important;
-  bottom: 30px !important;
-  right: 30px !important;
-  background: linear-gradient(135deg, #7e3c9c, #da1c5c) !important;
-  color: white !important;
-  border: none !important;
-  padding: 15px 30px !important;
-  border-radius: 50px !important;
-  font-weight: 800 !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
-  cursor: pointer !important;
-  transition: all 0.3s ease !important;
-  border: 4px solid white !important;
-  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.4) !important;
-  z-index: 100 !important;
-  overflow: hidden !important;
-}
-
-.comodin-button:hover {
-  transform: translateY(-5px) !important;
-  box-shadow: 0 15px 0 rgba(0, 0, 0, 0.4) !important;
-}
-
-.comodin-button:active {
-  transform: translateY(5px) !important;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.4) !important;
-}
-
-.comodin-icon {
-  font-size: 1.5rem !important;
-  animation: diceRoll 2s infinite !important;
-}
-
-@keyframes diceRoll {
-
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-
-  25% {
-    transform: rotate(90deg);
-  }
-
-  50% {
-    transform: rotate(180deg);
-  }
-
-  75% {
-    transform: rotate(270deg);
-  }
-}
-
-.comodin-text {
-  font-size: 1.1rem !important;
-  position: relative !important;
-  z-index: 2 !important;
-}
-
-.comodin-glow {
-  position: absolute !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent) !important;
-  animation: glowMove 2s infinite !important;
-}
-
-@keyframes glowMove {
-  0% {
-    transform: translateX(-100%);
-  }
-
-  100% {
-    transform: translateX(100%);
-  }
-}
 
 /* RESULTADOS */
 .results-card {
@@ -1453,64 +1207,6 @@ export default {
 }
 
 /* BOTONES */
-.btn-kahoot {
-  background: linear-gradient(135deg, #7e3c9c, #1368ce) !important;
-  color: white !important;
-  border: none !important;
-  padding: 18px 35px !important;
-  border-radius: 50px !important;
-  font-size: 1.2rem !important;
-  font-weight: 800 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 12px !important;
-  cursor: pointer !important;
-  transition: all 0.3s ease !important;
-  width: 100% !important;
-  border: 4px solid white !important;
-  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.3) !important;
-  text-transform: uppercase !important;
-  letter-spacing: 1px !important;
-}
-
-.btn-kahoot:hover {
-  transform: translateY(-5px) !important;
-  box-shadow: 0 15px 0 rgba(0, 0, 0, 0.3) !important;
-}
-
-.btn-kahoot:active {
-  transform: translateY(5px) !important;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3) !important;
-}
-
-.btn-kahoot-secondary {
-  background: linear-gradient(135deg, #e21b3c, #f15a23) !important;
-  color: white !important;
-  border: none !important;
-  padding: 18px 35px !important;
-  border-radius: 50px !important;
-  font-size: 1.2rem !important;
-  font-weight: 800 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 12px !important;
-  cursor: pointer !important;
-  transition: all 0.3s ease !important;
-  border: 4px solid white !important;
-  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.3) !important;
-}
-
-.btn-kahoot-secondary:hover {
-  transform: translateY(-5px) !important;
-  box-shadow: 0 15px 0 rgba(0, 0, 0, 0.3) !important;
-}
-
-.btn-kahoot-secondary:active {
-  transform: translateY(5px) !important;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3) !important;
-}
 
 /* TOAST NOTIFICATION */
 .kahoot-toast {
@@ -1518,11 +1214,9 @@ export default {
   top: 30% !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  border-radius: 60px !important;
-  overflow: hidden !important;
+  width: 380px !important;
+  max-width: 90vw !important;
   z-index: 1000 !important;
-  border: 4px solid white !important;
-  box-shadow: 0 15px 0 rgba(0, 0, 0, 0.3) !important;
   animation: toastAppear 0.3s ease !important;
 }
 
@@ -1538,99 +1232,7 @@ export default {
   }
 }
 
-.toast-correct {
-  background: linear-gradient(135deg, #10b981, #059669) !important;
-}
-
-.toast-incorrect {
-  background: linear-gradient(135deg, #ef4444, #dc2626) !important;
-}
-
-.toast-content {
-  padding: 20px 50px !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 15px !important;
-  color: white !important;
-}
-
-.toast-icon {
-  font-size: 2rem !important;
-}
-
-.toast-text {
-  font-size: 1.5rem !important;
-  font-weight: 900 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 2px !important;
-}
-
-.toast-progress {
-  height: 6px !important;
-  width: 100% !important;
-  animation: progressShrink 1s linear !important;
-}
-
-.toast-progress-correct {
-  background: #059669 !important;
-}
-
-.toast-progress-incorrect {
-  background: #dc2626 !important;
-}
-
-@keyframes progressShrink {
-  from {
-    width: 100%;
-  }
-
-  to {
-    width: 0%;
-  }
-}
-
 /* MODALES - VERSIÓN PLANA */
-.modal-content-plain {
-  padding: 25px !important;
-}
-
-.modal-row-plain {
-  margin-bottom: 15px !important;
-  padding: 10px 0 !important;
-  border-bottom: 1px solid #e5e7eb !important;
-}
-
-.modal-row-plain strong {
-  display: block !important;
-  color: #7e3c9c !important;
-  margin-bottom: 5px !important;
-  font-size: 0.9rem !important;
-  text-transform: uppercase !important;
-}
-
-.modal-row-plain span {
-  color: #333 !important;
-  line-height: 1.5 !important;
-}
-
-.modal-actions {
-  display: flex !important;
-  gap: 15px !important;
-  margin-top: 25px !important;
-}
-
-.modal-actions button {
-  flex: 1 !important;
-  padding: 15px !important;
-}
-
-.modal-image {
-  max-width: 100% !important;
-  max-height: 70vh !important;
-  border-radius: 20px !important;
-  border: 2px solid #e5e7eb !important;
-  box-shadow: 0 8px 0 #d1d5db, 0 10px 20px rgba(0, 0, 0, 0.1) !important;
-}
 
 .text-center {
   text-align: center !important;
@@ -1713,16 +1315,6 @@ export default {
     padding: 15px !important;
   }
 
-  .comodin-button {
-    bottom: 20px !important;
-    right: 20px !important;
-    padding: 12px 25px !important;
-  }
-
-  .comodin-text {
-    font-size: 1rem !important;
-  }
-
   .results-title {
     font-size: 2rem !important;
   }
@@ -1746,30 +1338,16 @@ export default {
     font-size: 1rem !important;
   }
 
-  .question-pill {
-    padding: 5px 12px !important;
-  }
-
-  .points-badge {
-    padding: 8px 15px !important;
-  }
-
   .game-card {
     padding: 20px !important;
   }
 
-  .toast-content {
-    padding: 15px 30px !important;
-  }
+}
 
-  .toast-text {
-    font-size: 1.2rem !important;
-  }
-
-  .btn-kahoot,
-  .btn-kahoot-secondary {
-    padding: 15px 25px !important;
-    font-size: 1rem !important;
-  }
+/* imagen ampliada dentro del vs-popup */
+.ju-imagen-img {
+  max-width: 100%;
+  max-height: 68vh;
+  border-radius: 12px;
 }
 </style>

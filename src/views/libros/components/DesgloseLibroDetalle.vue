@@ -2,24 +2,22 @@
   <div class="dld">
     <div v-if="libros.length > 0">
       <!-- Unidades -->
-      <p v-if="!unidadesLibro.length" class="dld-vacio">Este libro todavía no tiene unidades cargadas. Puedes abrir el libro web completo con el botón «Abrir libro».</p>
+      <vs-alert v-if="!unidadesLibro.length" active="true" color="primary" icon-pack="feather" icon="icon-info" role="status">Este libro todavía no tiene unidades cargadas. Puedes abrir el libro web completo con el botón «Abrir libro».</vs-alert>
       <ul v-else class="dld-unidades">
         <li v-for="(item, i) in unidadesLibro" :key="i">
-          <a href="#" class="dld-unidad" @click.prevent="datosStorage(libros[0]);iractividades(item)">
-            <span class="dld-miniatura">
-              <feather-icon icon="BookOpenIcon" svgClasses="w-5 h-5" class="dld-miniatura-icono" />
-              <img class="dld-miniatura-img" :src="$data_url+'archivos/upload/libro/'+item.weblibro+'/portadas/unidad'+item.unidad+'.jpg'" alt="" loading="lazy" @error="$event.target.style.display = 'none'">
-            </span>
-            <span class="dld-unidad-texto">
-              <span class="dld-unidad-num">
-                <template v-if="item.txt_nombre_unidad == '' || item.txt_nombre_unidad == 'null' || item.txt_nombre_unidad === null">Unidad</template>
-                <template v-else>{{ item.txt_nombre_unidad }}</template>
-                {{ item.unidad }}
+          <vx-card class="dld-unidad" role="link" tabindex="0" :aria-label="nombreUnidad(item) + ' ' + item.unidad + ': ' + item.nombre_unidad" @click.native="abrirUnidad(item)" @keydown.native.enter="abrirUnidad(item)">
+            <div class="dld-fila">
+              <span class="dld-miniatura">
+                <feather-icon icon="BookOpenIcon" svgClasses="w-5 h-5" class="dld-miniatura-icono text-primary" />
+                <img class="dld-miniatura-img" :src="$data_url+'archivos/upload/libro/'+item.weblibro+'/portadas/unidad'+item.unidad+'.jpg'" alt="" loading="lazy" @error="$event.target.style.display = 'none'">
               </span>
-              <span class="dld-unidad-nombre">{{ item.nombre_unidad }}</span>
-            </span>
-            <feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" class="dld-flecha" />
-          </a>
+              <span class="dld-unidad-texto">
+                <vs-chip color="primary" class="dld-chip">{{ nombreUnidad(item) }} {{ item.unidad }}</vs-chip>
+                <span class="dld-unidad-nombre">{{ item.nombre_unidad }}</span>
+              </span>
+              <feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" class="dld-flecha" />
+            </div>
+          </vx-card>
         </li>
       </ul>
     </div>
@@ -58,6 +56,13 @@ export default{
     me.grupo_usuario = me.miusuario.id_group;
   },
   methods:{
+    nombreUnidad(item){
+      return (item.txt_nombre_unidad == '' || item.txt_nombre_unidad == 'null' || item.txt_nombre_unidad === null) ? 'Unidad' : item.txt_nombre_unidad
+    },
+    abrirUnidad(item){
+      this.datosStorage(this.libros[0])
+      this.iractividades(item)
+    },
     datosStorage(url){
       let me = this
       localStorage.nombrelibroSelec = url.nombrelibro
@@ -307,221 +312,18 @@ export default{
 }
 </script>
 <style scoped>
-  /* Modern Card Styles */
-  .letrascard {
-    padding: 10px 0px 10px 0px;
-    color: white;
-    font-size: 17px;
-    position: relative;
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.9) 0%, rgba(168, 85, 247, 0.9) 100%);
-    backdrop-filter: blur(10px);
-    border-radius: 12px;
-  }
-
-  .letrac {
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 0.3px;
-  }
-
-  .btn_ver {
-    font-size: 14px;
-    padding: 5px 15px 5px 15px !important;
-    border-radius: 8px;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .btn_ver:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
-  }
-
-  .imagencard {
-    border-radius: 16px;
-  }
-
-  /* Modern Card Container */
-  .padre {
-    position: relative;
-    box-sizing: border-box;
-    background: linear-gradient(145deg, #ffffff, #f8fafc);
-    margin: 16px;
-    border-radius: 16px;
-    overflow: hidden;
-    cursor: pointer;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
-                0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  }
-
-  .padre:hover {
-    transform: translateY(-8px) scale(1.02);
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15),
-                0 10px 10px -5px rgba(0, 0, 0, 0.08);
-  }
-
-  .padre:active {
-    transform: translateY(-4px) scale(1.01);
-  }
-
-  /* Modern Image Styles */
-  .imagen {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    border-radius: 16px;
-    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .padre:hover .imagen {
-    transform: scale(1.05);
-  }
-
-  /* Modern Semi-Transparent Overlay - Compact & Professional */
-  .hijo {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    background: linear-gradient(
-      to top,
-      rgba(30, 41, 59, 0.80) 0%,
-      rgba(51, 65, 85, 0.70) 60%,
-      rgba(71, 85, 105, 0.40) 100%
-    );
-    backdrop-filter: blur(6px) saturate(120%);
-    -webkit-backdrop-filter: blur(6px) saturate(120%);
-    padding: 8px 10px;
-    box-sizing: border-box;
-    color: white;
-    text-align: center;
-    font-size: 13px;
-    line-height: 1.3;
-    border-top: 1px solid rgba(255, 255, 255, 0.25);
-    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.15);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .padre:hover .hijo {
-    padding: 10px 12px;
-    background: linear-gradient(
-      to top,
-      rgba(15, 23, 42, 0.88) 0%,
-      rgba(30, 41, 59, 0.78) 60%,
-      rgba(51, 65, 85, 0.50) 100%
-    );
-    backdrop-filter: blur(8px) saturate(130%);
-    -webkit-backdrop-filter: blur(8px) saturate(130%);
-  }
-
-  .hijo p {
-    margin: 0;
-    padding: 0;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    transition: all 0.3s ease;
-  }
-
-  .hijo .font-bold {
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0.3px;
-    margin-bottom: 2px;
-    line-height: 1.2;
-  }
-
-  .hijo p:not(.font-bold) {
-    font-size: 12px;
-    font-weight: 400;
-    opacity: 0.95;
-  }
-
-  .hijo small {
-    font-size: 11px;
-    display: block;
-    margin-top: 2px;
-    opacity: 0.9;
-  }
-
-  .padre:hover .hijo p {
-    transform: translateY(-1px);
-  }
-
-  /* Smooth Animations */
-  @keyframes fadeInUp {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .padre {
-    animation: fadeInUp 0.5s ease-out backwards;
-  }
-
-  .padre:nth-child(1) { animation-delay: 0.05s; }
-  .padre:nth-child(2) { animation-delay: 0.1s; }
-  .padre:nth-child(3) { animation-delay: 0.15s; }
-  .padre:nth-child(4) { animation-delay: 0.2s; }
-  .padre:nth-child(5) { animation-delay: 0.25s; }
-  .padre:nth-child(n+6) { animation-delay: 0.3s; }
-
-  /* Responsive Design */
-  @media (max-width: 768px) {
-    .padre {
-      margin: 12px;
-    }
-
-    .hijo {
-      padding: 12px 10px;
-      font-size: 14px;
-    }
-
-    .hijo .font-bold {
-      font-size: 15px;
-    }
-  }
-
-  /* Add subtle glow effect on hover */
-  .padre::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    border-radius: 16px;
-    padding: 2px;
-    background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899);
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask-composite: exclude;
-    opacity: 0;
-    transition: opacity 0.4s ease;
-  }
-
-  .padre:hover::before {
-    opacity: 0.6;
-  }
-</style>
-
-<style scoped>
-.dld-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
-.dld-unidades { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.dld-unidad { display: flex; align-items: center; gap: 12px; padding: 12px; color: inherit; text-decoration: none; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: border-color 0.15s ease, box-shadow 0.15s ease; }
-.dld-unidad:hover { border-color: #7dd3fc; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08); }
-.dld-miniatura { position: relative; flex-shrink: 0; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; color: #0369a1; background: #f0f9ff; border-radius: 8px; }
+/* Solo acomodo (grid/flex); el aspecto lo ponen vx-card, vs-chip y vs-alert */
+.dld-unidades { display: grid; grid-template-columns: 1fr; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.dld-unidades > li { min-width: 0; }
+.dld-unidad { height: 100%; margin-bottom: 0; cursor: pointer; }
+.dld-fila { display: flex; align-items: center; gap: 12px; }
+.dld-miniatura { position: relative; flex-shrink: 0; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: 8px; background: rgba(var(--vs-primary), 0.1); }
 .dld-miniatura .dld-miniatura-icono { position: absolute !important; }
 .dld-miniatura-img { position: relative; width: 100%; height: 100%; object-fit: cover; }
-.dld-unidad-texto { flex: 1; min-width: 0; }
-.dld-unidad-num { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #0284c7; }
-.dld-unidad-nombre { display: -webkit-box; margin-top: 2px; overflow: hidden; font-size: 0.875rem; font-weight: 500; line-height: 1.35; color: #1e293b; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.dld-flecha { flex-shrink: 0; color: #cbd5e1; }
+.dld-unidad-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.dld-chip { margin: 0; }
+.dld-unidad-nombre { display: -webkit-box; overflow: hidden; font-weight: 500; line-height: 1.35; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.dld-flecha { flex-shrink: 0; opacity: 0.5; }
 @media (min-width: 640px) { .dld-unidades { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1280px) { .dld-unidades { grid-template-columns: repeat(3, 1fr); } }
 </style>

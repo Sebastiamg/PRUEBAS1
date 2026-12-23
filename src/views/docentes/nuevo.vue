@@ -4,56 +4,45 @@
         :subtitulo="editando ? 'Cambia los datos del curso.' : 'Escribe el grado, el área, la asignatura y el paralelo.'"
         icono="UsersIcon" color="azul" regresar-a="/docente/libros2" />
 
+    <component :is="desdeModal == 1 ? 'div' : 'vx-card'">
     <form class="nv-form" novalidate @submit.prevent="enviar">
         <div class="nv-fila">
-            <div class="nv-campo nv-campo-grande">
-                <label class="nv-label" for="nv-nombre">Grado *</label>
-                <input id="nv-nombre" ref="nombre" v-model="nombre" class="nv-input" :class="{ 'nv-input-error': intento && !nombre.trim() }" type="text" maxlength="100" placeholder="Ej.: Octavo" autocomplete="off">
-            </div>
-            <div class="nv-campo nv-campo-chico">
-                <label class="nv-label" for="nv-aula">Paralelo *</label>
-                <input id="nv-aula" v-model="aula" class="nv-input" :class="{ 'nv-input-error': intento && !aula.trim() }" type="text" maxlength="20" placeholder="Ej.: A" autocomplete="off">
-            </div>
+            <vs-input ref="nombre" v-model="nombre" class="nv-campo-grande" label="Grado *" :danger="intento && !nombre.trim()" maxlength="100" placeholder="Ej.: Octavo" autocomplete="off" />
+            <vs-input v-model="aula" class="nv-campo-chico" label="Paralelo *" :danger="intento && !aula.trim()" maxlength="20" placeholder="Ej.: A" autocomplete="off" />
         </div>
 
-        <div class="nv-campo">
-            <label class="nv-label" for="nv-seccion">Área *</label>
-            <input id="nv-seccion" v-model="seccion" class="nv-input" :class="{ 'nv-input-error': intento && !seccion.trim() }" type="text" maxlength="100" placeholder="Ej.: Estudios Sociales" autocomplete="off">
-        </div>
+        <vs-input v-model="seccion" class="w-full" label="Área *" :danger="intento && !seccion.trim()" maxlength="100" placeholder="Ej.: Estudios Sociales" autocomplete="off" />
 
         <!-- Asignatura (los usuarios del grupo 16 la reciben de la pantalla anterior) -->
         <div v-if="usuario.id_group != 16" class="nv-campo">
-            <label class="nv-label" for="nv-asignatura">Asignatura *</label>
+            <label class="vs-input--label" for="nv-asignatura">Asignatura *</label>
             <div class="nv-asig">
                 <v-select id="nv-asignatura" class="nv-select" :class="{ 'nv-select-error': intento && !asignaturaElegida }" v-model="asignaturaSelected" :options="asignaturas" :dir="$vs.rtl ? 'rtl' : 'ltr'" placeholder="Elige la asignatura" append-to-body :calculate-position="posicionLista" />
-                <button type="button" class="nv-btn nv-btn-sec" :aria-expanded="String(otraActivo)" @click="otraActivo = !otraActivo">Otra</button>
+                <vs-button color="primary" type="border" :aria-expanded="String(otraActivo)" @click="otraActivo = !otraActivo">Otra</vs-button>
             </div>
         </div>
 
         <!-- Crear otra asignatura -->
         <div v-if="otraActivo" class="nv-otra">
-            <p class="nv-aviso">
-                <feather-icon icon="AlertTriangleIcon" svgClasses="w-5 h-5" class="nv-aviso-icono" />
-                <span>
-                    Antes de crear otra asignatura, verifica nuevamente en el listado de asignaturas.
-                    Las asignaturas de naturales, sociales, lengua, matemática, computación y ECA que ya pertenecen a Prolipa serán eliminadas por un administrador.
-                    Para más información escríbenos a soporte@prolipa.com.ec
-                </span>
-            </p>
-            <label class="nv-label" for="nv-otra-nombre">Nombre de la asignatura</label>
+            <vs-alert active="true" color="warning" icon-pack="feather" icon="icon-alert-triangle">
+                Antes de crear otra asignatura, verifica nuevamente en el listado de asignaturas.
+                Las asignaturas de naturales, sociales, lengua, matemática, computación y ECA que ya pertenecen a Prolipa serán eliminadas por un administrador.
+                Para más información escríbenos a soporte@prolipa.com.ec
+            </vs-alert>
             <div class="nv-asig">
-                <input id="nv-otra-nombre" v-model="nombre_otra_asignatura" class="nv-input" type="text" maxlength="100" placeholder="Especifica la asignatura" autocomplete="off" @keydown.enter.prevent="crearOtraAsignatura">
-                <button type="button" class="nv-btn nv-btn-pri" :disabled="!nombre_otra_asignatura.trim() || creandoAsignatura" @click="crearOtraAsignatura">{{ creandoAsignatura ? 'Guardando…' : 'Guardar' }}</button>
+                <vs-input v-model="nombre_otra_asignatura" class="nv-campo-grande" label="Nombre de la asignatura" maxlength="100" placeholder="Especifica la asignatura" autocomplete="off" @keydown.enter.prevent="crearOtraAsignatura" />
+                <vs-button color="primary" :disabled="!nombre_otra_asignatura.trim() || creandoAsignatura" @click="crearOtraAsignatura">{{ creandoAsignatura ? 'Guardando…' : 'Guardar' }}</vs-button>
             </div>
         </div>
 
-        <p v-if="intento && faltan" class="nv-error" role="alert">{{ faltan }}</p>
+        <vs-alert v-if="intento && faltan" active="true" color="danger" icon-pack="feather" icon="icon-alert-circle" role="alert">{{ faltan }}</vs-alert>
 
         <div class="nv-acciones">
-            <button type="button" class="nv-btn nv-btn-sec" @click="cancelar">Cancelar</button>
-            <button type="submit" class="nv-btn nv-btn-pri" :disabled="guardando">{{ guardando ? 'Guardando…' : (editando ? 'Guardar cambios' : 'Crear curso') }}</button>
+            <vs-button color="primary" type="border" @click="cancelar">Cancelar</vs-button>
+            <vs-button color="primary" button="submit" :disabled="guardando">{{ guardando ? 'Guardando…' : (editando ? 'Guardar cambios' : 'Crear curso') }}</vs-button>
         </div>
     </form>
+    </component>
 </div>
 </template>
 
@@ -139,7 +128,7 @@ export default {
     },
     mounted() {
         this.getAsignaturas()
-        this.$nextTick(() => { if (this.$refs.nombre) this.$refs.nombre.focus() })
+        this.$nextTick(() => { const c = this.$refs.nombre; if (c && c.$refs.vsinput) c.$refs.vsinput.focus() })
     },
     methods: {
         // La lista se dibuja fuera de la ventana para que no se corte
@@ -241,46 +230,17 @@ body > .vs__dropdown-menu { z-index: 60000; }
 </style>
 
 <style scoped>
+/* Solo acomodo: campos, botones y avisos son de Vuexy */
 .nv { max-width: 720px; }
-.nv-form { display: flex; flex-direction: column; gap: 16px; padding: 22px; text-align: left; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
-.nv-modal .nv-form { padding: 4px 6px 8px; border: 0; border-radius: 0; box-shadow: none; }
+.nv-form { display: flex; flex-direction: column; gap: 16px; text-align: left; }
 .nv-fila { display: flex; gap: 12px; }
 .nv-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.nv-campo-grande { flex: 2; }
-.nv-campo-chico { flex: 1; }
-.nv-label { font-size: 0.8rem; font-weight: 600; color: #475569; }
-.nv-input { width: 100%; height: 40px; padding: 9px 12px; font-family: inherit; font-size: 0.9rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
-.nv-input::placeholder { color: #94a3b8; }
-.nv-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-.nv-input-error { border-color: #ef4444; }
-.nv-asig { display: flex; gap: 8px; align-items: stretch; }
-.nv-asig .nv-select { flex: 1; min-width: 0; }
-.nv-select >>> .vs__dropdown-toggle { min-height: 40px; border-color: #cbd5e1; border-radius: 10px; }
-.nv-select-error >>> .vs__dropdown-toggle { border-color: #ef4444; }
-.nv-otra { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
-.nv-aviso { display: flex; gap: 10px; margin: 0 0 4px; padding: 10px 12px; font-size: 0.82rem; line-height: 1.45; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; }
-.nv-aviso-icono { flex-shrink: 0; display: flex; margin-top: 1px; color: #d97706; }
-.nv-error { margin: 0; padding: 10px 12px; font-size: 0.85rem; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; }
-.nv-acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; padding-top: 14px; border-top: 1px solid #eef2f7; }
-.nv-btn { padding: 9px 18px; font-size: 0.875rem; font-weight: 500; white-space: nowrap; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
-.nv-btn-sec { color: #475569; background: #fff; border-color: #cbd5e1; }
-.nv-btn-sec:hover { background: #f8fafc; }
-.nv-btn-pri { color: #fff; background: #0284c7; }
-.nv-btn-pri:hover:not(:disabled) { background: #0369a1; }
-.nv-btn-pri:disabled { opacity: 0.6; cursor: not-allowed; }
+.nv-campo-grande { flex: 2; min-width: 0; }
+.nv-campo-chico { flex: 1; min-width: 0; }
+.nv-asig { display: flex; gap: 8px; align-items: flex-end; }
+.nv-asig .nv-select { flex: 1; min-width: 0; align-self: stretch; }
+.nv-select-error >>> .vs__dropdown-toggle { border-color: rgba(var(--vs-danger), 1); }
+.nv-otra { display: flex; flex-direction: column; gap: 10px; }
+.nv-acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 @media (max-width: 480px) { .nv-fila { flex-direction: column; } }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .nv-form { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .nv-label { color: #c2c6dc; }
-body.theme-dark .nv-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .nv-input::placeholder { color: #9aa3c7; }
-body.theme-dark .nv-select >>> .vs__dropdown-toggle { border-color: #414561; }
-body.theme-dark .nv-otra { background: #1b2252; border: 1px solid #414561; }
-body.theme-dark .nv-aviso { color: hsl(23,75%,74%); background: hsla(48,100%,60%,.16); border: 1px solid hsla(48,70%,60%,.45); }
-body.theme-dark .nv-aviso-icono { color: hsl(32,75%,74%); }
-body.theme-dark .nv-error { color: hsl(0,75%,74%); background: hsla(0,86%,60%,.16); border: 1px solid hsla(0,70%,60%,.45); }
-body.theme-dark .nv-acciones { border-top: 1px solid #414561; }
-body.theme-dark .nv-btn-sec { color: #c2c6dc; background: #171e49; border-color: #414561; }
-body.theme-dark .nv-btn-sec:hover { background: #1b2252; }
-/* ==== fin modo oscuro ==== */
 </style>

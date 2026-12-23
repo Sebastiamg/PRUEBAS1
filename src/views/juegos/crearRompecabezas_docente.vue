@@ -3,17 +3,17 @@
 <vx-card>
     <div class="vx-row text-center mt-2 cj-pasos">
     <div class="vx-col md:w-1/3" align="center">
-        <button class="btnwizardSelect" id="btnNav1">1</button><br>
+        <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 1 ? 'primary' : (tabActivo > 1 ? 'success' : 'rgb(190,190,190)')" text="1" /><br>
         Juego
     </div>
 
     <div class="vx-col md:w-1/3" align="center">
-        <button class="btnwizard" id="btnNav2">2</button><br>
-        Palabras
+        <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 2 ? 'primary' : (tabActivo > 2 ? 'success' : 'rgb(190,190,190)')" text="2" /><br>
+        Imágenes
     </div>
 
     <div class="vx-col md:w-1/3" align="center">
-        <button class="btnwizard" id="btnNav3">3</button><br>
+        <vs-avatar class="cj-paso" size="40px" :color="tabActivo === 3 ? 'primary' : (tabActivo > 3 ? 'success' : 'rgb(190,190,190)')" text="3" /><br>
         Ficha técnica
     </div>
 </div>
@@ -36,7 +36,7 @@
 
 
     <div class="vx-col md:w-1/2 w-full mt-5">
-        <vs-input label="Título juego"  v-model="juego.nombre_juego" class="w-full" />
+        <vs-input label="Título del juego"  v-model="juego.nombre_juego" class="w-full" />
     </div>
     <div class="vx-col md:w-1/2 w-full mt-5">
         <vs-input label="Descripción"  v-model="juego.descripcion_juego" class="w-full" />
@@ -47,7 +47,7 @@
     </div>
 
     <div class="vx-col md:w-1/3 w-full mt-5">
-        <vs-input type="number" min="1" label="Duración(minutos)"  v-model="juego.duracion" class="w-full" />
+        <vs-input type="number" min="1" label="Duración (minutos)"  v-model="juego.duracion" class="w-full" />
     </div>
 
     <div class="vx-col md:w-1/3 w-full mt-5">
@@ -70,7 +70,7 @@
     <vs-divider></vs-divider>
 
     <div class="vx-col md:w-1/2 w-full text-left cj-pie">
-        <vs-button type="border" color="dark" @click="volverJuegos()">Volver</vs-button>
+        <vs-button type="border" color="primary" @click="volverJuegos()">Volver</vs-button>
     </div>
     <div class="vx-col md:w-1/2 w-full text-right cj-pie">
         <vs-button type="filled" v-if="juego.id_juego==='' || juego.id_juego===undefined" @click="agregarJuego(1); pintartab(1)">Siguiente</vs-button>
@@ -87,7 +87,7 @@
         <vs-divider></vs-divider>
 
         <div class="vx-col sm:w-1/2 w-full text-left cj-pie">
-            <vs-button type="border" color="dark" @click="tabActivo=1; pintartab(1)">Atrás</vs-button>
+            <vs-button type="border" color="primary" @click="tabActivo=1; pintartab(1)">Atrás</vs-button>
         </div>
         <div class="vx-col sm:w-1/2 w-full text-right cj-pie">
             <vs-button type="filled" @click="tabActivo=3; getFicha(); pintartab(3)">Siguiente</vs-button>
@@ -134,7 +134,7 @@
     </div>
 
     <div class="vx-col sm:w-1/3 w-full">
-        <span>Intencion didáctica</span>
+        <span>Intención didáctica</span>
     </div>
     <div class="vx-col sm:w-2/3 w-full">
         <vs-textarea v-model="datos_ficha.intencion_didactica" class="mb-6 w-full"></vs-textarea>
@@ -157,10 +157,10 @@
     <vs-divider></vs-divider>
 
     <div class="vx-col sm:w-1/2 w-full text-left cj-pie">
-        <vs-button type="border" color="dark" @click="editarJuego(2); pintartab(2)">Atrás</vs-button>
+        <vs-button type="border" color="primary" @click="editarJuego(2); pintartab(2)">Atrás</vs-button>
     </div>
     <div class="vx-col sm:w-1/2 w-full text-right cj-pie">
-        <vs-button type="filled" @click="guardarFicha(3);">Guardar Ficha</vs-button>
+        <vs-button type="filled" @click="guardarFicha(3);">Guardar ficha</vs-button>
     </div>
 </div>
 
@@ -555,32 +555,11 @@
 </script>
 
 <style>
-    .btnwizard{
-        width: 65px;
-        height: 65px;
-        font-size: 22px;
-        padding: 0px;
-        border-radius: 100%;
-        border: 2px solid rgb(29, 90, 182);
-        background-color: white;
-        color: rgb(29, 90, 182);
-    }
-    .btnwizardSelect{
-        width: 65px;
-        height: 65px;
-        font-size: 22px;
-        padding: 0px;
-        border-radius: 100%;
-        border: 2px solid rgb(29, 90, 182);
-        background-color:  rgb(29, 90, 182);
-        color: white;
-    }
     .preguntasList:hover{
         color: rgb(36, 87, 226);
         text-decoration: underline;
         cursor: pointer;
-    }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .btnwizard { background-color: #171e49; }
+    }/* ==== modo oscuro (generado) ==== */
+
 /* ==== fin modo oscuro ==== */
 </style>

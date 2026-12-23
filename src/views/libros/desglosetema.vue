@@ -6,83 +6,82 @@
         </div>
     </vs-popup>
 
-    <!-- Volver -->
-    <button type="button" class="dt-volver" title="Regresar a la pantalla anterior" aria-label="Regresar a la pantalla anterior" @click="volver">
-        <feather-icon icon="ArrowLeftIcon" svgClasses="w-5 h-5" /> Regresar
-    </button>
+    <vs-button class="dt-volver" color="primary" type="border" icon-pack="feather" icon="icon-arrow-left" title="Regresar a la pantalla anterior" aria-label="Regresar a la pantalla anterior" @click="volver">Regresar</vs-button>
 
     <!-- Encabezado: unidad y libro, y el tema -->
-    <div class="dt-cab">
-        <p class="dt-eyebrow">Unidad {{ valUnidad }} · {{ nombrelibroSelec }}</p>
+    <vx-card class="dt-cab-card">
+        <p class="dt-eyebrow text-primary">Unidad {{ valUnidad }} · {{ nombrelibroSelec }}</p>
         <h1 class="dt-titulo">{{ tituloTema }}</h1>
         <p class="dt-sub">Toca un recurso para abrirlo.</p>
-    </div>
+    </vx-card>
 
     <!-- Secciones con su cantidad -->
-    <div v-if="secciones.length" class="dt-tabs" role="tablist">
-        <button v-for="s in secciones" :key="s.id" type="button" role="tab" class="dt-tab"
-            :class="{ 'dt-tab-activa': tabActiva === s.id }" :aria-selected="String(tabActiva === s.id)" @click="tabMostrar = s.id">
-            <feather-icon :icon="s.icono" svgClasses="w-4 h-4" /> {{ s.nombre }}
-            <span class="dt-cuenta">{{ s.cantidad }}</span>
-        </button>
-    </div>
+    <vs-tabs v-if="secciones.length" v-model="tabIdx" color="primary" class="dt-tabs" alignment="left">
+        <vs-tab v-for="s in secciones" :key="s.id" :label="s.nombre + ' (' + s.cantidad + ')'" icon-pack="feather" :icon="s.icono"></vs-tab>
+    </vs-tabs>
 
-    <p v-if="cargando" class="dt-vacio" role="status">Cargando los recursos del tema…</p>
-    <p v-else-if="!secciones.length" class="dt-vacio">Este tema todavía no tiene recursos.</p>
+    <vs-alert v-if="cargando" active="true" color="primary" icon-pack="feather" icon="icon-info" role="status">Cargando los recursos del tema…</vs-alert>
+    <vs-alert v-else-if="!secciones.length" active="true" color="primary" icon-pack="feather" icon="icon-info">Este tema todavía no tiene recursos.</vs-alert>
 
     <!-- ACTIVIDADES -->
-    <ul v-if="tabActiva === 1" class="dt-lista">
-        <li v-for="(item, $index) in librosunidades" :key="'a' + $index" class="dt-fila">
-            <span class="dt-fila-icono"><feather-icon icon="FileTextIcon" svgClasses="w-5 h-5" /></span>
-            <span class="dt-fila-texto"><span class="dt-fila-nombre">{{ item.nombre_tema }}</span><span class="dt-fila-sub">pág. {{ item.page }}</span></span>
-            <button type="button" class="dt-btn dt-btn-pri" @click="verActividad(item.link, 'actividades')">Ver</button>
-        </li>
-    </ul>
+    <vx-card v-if="tabActiva === 1">
+        <vs-list>
+            <vs-list-item v-for="(item, $index) in librosunidades" :key="'a' + $index" :title="item.nombre_tema" :subtitle="'pág. ' + item.page">
+                <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-file-text" /></template>
+                <vs-button color="primary" type="filled" @click="verActividad(item.link, 'actividades')">Ver</vs-button>
+            </vs-list-item>
+        </vs-list>
+    </vx-card>
 
     <!-- ANIMACIONES -->
-    <ul v-if="tabActiva === 2" class="dt-lista">
-        <li v-for="(item, $index) in librosunidades_anim" :key="'n' + $index" class="dt-fila">
-            <span class="dt-fila-icono"><feather-icon icon="PlayCircleIcon" svgClasses="w-5 h-5" /></span>
-            <span class="dt-fila-texto"><span class="dt-fila-nombre">{{ item.nombre_tema }}</span><span class="dt-fila-sub">pág. {{ item.page }}</span></span>
-            <button type="button" class="dt-btn dt-btn-pri" @click="verActividad(item.link, 'animaciones')">Ver</button>
-        </li>
-    </ul>
+    <vx-card v-if="tabActiva === 2">
+        <vs-list>
+            <vs-list-item v-for="(item, $index) in librosunidades_anim" :key="'n' + $index" :title="item.nombre_tema" :subtitle="'pág. ' + item.page">
+                <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-play-circle" /></template>
+                <vs-button color="primary" type="filled" @click="verActividad(item.link, 'animaciones')">Ver</vs-button>
+            </vs-list-item>
+        </vs-list>
+    </vx-card>
 
     <!-- TELETAREAS -->
-    <ul v-if="tabActiva === 4" class="dt-lista">
-        <li v-for="(item, $index) in teletareasunidades" :key="'t' + $index" class="dt-fila">
-            <span class="dt-fila-icono"><feather-icon icon="FileIcon" svgClasses="w-5 h-5" /></span>
-            <span class="dt-fila-texto"><span class="dt-fila-nombre">{{ item.nombre }}</span></span>
-            <button type="button" class="dt-btn dt-btn-pri" @click="verTeletarea(item)">Ver</button>
-        </li>
-    </ul>
+    <vx-card v-if="tabActiva === 4">
+        <vs-list>
+            <vs-list-item v-for="(item, $index) in teletareasunidades" :key="'t' + $index" :title="item.nombre">
+                <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-file" /></template>
+                <vs-button color="primary" type="filled" @click="verTeletarea(item)">Ver</vs-button>
+            </vs-list-item>
+        </vs-list>
+    </vx-card>
 
     <!-- JUEGOS -->
-    <ul v-if="tabActiva === 5" class="dt-lista">
-        <li v-for="(item, $index) in juegos" :key="'j' + $index" class="dt-fila">
-            <span class="dt-fila-icono"><feather-icon icon="AwardIcon" svgClasses="w-5 h-5" /></span>
-            <span class="dt-fila-texto"><span class="dt-fila-nombre">{{ item.nombre }}</span></span>
-            <button type="button" class="dt-btn dt-btn-pri" @click="verJuego(item.carpeta)">Ver</button>
-        </li>
-    </ul>
+    <vx-card v-if="tabActiva === 5">
+        <vs-list>
+            <vs-list-item v-for="(item, $index) in juegos" :key="'j' + $index" :title="item.nombre">
+                <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-award" /></template>
+                <vs-button color="primary" type="filled" @click="verJuego(item.carpeta)">Ver</vs-button>
+            </vs-list-item>
+        </vs-list>
+    </vx-card>
 
     <!-- MATERIAL DE APOYO -->
-    <ul v-if="tabActiva === 6" class="dt-lista">
-        <li v-for="(item, $index) in materialapoyo" :key="'m' + $index" class="dt-fila">
-            <span class="dt-fila-icono"><feather-icon icon="FolderIcon" svgClasses="w-5 h-5" /></span>
-            <span class="dt-fila-texto"><span class="dt-fila-nombre">{{ item.nombrematerial }}</span></span>
-            <button type="button" class="dt-btn dt-btn-pri" @click="verMaterial(item.webmaterial)">Ver</button>
-        </li>
-    </ul>
+    <vx-card v-if="tabActiva === 6">
+        <vs-list>
+            <vs-list-item v-for="(item, $index) in materialapoyo" :key="'m' + $index" :title="item.nombrematerial">
+                <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-folder" /></template>
+                <vs-button color="primary" type="filled" @click="verMaterial(item.webmaterial)">Ver</vs-button>
+            </vs-list-item>
+        </vs-list>
+    </vx-card>
 
     <!-- VIDEOS -->
-    <ul v-if="tabActiva === 7" class="dt-lista">
-        <li v-for="(item, $index) in videos" :key="'v' + $index" class="dt-fila">
-            <span class="dt-fila-icono"><feather-icon icon="VideoIcon" svgClasses="w-5 h-5" /></span>
-            <span class="dt-fila-texto"><span class="dt-fila-nombre">{{ item.nombrevideo }}</span></span>
-            <button type="button" class="dt-btn dt-btn-pri" @click="verVideo(item.webvideo)">Ver</button>
-        </li>
-    </ul>
+    <vx-card v-if="tabActiva === 7">
+        <vs-list>
+            <vs-list-item v-for="(item, $index) in videos" :key="'v' + $index" :title="item.nombrevideo">
+                <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-video" /></template>
+                <vs-button color="primary" type="filled" @click="verVideo(item.webvideo)">Ver</vs-button>
+            </vs-list-item>
+        </vs-list>
+    </vx-card>
 </div>
 </template>
 
@@ -116,7 +115,16 @@ export default {
             youtube: '',
         }
     },
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto sobre la siguiente
+    beforeDestroy() {
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
+    },
     computed: {
+        // sección activa para vs-tabs
+        tabIdx: {
+            get() { return Math.max(0, this.secciones.findIndex(x => x.id === this.tabActiva)) },
+            set(i) { const x = this.secciones[i]; if (x) this.tabMostrar = x.id },
+        },
         tituloTema() {
             const n = this.nombre_tema
             return (n && n !== 'null' && n !== 'undefined') ? n : 'Tema'
@@ -124,12 +132,12 @@ export default {
         // Solo las secciones que tienen contenido
         secciones() {
             return [
-                { id: 1, nombre: 'Actividades', icono: 'FileTextIcon', cantidad: this.librosunidades.length },
-                { id: 2, nombre: 'Animaciones', icono: 'PlayCircleIcon', cantidad: this.librosunidades_anim.length },
-                { id: 4, nombre: 'Teletareas', icono: 'FileIcon', cantidad: this.teletareasunidades.length },
-                { id: 5, nombre: 'Juegos', icono: 'AwardIcon', cantidad: this.juegos.length },
-                { id: 6, nombre: 'Material de apoyo', icono: 'FolderIcon', cantidad: this.materialapoyo.length },
-                { id: 7, nombre: 'Videos', icono: 'VideoIcon', cantidad: this.videos.length },
+                { id: 1, nombre: 'Actividades', icono: 'icon-file-text', cantidad: this.librosunidades.length },
+                { id: 2, nombre: 'Animaciones', icono: 'icon-play-circle', cantidad: this.librosunidades_anim.length },
+                { id: 4, nombre: 'Teletareas', icono: 'icon-file', cantidad: this.teletareasunidades.length },
+                { id: 5, nombre: 'Juegos', icono: 'icon-award', cantidad: this.juegos.length },
+                { id: 6, nombre: 'Material de apoyo', icono: 'icon-folder', cantidad: this.materialapoyo.length },
+                { id: 7, nombre: 'Videos', icono: 'icon-video', cantidad: this.videos.length },
             ].filter(s => s.cantidad > 0)
         },
         // Si la sección elegida no tiene contenido, se muestra la primera que sí
@@ -211,63 +219,17 @@ export default {
 </script>
 
 <style>
-.dt-popup-video .vs-popup { width: 900px !important; max-width: 95vw; }
+.dt-popup-video .vs-popup { width: min(900px, 95vw, calc((100vh - 170px) * 1.7778)) !important; max-width: 95vw; }
 </style>
 
 <style scoped>
-.dt-volver { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; padding: 7px 14px 7px 10px; font-size: 0.875rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
-.dt-volver:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
-.dt-cab { margin-bottom: 20px; }
-.dt-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #0284c7; }
-.dt-titulo { margin: 4px 0 0; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.01em; color: #0f172a; }
-.dt-sub { margin: 6px 0 0; font-size: 0.875rem; color: #64748b; }
-
-/* Secciones */
-.dt-tabs { display: flex; gap: 4px; margin-bottom: 20px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; scrollbar-width: none; -ms-overflow-style: none; }
-.dt-tabs::-webkit-scrollbar { display: none; }
-.dt-tab { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 14px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
-.dt-tab:hover { color: #0f172a; }
-.dt-tab-activa { color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
-.dt-cuenta { padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.4rem; color: #475569; background: #f1f5f9; border-radius: 999px; }
-.dt-tab-activa .dt-cuenta { color: #0369a1; background: #e0f2fe; }
-
-/* Listas */
-.dt-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; background: #fff; }
-.dt-lista { margin: 0; padding: 0; list-style: none; overflow: hidden; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
-.dt-fila { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
-.dt-fila + .dt-fila { border-top: 1px solid #f1f5f9; }
-.dt-fila:hover { background: #f8fafc; }
-.dt-fila-icono { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; color: #64748b; background: #f1f5f9; border-radius: 8px; }
-.dt-fila-texto { flex: 1; min-width: 0; }
-.dt-fila-nombre { display: block; font-size: 0.875rem; font-weight: 500; color: #0f172a; }
-.dt-fila-sub { display: block; margin-top: 1px; font-size: 0.75rem; color: #64748b; }
-.dt-btn { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 6px 14px; font-size: 0.8rem; font-weight: 500; color: #334155; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; }
-.dt-btn:hover { background: #f8fafc; }
-.dt-btn-pri { color: #fff; background: #0284c7; border-color: #0284c7; }
-.dt-btn-pri:hover { background: #0369a1; }
-
+/* Solo acomodo (espaciado); el aspecto lo ponen los componentes Vuexy */
+.dt-volver { margin-bottom: 12px; }
+.dt-cab-card { margin-bottom: 20px; }
+.dt-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.dt-titulo { margin: 4px 0 0; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.01em; }
+.dt-sub { margin: 6px 0 0; font-size: 0.875rem; opacity: 0.7; }
+.dt-tabs { margin-bottom: 20px; }
 .dt-video-caja { position: relative; width: 100%; padding-top: 56.25%; }
 .dt-video-caja >>> iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .dt-volver { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .dt-volver:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
-body.theme-dark .dt-eyebrow { color: hsl(200,75%,74%); }
-body.theme-dark .dt-titulo { color: #ebeefd; }
-body.theme-dark .dt-sub { color: #c2c6dc; }
-body.theme-dark .dt-tabs { border-bottom: 1px solid #414561; }
-body.theme-dark .dt-tab { color: #c2c6dc; }
-body.theme-dark .dt-tab:hover { color: #ebeefd; }
-body.theme-dark .dt-tab-activa { color: hsl(201,75%,74%); }
-body.theme-dark .dt-cuenta { color: #c2c6dc; background: #222a5c; }
-body.theme-dark .dt-tab-activa .dt-cuenta { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
-body.theme-dark .dt-vacio { color: #c2c6dc; border: 1px dashed #414561; background: #171e49; }
-body.theme-dark .dt-lista { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .dt-fila + .dt-fila { border-top: 1px solid #414561; }
-body.theme-dark .dt-fila:hover { background: #1b2252; }
-body.theme-dark .dt-fila-icono { color: #c2c6dc; background: #222a5c; }
-body.theme-dark .dt-fila-nombre { color: #ebeefd; }
-body.theme-dark .dt-fila-sub { color: #c2c6dc; }
-body.theme-dark .dt-btn { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .dt-btn:hover { background: #1b2252; }
-/* ==== fin modo oscuro ==== */
 </style>

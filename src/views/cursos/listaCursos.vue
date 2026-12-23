@@ -7,7 +7,7 @@
         <!-- {{periodo_curso.idperiodoescolar}} -->
         <v-select icon-pack="feather" class="mb-6" icon="icon-home" :options="periodos" :reduce="periodos => periodos" label="descripcion" v-model="periodo_curso" placeholder="Seleccione un periodo"></v-select>
 
-        <vs-button class="w-full mt-4 mb-1" @click="editarCurso()" color="success" type="filled">Guardar</vs-button>
+        <vs-button class="w-full mt-4 mb-1" @click="editarCurso()" color="primary" type="filled">Guardar</vs-button>
 
     </vs-popup>
 
@@ -22,30 +22,30 @@
             <div class="vx-col sm:w-1/3">
                 <div class="mt-2" style="font-size: 13px;">Buscar un curso por su código:</div>
                 <vs-input style="display:inline-block" v-model="codigoSelect" placeholder="Código del curso" class="mr-2" @keyup.enter="getCursoDocente()" />
-                <vs-button style="display:inline-block" class="mt-2" radius color="success" type="gradient" icon-pack="feather" icon="icon-search" @click="getCursoDocente()"></vs-button>
+                <vs-button style="display:inline-block" class="mt-2" radius color="primary" type="filled" icon-pack="feather" icon="icon-search" @click="getCursoDocente()"></vs-button>
             </div>
             <div class="vx-col sm:w-1/3">
 
                 <div class="mt-2" style="font-size: 13px;">Buscar cursos de un docente:</div>
                 <vs-input style="display:inline-block" v-model="nameUsuario" placeholder="Nombre de usuario" class="mr-2" />
-                <vs-button style="display:inline-block" class="mt-2" radius color="success" type="gradient" icon-pack="feather" icon="icon-search" @click="getCursosUsuario()"></vs-button>
+                <vs-button style="display:inline-block" class="mt-2" radius color="primary" type="filled" icon-pack="feather" icon="icon-search" @click="getCursosUsuario()"></vs-button>
             </div>
             <div class="vx-col sm:w-1/3 mt-6">
-                <vs-button color="warning" type="border" icon-pack="feather" icon="icon-x" @click="limpiar()">Vaciar</vs-button>
+                <vs-button color="primary" type="border" icon-pack="feather" icon="icon-x" @click="limpiar()">Vaciar</vs-button>
             </div>
         </div>
         <div class="vx-row m-4" v-if="perfilSelect==2">
             <div class="vx-col sm:w-1/3">
                 <div class="mt-2" style="font-size: 13px;">Buscar cursos de un estudiante:</div>
                 <vs-input style="display:inline-block" v-model="emailSelect" placeholder="Email del estudiante" class="mr-2" />
-                <vs-button style="display:inline-block" class="mt-2" radius color="success" type="gradient" icon-pack="feather" icon="icon-search" @click="getCursosEstudiante()"></vs-button>
+                <vs-button style="display:inline-block" class="mt-2" radius color="primary" type="filled" icon-pack="feather" icon="icon-search" @click="getCursosEstudiante()"></vs-button>
             </div>
         </div>
         <div v-if="tipo==1">
             <div class="vx-row m-3" v-for="(item, indextr) in listaCursos" :key="indextr">
                 <vs-divider>Asignar</vs-divider>
                 <div class="vx-col sm:w-1/2 w-full mb-3">
-                    <vs-button style="display:inline-block" class="mt-2" color="success" type="gradient" @click="estado = 0; asignarCursoEstudiante(item.idcurso)">Asignar a estudiante</vs-button>
+                    <vs-button style="display:inline-block" class="mt-2" color="primary" type="filled" @click="estado = 0; asignarCursoEstudiante(item.idcurso)">Asignar a estudiante</vs-button>
                 </div>
 
                 <vs-divider>Asignatura</vs-divider>
@@ -90,16 +90,16 @@
                         <span class="text-danger" v-else>
                             <b>ELIMINADO</b>
                             <!-- <br>
-                            <vs-button class="mt-2" color="success" type="gradient" @click="estado=1; recuperarCurso(item.idcurso)"> Recuperar curso </vs-button> -->
+                            <vs-button class="mt-2" color="primary" type="filled" @click="estado=1; recuperarCurso(item.idcurso)"> Recuperar curso </vs-button> -->
                         </span>
                     </div>
                 </div>
 
                 <div class="vx-col sm:w-1/2 w-full mb-3">
 
-                    <vs-button v-if="item.estado==1" style="display:inline-block" class="mt-2" color="danger" type="gradient" @click="estado = 0; recuperarCurso(item.idcurso)">Eliminar curso</vs-button>
+                    <vs-button v-if="item.estado==1" style="display:inline-block" class="mt-2" color="danger" type="filled" @click="estado = 0; recuperarCurso(item.idcurso)">Eliminar curso</vs-button>
 
-                    <vs-button v-else style="display:inline-block" class="mt-2" color="success" type="gradient" @click="estado = 1; recuperarCurso(item.idcurso)">Restaurar curso</vs-button>
+                    <vs-button v-else style="display:inline-block" class="mt-2" color="primary" type="filled" @click="estado = 1; recuperarCurso(item.idcurso)">Restaurar curso</vs-button>
                 </div>
                 <vs-divider>{{item.level}}</vs-divider>
                 <div class="vx-col sm:w-1/2 w-full mb-3">
@@ -193,13 +193,13 @@
                         </vs-td>
                         <vs-td>
                             <vx-tooltip v-if="data[indextr].estado==1" style="display: inline-block;" text="Eliminar curso" position="top" color="danger">
-                                <vs-button style="display:inline-block" class="m-2" radius color="danger" type="gradient" icon-pack="feather" icon="icon-x" @click="estado = 0; recuperarCurso(data[indextr].idcurso)"></vs-button>
+                                <vs-button style="display:inline-block" class="m-2" radius color="danger" type="filled" icon-pack="feather" icon="icon-x" @click="estado = 0; recuperarCurso(data[indextr].idcurso)"></vs-button>
                             </vx-tooltip>
                             <vx-tooltip v-else style="display: inline-block;" text="Restaurar curso" position="top" color="success">
-                                <vs-button style="display:inline-block" class="m-2" radius color="success" type="gradient" icon-pack="feather" icon="icon-repeat" @click="estado = 1; recuperarCurso(data[indextr].idcurso)"></vs-button>
+                                <vs-button style="display:inline-block" class="m-2" radius color="primary" type="filled" icon-pack="feather" icon="icon-repeat" @click="estado = 1; recuperarCurso(data[indextr].idcurso)"></vs-button>
                             </vx-tooltip>
                             <vx-tooltip style="display: inline-block;" text="Cambiar periodo" position="top" color="dark">
-                                <vs-button class="m-2" radius color="dark" type="gradient" icon-pack="feather" icon="icon-edit" @click="getPeriodos(data[indextr])"></vs-button>
+                                <vs-button class="m-2" radius color="primary" type="filled" icon-pack="feather" icon="icon-edit" @click="getPeriodos(data[indextr])"></vs-button>
                             </vx-tooltip>
                         </vs-td>
                     </vs-tr>
@@ -263,10 +263,10 @@
                         </vs-td>
                         <vs-td>
                             <vx-tooltip v-if="data[indextr].estado==1" style="display: inline-block;" text="Eliminar curso" position="top" color="danger">
-                                <vs-button style="display:inline-block" class="mt-2" radius color="danger" type="gradient" icon-pack="feather" icon="icon-x" @click="estado = 0; recuperarCurso(data[indextr].idcurso)"></vs-button>
+                                <vs-button style="display:inline-block" class="mt-2" radius color="danger" type="filled" icon-pack="feather" icon="icon-x" @click="estado = 0; recuperarCurso(data[indextr].idcurso)"></vs-button>
                             </vx-tooltip>
                             <vx-tooltip v-else style="display: inline-block;" text="Restaurar curso" position="top" color="success">
-                                <vs-button style="display:inline-block" class="mt-2" radius color="success" type="gradient" icon-pack="feather" icon="icon-repeat" @click="estado = 1; recuperarCurso(data[indextr].idcurso)"></vs-button>
+                                <vs-button style="display:inline-block" class="mt-2" radius color="primary" type="filled" icon-pack="feather" icon="icon-repeat" @click="estado = 1; recuperarCurso(data[indextr].idcurso)"></vs-button>
                             </vx-tooltip>
                         </vs-td>
                     </vs-tr>

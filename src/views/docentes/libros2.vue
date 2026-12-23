@@ -1,87 +1,84 @@
 <template>
   <div class="ml">
-    <!-- Encabezado + búsqueda -->
-    <div class="ml-encabezado">
-      <div class="ml-encabezado-texto">
-        <span class="ml-encabezado-icono"><feather-icon icon="BookOpenIcon" svgClasses="w-6 h-6" /></span>
-        <div class="ml-encabezado-titulos">
-          <h1 class="ml-h1">Mis libros</h1>
-          <p class="ml-desc">Elige un libro para ver sus unidades, guías y recursos.</p>
-        </div>
-      </div>
-      <div v-if="libros.length > 6 && tab === 'libros'" class="ml-buscar">
-        <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="ml-buscar-icono" />
-        <input v-model="texto" type="search" class="ml-buscar-input" placeholder="Buscar libro…" aria-label="Buscar libro">
-      </div>
-    </div>
+    <!-- Encabezado -->
+    <EncabezadoCurso titulo="Mis libros" subtitulo="Elige un libro para ver sus unidades, guías y recursos." icono="BookOpenIcon" color="azul" regresarA="/home" :conRegresar="false" />
 
     <!-- Pestañas -->
-    <div class="ml-tabs" role="tablist">
-      <button type="button" role="tab" class="ml-tab" :class="{ 'ml-tab-activa': tab === 'libros' }" :aria-selected="String(tab === 'libros')" @click="cambiarTab('libros')">
-        <feather-icon icon="BookOpenIcon" svgClasses="w-4 h-4" /> Libros
-        <span v-if="libros.length" class="ml-cuenta">{{ libros.length }}</span>
-      </button>
-      <button type="button" role="tab" class="ml-tab" :class="{ 'ml-tab-activa': tab === 'asignaturas' }" :aria-selected="String(tab === 'asignaturas')" @click="cambiarTab('asignaturas')">
-        <feather-icon icon="FolderPlusIcon" svgClasses="w-4 h-4" /> Mis asignaturas
-        <span v-if="asignaturas_docente && asignaturas_docente.length" class="ml-cuenta">{{ asignaturas_docente.length }}</span>
-      </button>
-    </div>
+    <vs-tabs v-model="tabIdx" color="primary" class="ml-tabs" alignment="left">
+      <vs-tab :label="'Libros' + (libros.length ? ' (' + libros.length + ')' : '')" icon-pack="feather" icon="icon-book-open"></vs-tab>
+      <vs-tab :label="'Mis asignaturas' + (asignaturas_docente && asignaturas_docente.length ? ' (' + asignaturas_docente.length + ')' : '')" icon-pack="feather" icon="icon-folder-plus"></vs-tab>
+    </vs-tabs>
 
     <div v-show="tab === 'libros'">
-    <!-- Sin periodo activo -->
-    <div v-if="!periodo" class="ml-estado">
-      <feather-icon icon="BookIcon" svgClasses="w-8 h-8" class="ml-estado-icono" />
-      <p class="ml-estado-titulo">Tu institución todavía no tiene un periodo activo</p>
-      <p class="ml-estado-detalle">Sin periodo no podemos mostrar tus libros. Pide ayuda y lo revisamos contigo.</p>
-      <a href="#" class="ml-enlace" @click.prevent="irAyuda()">Pedir ayuda</a>
+    <!-- Buscador -->
+    <div v-if="libros.length > 6" class="ml-barra">
+      <vs-input v-model="texto" class="ml-buscar" icon-pack="feather" icon="icon-search" placeholder="Buscar libro…" aria-label="Buscar libro" />
     </div>
+
+    <!-- Sin periodo activo -->
+    <vx-card v-if="!periodo">
+      <div class="ml-estado">
+        <feather-icon icon="BookIcon" svgClasses="w-8 h-8" class="ml-estado-icono" />
+        <p class="ml-estado-titulo">Tu institución todavía no tiene un periodo activo</p>
+        <p class="ml-estado-detalle">Sin periodo no podemos mostrar tus libros. Pide ayuda y lo revisamos contigo.</p>
+        <vs-button size="small" type="flat" color="primary" @click="irAyuda()">Pedir ayuda</vs-button>
+      </div>
+    </vx-card>
 
     <template v-else>
       <!-- Filtro por serie -->
-      <div v-if="seriesConLibros.length > 1" class="ml-chips" role="group" aria-label="Filtrar por serie">
-        <button type="button" class="ml-chip" :class="{ 'ml-chip-activo': !serie }" @click="serie = null">Todos</button>
-        <button v-for="s in seriesConLibros" :key="s.id_serie" type="button" class="ml-chip ml-capital"
-          :class="{ 'ml-chip-activo': serie === s.id_serie }" @click="serie = s.id_serie">{{ String(s.nombre_serie).toLowerCase() }}</button>
-      </div>
+      <fila-desplazable v-if="seriesConLibros.length > 1" class="ml-chips" aria-label="Filtrar por serie">
+        <vs-button color="primary" :type="!serie ? 'filled' : 'border'" :aria-pressed="String(!serie)" @click="serie = null">Todos</vs-button>
+        <vs-button v-for="s in seriesConLibros" :key="s.id_serie" color="primary" class="ml-capital"
+          :type="serie === s.id_serie ? 'filled' : 'border'" :aria-pressed="String(serie === s.id_serie)" @click="serie = s.id_serie">{{ nombreSerie(s.nombre_serie) }}</vs-button>
+      </fila-desplazable>
 
       <!-- Cargando -->
-      <div v-if="cargando" class="ml-grid">
-        <div v-for="i in 10" :key="i" class="ml-esqueleto"></div>
-      </div>
+      <ul v-if="cargando" class="ml-grid" aria-busy="true" aria-label="Cargando libros">
+        <li v-for="i in 10" :key="i" class="ml-esqueleto"></li>
+      </ul>
       <!-- Error -->
-      <div v-else-if="error" class="ml-estado">
-        <p class="ml-estado-titulo">{{ error }}</p>
-        <a href="#" class="ml-enlace" @click.prevent="cargarTodo()">Reintentar</a>
-      </div>
+      <vx-card v-else-if="error">
+        <div class="ml-estado">
+          <p class="ml-estado-titulo">{{ error }}</p>
+          <vs-button size="small" type="flat" color="primary" @click="cargarTodo()">Reintentar</vs-button>
+        </div>
+      </vx-card>
       <!-- Sin libros -->
-      <div v-else-if="!libros.length" class="ml-estado">
-        <feather-icon icon="BookOpenIcon" svgClasses="w-8 h-8" class="ml-estado-icono" />
-        <p class="ml-estado-titulo">Aún no tienes libros en este periodo</p>
-        <p class="ml-estado-detalle">Cuando tu institución te asigne libros aparecerán aquí. Si crees que es un error, pide ayuda.</p>
-        <a href="#" class="ml-enlace" @click.prevent="irAyuda()">Pedir ayuda</a>
-      </div>
+      <vx-card v-else-if="!libros.length">
+        <div class="ml-estado">
+          <feather-icon icon="BookOpenIcon" svgClasses="w-8 h-8" class="ml-estado-icono" />
+          <p class="ml-estado-titulo">Aún no tienes libros en este periodo</p>
+          <p class="ml-estado-detalle">Cuando tu institución te asigne libros aparecerán aquí. Si crees que es un error, pide ayuda.</p>
+          <vs-button size="small" type="flat" color="primary" @click="irAyuda()">Pedir ayuda</vs-button>
+        </div>
+      </vx-card>
       <!-- Sin resultados -->
-      <div v-else-if="!filtrados.length" class="ml-estado">
-        <p class="ml-estado-titulo">No encontramos ese libro</p>
-        <p class="ml-estado-detalle">Prueba con otra palabra o mira todos tus libros.</p>
-        <a href="#" class="ml-enlace" @click.prevent="limpiar()">Ver todos mis libros</a>
-      </div>
+      <vx-card v-else-if="!filtrados.length">
+        <div class="ml-estado">
+          <p class="ml-estado-titulo">No encontramos ese libro</p>
+          <p class="ml-estado-detalle">Prueba con otra palabra o mira todos tus libros.</p>
+          <vs-button size="small" type="flat" color="primary" @click="limpiar()">Ver todos mis libros</vs-button>
+        </div>
+      </vx-card>
       <!-- Libros agrupados -->
       <template v-else>
         <section v-for="g in grupos" :key="g.titulo" class="ml-grupo" :aria-label="g.titulo">
-          <h2 v-if="grupos.length > 1" class="ml-grupo-titulo ml-capital">{{ String(g.titulo).toLowerCase() }}</h2>
+          <h2 v-if="grupos.length > 1" class="ml-grupo-titulo ml-capital">{{ nombreSerie(g.titulo) }}</h2>
           <ul class="ml-grid">
-            <li v-for="l in g.libros" :key="l.idlibro">
-              <a href="#" class="ml-libro" @click.prevent="irDesgloseLibro(l)">
-                <img class="ml-portada" :src="portada(l)" :alt="l.nombrelibro" loading="lazy" @error="$event.target.style.visibility = 'hidden'">
-                <div class="ml-libro-cuerpo">
-                  <p class="ml-libro-nombre">{{ l.nombrelibro }}</p>
-                  <!-- Libro Plus: el folleto viene dentro de este libro -->
-                  <span v-if="Number(l.id_folleto) > 0" class="ml-plus">
-                    <feather-icon icon="FileTextIcon" svgClasses="w-3 h-3" /> Libro + folleto
-                  </span>
-                </div>
-              </a>
+            <li v-for="l in g.libros" :key="l.idlibro" class="ml-item">
+              <vx-card class="ml-libro" role="button" tabindex="0" :aria-label="'Abrir ' + l.nombrelibro" @click="irDesgloseLibro(l)" @keyup.enter.self="irDesgloseLibro(l)">
+                <template slot="no-body">
+                  <img class="ml-portada" :src="portada(l)" :alt="l.nombrelibro" loading="lazy" @error="$event.target.style.visibility = 'hidden'">
+                  <div class="ml-libro-cuerpo">
+                    <p class="ml-libro-nombre">{{ l.nombrelibro }}</p>
+                    <!-- Libro Plus: el folleto viene dentro de este libro -->
+                    <vs-chip v-if="Number(l.id_folleto) > 0" color="warning" class="ml-plus">
+                      <feather-icon icon="FileTextIcon" svgClasses="w-3 h-3" class="mr-1" /> Libro + folleto
+                    </vs-chip>
+                  </div>
+                </template>
+              </vx-card>
             </li>
           </ul>
         </section>
@@ -97,55 +94,42 @@
           <h2 id="ml-t-propias" class="ml-propias-titulo">Asignaturas que creaste</h2>
           <p class="ml-desc">Materias propias, aparte de los libros de la editorial. Con ellas creas cursos, tareas, foros y evaluaciones.</p>
         </div>
-        <button type="button" class="ml-boton" @click="abrirModal()">
-          <feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Crear asignatura
-        </button>
+        <vs-button color="primary" icon-pack="feather" icon="icon-plus" @click="abrirModal()">Crear asignatura</vs-button>
       </div>
-      <p v-if="asignaturas_docente === null" class="ml-cargando">Cargando tus asignaturas…</p>
-      <p v-else-if="!asignaturas_docente.length" class="ml-vacio">
-        Todavía no creaste asignaturas. Pulsa «Crear asignatura» para empezar.
-      </p>
+      <p v-if="asignaturas_docente === null" class="ml-desc">Cargando tus asignaturas…</p>
+      <vx-card v-else-if="!asignaturas_docente.length">
+        <p class="ml-vacio">Todavía no creaste asignaturas. Pulsa «Crear asignatura» para empezar.</p>
+      </vx-card>
       <ul v-else class="ml-propias-lista">
-        <li v-for="a in asignaturas_docente" :key="a.idasignatura" class="ml-propia">
-          <a href="#" class="ml-propia-enlace" @click.prevent="irCursosAsigDoc(a)">
-            <span class="ml-propia-icono"><feather-icon icon="FolderPlusIcon" svgClasses="w-5 h-5" /></span>
-            <span class="ml-propia-texto">
+        <li v-for="a in asignaturas_docente" :key="a.idasignatura">
+          <vx-card class="ml-propia">
+            <feather-icon icon="FolderPlusIcon" svgClasses="w-5 h-5" class="ml-propia-icono p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
+            <div class="ml-propia-texto" role="button" tabindex="0" @click="irCursosAsigDoc(a)" @keyup.enter.self="irCursosAsigDoc(a)">
               <span class="ml-propia-nombre">{{ a.nombreasignatura }}</span>
               <span class="ml-propia-sub">Asignatura creada por ti</span>
-            </span>
-          </a>
-          <button type="button" class="ml-eliminar" title="Eliminar asignatura" aria-label="Eliminar asignatura"
-            @click="eliminarAsignatura(a)">
-            <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" />
-          </button>
+            </div>
+            <vs-button color="danger" type="border" icon-pack="feather" icon="icon-trash" title="Eliminar asignatura" aria-label="Eliminar asignatura" @click="eliminarAsignatura(a)" />
+          </vx-card>
         </li>
       </ul>
     </section>
 
-    <!-- Modal: crear asignatura -->
-    <div v-if="modalAsignatura" class="ml-modal-fondo" @mousedown.self="cerrarModal" @keydown.esc="cerrarModal">
-      <div class="ml-modal" role="dialog" aria-modal="true" aria-labelledby="ml-modal-titulo">
-        <div class="ml-modal-cab">
-          <h3 id="ml-modal-titulo" class="ml-modal-titulo">Crear asignatura</h3>
-          <button type="button" class="ml-modal-x" aria-label="Cerrar" @click="cerrarModal"><feather-icon icon="XIcon" svgClasses="w-5 h-5" /></button>
+    <!-- Ventana: crear asignatura -->
+    <vs-popup class="ml-popup" title="Crear asignatura" :active.sync="modalAsignatura" :button-close-hidden="guardandoAsignatura">
+      <form v-if="modalAsignatura" class="ml-form" novalidate @submit.prevent="crearAsignatura">
+        <p class="ml-desc">Para dar una materia que no está en tus libros. Después creas sus cursos y compartes el código con tus estudiantes.</p>
+        <vs-alert v-if="errorAsignatura" active="true" color="danger" icon-pack="feather" icon="icon-alert-triangle">{{ errorAsignatura }}</vs-alert>
+        <vs-input ref="nombreAsignatura" v-model="nombreAsignatura" class="w-full" label="Nombre de la asignatura" maxlength="150" placeholder="Ej.: Robótica" autocomplete="off" :danger="!!errorAsignatura && !nombreAsignatura.trim()" />
+        <vs-alert active="true" color="primary" icon-pack="feather" icon="icon-info">Antes de crearla, revisa tus libros: Naturales, Sociales, Lengua, Matemática, Computación y ECA de Prolipa ya vienen con su libro.</vs-alert>
+        <div class="ml-popup-acciones">
+          <vs-button color="primary" type="border" :disabled="guardandoAsignatura" @click="cerrarModal">Cancelar</vs-button>
+          <vs-button color="primary" button="submit" :disabled="guardandoAsignatura">{{ guardandoAsignatura ? 'Creando…' : 'Crear asignatura' }}</vs-button>
         </div>
-        <form class="ml-modal-cuerpo" novalidate @submit.prevent="crearAsignatura">
-          <p class="ml-desc" style="margin:0">Para dar una materia que no está en tus libros. Después creas sus cursos y compartes el código con tus estudiantes.</p>
-          <div v-if="errorAsignatura" class="ml-modal-error" role="alert">{{ errorAsignatura }}</div>
-          <div class="ml-campo">
-            <label class="ml-label" for="ml-nombre-asig">Nombre de la asignatura</label>
-            <input id="ml-nombre-asig" ref="nombreAsignatura" v-model="nombreAsignatura" class="ml-input" :class="{ 'ml-input-error': errorAsignatura && !nombreAsignatura.trim() }" type="text" maxlength="150" placeholder="Ej.: Robótica" autocomplete="off">
-          </div>
-          <p class="ml-modal-aviso">Antes de crearla, revisa tus libros: Naturales, Sociales, Lengua, Matemática, Computación y ECA de Prolipa ya vienen con su libro.</p>
-          <div class="ml-modal-acciones">
-            <button type="button" class="ml-btn-sec" @click="cerrarModal">Cancelar</button>
-            <button type="submit" class="ml-btn-pri" :disabled="guardandoAsignatura">{{ guardandoAsignatura ? 'Creando…' : 'Crear asignatura' }}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </vs-popup>
   </div>
 </template>
+
 
 <script>
 /**
@@ -155,10 +139,12 @@
  * Usa los mismos servicios de siempre: series_libros_doc, ver_areas_serie y get_libros_serie.
  */
 // Lo último que se cargó (por usuario y periodo): al volver a esta pantalla se muestra al instante y se actualiza por detrás
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
 const cacheLibros = {}
 const cacheAsignaturas = {}
 
 export default {
+    components: { EncabezadoCurso },
     data() {
         return {
             usuario: {},
@@ -177,6 +163,11 @@ export default {
         }
     },
     computed: {
+        // pestaña activa (0 = libros, 1 = asignaturas) para vs-tabs
+        tabIdx: {
+            get() { return this.tab === 'asignaturas' ? 1 : 0 },
+            set(i) { this.cambiarTab(i === 1 ? 'asignaturas' : 'libros') },
+        },
         periodo() {
             const p = localStorage.periodo_id
             return p && p !== 'undefined' && p !== 'null'
@@ -218,6 +209,8 @@ export default {
     },
     beforeDestroy() {
         document.removeEventListener('keydown', this.alEscape)
+        // vs-popup se mueve a <body>: se quita al salir de la pantalla
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
     },
     methods: {
         claveCache() {
@@ -303,7 +296,11 @@ export default {
             this.nombreAsignatura = ''
             this.errorAsignatura = ''
             this.modalAsignatura = true
-            this.$nextTick(() => { if (this.$refs.nombreAsignatura) this.$refs.nombreAsignatura.focus() })
+            setTimeout(() => { const c = this.$refs.nombreAsignatura; if (c && c.$refs.vsinput) c.$refs.vsinput.focus() }, 200)
+        },
+        // Los nombres de serie vienen de la base en minúsculas y sin tildes
+        nombreSerie(n) {
+            return String(n || '').toLowerCase().replace(/\bedicion\b/g, 'edición').replace(/\bplanlector\b/g, 'plan lector')
         },
         cerrarModal() {
             if (this.guardandoAsignatura) return
@@ -356,7 +353,9 @@ export default {
             this.$vs.dialog({
                 color: 'danger',
                 title: `Eliminar asignatura`,
-                text: `¿Está seguro de eliminar «${item.nombreasignatura}»?`,
+                acceptText: 'Eliminar',
+                cancelText: 'Cancelar',
+                text: `¿Seguro que quieres eliminar «${item.nombreasignatura}»?`,
                 accept: () => this.acceptAlert(item.idasignatura),
             })
         },
@@ -384,358 +383,63 @@ export default {
 </script>
 
 <style scoped>
-.ml-capital{ text-transform: capitalize; }
-.ml-h1{ margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; color: #0f172a; }
-.ml-desc{ margin: 2px 0 0; font-size: 0.875rem; color: #64748b; }
+/* Solo acomodo (flex/grid/espaciado), esqueletos y portadas; el aspecto lo ponen los componentes Vuexy */
+.ml-capital { text-transform: capitalize; }
+.ml-desc { margin: 2px 0 0; font-size: 0.875rem; opacity: 0.7; }
+.ml-tabs { margin-bottom: 16px; }
+.ml-barra { margin-bottom: 16px; }
+.ml-buscar { width: 100%; max-width: 360px; }
 
-/* Encabezado */
-.ml-encabezado{
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-.ml-encabezado-texto{ display: flex; align-items: center; gap: 12px; min-width: 0; }
-.ml-encabezado-icono{
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: #f0f9ff;
-  color: #0369a1;
-}
-.ml-encabezado-titulos{ min-width: 0; }
-.ml-buscar{ position: relative; flex-shrink: 0; }
-/* feather-icon trae la clase relative de Tailwind: hay que forzar absolute */
-.ml-buscar .ml-buscar-icono{ position: absolute !important; left: 12px; top: 50%; transform: translateY(-50%); display: flex; color: #94a3b8; pointer-events: none; }
-.ml-buscar-input{
-  width: 100%;
-  padding: 8px 12px 8px 34px;
-  font-size: 0.875rem;
-  color: #0f172a;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  outline: none;
-}
-.ml-buscar-input:focus{ border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-
-/* Pestañas */
-.ml-tabs{ display: flex; gap: 4px; margin-bottom: 20px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; }
-/* sin barra de desplazamiento visible (se sigue pudiendo deslizar) */
-.ml-tabs { scrollbar-width: none; -ms-overflow-style: none; }
-.ml-tabs::-webkit-scrollbar { display: none; }
-.ml-tab{ display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 16px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
-.ml-tab:hover{ color: #0f172a; }
-.ml-tab-activa{ color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
-.ml-cuenta{ padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.4rem; color: #475569; background: #f1f5f9; border-radius: 999px; }
-.ml-tab-activa .ml-cuenta{ color: #0369a1; background: #e0f2fe; }
-
-/* Chips de serie */
-.ml-chips{
-  display: flex;
-  gap: 8px;
-  margin-bottom: 20px;
-  padding-bottom: 4px;
-  overflow-x: auto;
-}
-/* sin barra de desplazamiento visible (se sigue pudiendo deslizar) */
-.ml-chips { scrollbar-width: none; -ms-overflow-style: none; }
-.ml-chips::-webkit-scrollbar { display: none; }
-.ml-chip{
-  flex-shrink: 0;
-  padding: 6px 12px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #475569;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-.ml-chip:hover{ border-color: #cbd5e1; }
-.ml-chip-activo,
-.ml-chip-activo:hover{ color: #fff; background: #0284c7; border-color: #0284c7; }
+/* Filtro por serie */
+.ml-chips { margin-bottom: 20px; }
+.ml-chips >>> .vs-button-text { text-transform: capitalize; }
 
 /* Libros */
-.ml-grupo{ margin-bottom: 32px; }
-.ml-grupo-titulo{ margin: 0 0 12px; font-size: 0.875rem; font-weight: 600; color: #64748b; }
-.ml-grid{
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ml-libro{
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-  color: inherit;
-  text-decoration: none;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
-}
-.ml-libro:hover{ box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12); transform: translateY(-2px); }
-.ml-portada{
-  display: block;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  background: #f1f5f9;
-}
-.ml-libro-cuerpo{ display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 12px; }
-.ml-libro-nombre{
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.35;
-  color: #1e293b;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.ml-libro:hover .ml-libro-nombre{ color: #0369a1; }
-.ml-plus{
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  width: fit-content;
-  margin-top: auto;
-  padding: 2px 8px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #92400e;
-  background: #fffbeb;
-  border-radius: 999px;
-}
+.ml-grupo { margin-bottom: 32px; }
+.ml-grupo-titulo { margin: 0 0 12px; font-size: 0.875rem; font-weight: 600; opacity: 0.7; }
+.ml-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.ml-item { display: flex; }
+.ml-libro { width: 100%; margin-bottom: 0; cursor: pointer; transition: box-shadow 0.2s ease, transform 0.2s ease; }
+.ml-libro:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14); }
+.ml-libro:focus-visible { outline: 2px solid rgba(var(--vs-primary), 1); outline-offset: 2px; }
+.ml-libro >>> .vx-card__body { display: flex; flex-direction: column; height: 100%; padding: 0; border-radius: inherit; overflow: hidden; }
+.ml-portada { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #f1f5f9; }
+.ml-libro-cuerpo { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 12px; }
+.ml-libro-nombre { display: -webkit-box; margin: 0; overflow: hidden; font-size: 0.875rem; font-weight: 600; line-height: 1.35; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ml-plus { width: fit-content; margin: auto 0 0; }
 
 /* Estados */
-.ml-estado{
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 40px 16px;
-  text-align: center;
-  background: #fff;
-  border: 1px dashed #cbd5e1;
-  border-radius: 12px;
-}
-.ml-estado-icono{ color: #94a3b8; }
-.ml-estado-titulo{ margin: 0; font-weight: 600; color: #0f172a; }
-.ml-estado-detalle{ margin: 0; max-width: 420px; font-size: 0.875rem; color: #64748b; }
-.ml-enlace{ margin-top: 6px; font-size: 0.875rem; font-weight: 500; color: #0284c7; text-decoration: none; }
-.ml-enlace:hover{ text-decoration: underline; }
-.ml-esqueleto{
-  aspect-ratio: 3 / 4;
-  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 37%, #f1f5f9 63%);
-  background-size: 400% 100%;
-  animation: ml-brillo 1.4s ease infinite;
-  border-radius: 12px;
-}
-@keyframes ml-brillo{
-  0%{ background-position: 100% 50%; }
-  100%{ background-position: 0 50%; }
-}
+.ml-estado { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 0; text-align: center; }
+.ml-estado-icono { opacity: 0.5; }
+.ml-estado-titulo { margin: 0; font-weight: 600; }
+.ml-estado-detalle { margin: 0; max-width: 420px; font-size: 0.875rem; opacity: 0.7; }
+.ml-vacio { margin: 0; font-size: 0.875rem; text-align: center; opacity: 0.8; }
+.ml-esqueleto { aspect-ratio: 3 / 4; background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 37%, #f1f5f9 63%); background-size: 400% 100%; border-radius: 6px; animation: ml-brillo 1.4s ease infinite; }
+@keyframes ml-brillo { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
 
 /* Asignaturas propias */
-.ml-propias{ margin-top: 4px; }
-.ml-propias-cab{
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.ml-propias-titulo{ margin: 0; font-size: 1rem; font-weight: 600; color: #1e293b; }
-.ml-boton{
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #334155;
-  background: #fff;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-.ml-boton:hover{ background: #f8fafc; }
-.ml-cargando{ margin: 0; font-size: 0.875rem; color: #94a3b8; }
-.ml-vacio{
-  margin: 0;
-  padding: 24px 16px;
-  text-align: center;
-  font-size: 0.875rem;
-  color: #64748b;
-  border: 1px dashed #cbd5e1;
-  border-radius: 12px;
-}
-.ml-propias-lista{
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ml-propia{
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-right: 12px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-  transition: border-color 0.15s ease;
-}
-.ml-propia:hover{ border-color: #7dd3fc; }
-.ml-propia-enlace{
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 16px 0 16px 16px;
-  color: inherit;
-  text-decoration: none;
-}
-.ml-propia-icono{
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  color: #0369a1;
-  background: #f0f9ff;
-  border-radius: 8px;
-}
-.ml-propia-texto{ min-width: 0; }
-.ml-propia-nombre{
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
-  color: #1e293b;
-}
-.ml-propia-sub{ display: block; font-size: 0.75rem; color: #64748b; }
-.ml-eliminar{
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  color: #94a3b8;
-  background: transparent;
-  border: 0;
-  border-radius: 8px;
-  cursor: pointer;
-}
-.ml-eliminar:hover{ color: #dc2626; background: #fef2f2; }
+.ml-propias-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.ml-propias-titulo { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.ml-propias-lista { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ml-propia { margin: 0; }
+.ml-propia >>> .vx-card__body { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.ml-propia-icono { flex-shrink: 0; }
+.ml-propia-texto { display: flex; flex: 1; flex-direction: column; min-width: 0; cursor: pointer; }
+.ml-propia-nombre { font-size: 0.9rem; font-weight: 600; overflow-wrap: anywhere; }
+.ml-propia-sub { font-size: 0.75rem; opacity: 0.7; }
 
-/* Modal */
-.ml-modal-fondo{ position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.5); }
-.ml-modal{ width: 100%; max-width: 448px; background: #fff; border-radius: 16px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); }
-.ml-modal-cab{ display: flex; align-items: center; justify-content: space-between; padding: 18px 24px 4px; }
-.ml-modal-titulo{ margin: 0; font-size: 1.15rem; font-weight: 600; color: #0f172a; }
-.ml-modal-x{ display: grid; place-items: center; width: 32px; height: 32px; color: #64748b; background: none; border: 0; border-radius: 8px; cursor: pointer; }
-.ml-modal-x:hover{ background: #f1f5f9; color: #0f172a; }
-.ml-modal-cuerpo{ display: flex; flex-direction: column; gap: 16px; padding: 12px 24px 24px; }
-.ml-modal-error{ padding: 10px 12px; font-size: 0.85rem; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; }
-.ml-campo{ display: flex; flex-direction: column; gap: 6px; }
-.ml-label{ font-size: 0.8rem; font-weight: 600; color: #475569; }
-.ml-input{ width: 100%; height: 40px; padding: 9px 12px; font-family: inherit; font-size: 0.9rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
-.ml-input::placeholder{ color: #94a3b8; }
-.ml-input:focus{ border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-.ml-input-error{ border-color: #ef4444; }
-.ml-modal-aviso{ margin: 0; padding: 10px 12px; font-size: 0.78rem; color: #92400e; background: #fffbeb; border-radius: 10px; }
-.ml-modal-acciones{ display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
-.ml-btn-sec,
-.ml-btn-pri{ padding: 9px 16px; font-size: 0.875rem; font-weight: 500; border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
-.ml-btn-sec{ color: #475569; background: #fff; border-color: #cbd5e1; }
-.ml-btn-sec:hover{ background: #f8fafc; }
-.ml-btn-pri{ color: #fff; background: #0284c7; }
-.ml-btn-pri:hover:not(:disabled){ background: #0369a1; }
-.ml-btn-pri:disabled{ opacity: 0.6; cursor: wait; }
+/* Ventana de crear asignatura */
+.ml-popup >>> .vs-popup { width: 480px; max-width: calc(100vw - 16px); }
+.ml-form { display: flex; flex-direction: column; gap: 14px; }
+.ml-popup-acciones { display: flex; justify-content: flex-end; gap: 8px; }
 
-@media (min-width: 640px){
-  .ml-encabezado{ flex-direction: row; align-items: center; justify-content: space-between; }
-  .ml-buscar-input{ width: 260px; }
-  .ml-grid{ grid-template-columns: repeat(3, 1fr); }
-  .ml-propias-lista{ grid-template-columns: repeat(2, 1fr); }
-}
-@media (min-width: 768px){
-  .ml-h1{ font-size: 1.75rem; }
-}
-@media (min-width: 1024px){
-  .ml-grid{ grid-template-columns: repeat(4, 1fr); }
-}
-@media (min-width: 1280px){
-  .ml-grid{ grid-template-columns: repeat(5, 1fr); }
-  .ml-propias-lista{ grid-template-columns: repeat(3, 1fr); }
-}
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .ml-h1 { color: #ebeefd; }
-body.theme-dark .ml-desc { color: #c2c6dc; }
-body.theme-dark .ml-encabezado-icono { background: hsla(204,100%,60%,.16); color: hsl(201,75%,74%); }
-body.theme-dark .ml-buscar .ml-buscar-icono { color: #9aa3c7; }
-body.theme-dark .ml-buscar-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .ml-tabs { border-bottom: 1px solid #414561; }
-body.theme-dark .ml-tab { color: #c2c6dc; }
-body.theme-dark .ml-tab:hover { color: #ebeefd; }
-body.theme-dark .ml-tab-activa { color: hsl(201,75%,74%); }
-body.theme-dark .ml-cuenta { color: #c2c6dc; background: #222a5c; }
-body.theme-dark .ml-tab-activa .ml-cuenta { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
-body.theme-dark .ml-chip { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .ml-chip:hover { border-color: #414561; }
-body.theme-dark .ml-grupo-titulo { color: #c2c6dc; }
-body.theme-dark .ml-libro { background: #171e49; border: 1px solid #414561; }
+@media (min-width: 640px) { .ml-grid { grid-template-columns: repeat(3, 1fr); } .ml-propias-lista { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1024px) { .ml-grid { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 1280px) { .ml-grid { grid-template-columns: repeat(5, 1fr); } .ml-propias-lista { grid-template-columns: repeat(3, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .ml-libro, .ml-esqueleto { transition: none; animation: none; } .ml-libro:hover { transform: none; } }
+
+/* ==== modo oscuro (solo lo propio: portada y esqueleto) ==== */
 body.theme-dark .ml-portada { background: #222a5c; }
-body.theme-dark .ml-libro-nombre { color: #ebeefd; }
-body.theme-dark .ml-libro:hover .ml-libro-nombre { color: hsl(201,75%,74%); }
-body.theme-dark .ml-plus { color: hsl(23,75%,74%); background: hsla(48,100%,60%,.16); }
-body.theme-dark .ml-estado { background: #171e49; border: 1px dashed #414561; }
-body.theme-dark .ml-estado-icono { color: #9aa3c7; }
-body.theme-dark .ml-estado-titulo { color: #ebeefd; }
-body.theme-dark .ml-estado-detalle { color: #c2c6dc; }
-body.theme-dark .ml-enlace { color: hsl(200,75%,74%); }
-body.theme-dark .ml-propias-titulo { color: #ebeefd; }
-body.theme-dark .ml-boton { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .ml-boton:hover { background: #1b2252; }
-body.theme-dark .ml-cargando { color: #9aa3c7; }
-body.theme-dark .ml-vacio { color: #c2c6dc; border: 1px dashed #414561; }
-body.theme-dark .ml-propia { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .ml-propia:hover { border-color: hsla(199,70%,60%,.45); }
-body.theme-dark .ml-propia-icono { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
-body.theme-dark .ml-propia-nombre { color: #ebeefd; }
-body.theme-dark .ml-propia-sub { color: #c2c6dc; }
-body.theme-dark .ml-eliminar { color: #9aa3c7; }
-body.theme-dark .ml-eliminar:hover { color: hsl(0,75%,74%); background: hsla(0,86%,60%,.16); }
-body.theme-dark .ml-modal { background: #171e49; }
-body.theme-dark .ml-modal-titulo { color: #ebeefd; }
-body.theme-dark .ml-modal-x { color: #c2c6dc; }
-body.theme-dark .ml-modal-x:hover { background: #222a5c; color: #ebeefd; }
-body.theme-dark .ml-modal-error { color: hsl(0,75%,74%); background: hsla(0,86%,60%,.16); border: 1px solid hsla(0,70%,60%,.45); }
-body.theme-dark .ml-label { color: #c2c6dc; }
-body.theme-dark .ml-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .ml-input::placeholder { color: #9aa3c7; }
-body.theme-dark .ml-modal-aviso { color: hsl(23,75%,74%); background: hsla(48,100%,60%,.16); }
-body.theme-dark .ml-btn-sec { color: #c2c6dc; background: #171e49; border-color: #414561; }
-body.theme-dark .ml-btn-sec:hover { background: #1b2252; }
+body.theme-dark .ml-esqueleto { background: linear-gradient(90deg, #171e49 25%, #222a5c 37%, #171e49 63%); background-size: 400% 100%; }
 /* ==== fin modo oscuro ==== */
 </style>

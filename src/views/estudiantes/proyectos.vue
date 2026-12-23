@@ -1,56 +1,59 @@
 <template>
-<div class="vx-col md:w-full w-full mb-base">
-    <vs-button @click="$router.go(-1)" color="dark" type="border">Volver</vs-button> &nbsp;
-    <vx-card class="mb-base">
-        <div v-if="proyectos_asignados.length >0">
-            <h3> {{proyectos_asignados[0].datos.asignatura}}</h3>
-            <vs-table max-items="10" search pagination :data="proyectos_asignados" style="margin-top:-20px">
-                <template slot="thead">
-                    <vs-th>Proyecto</vs-th>
-                    <vs-th>Fecha asignación</vs-th>
-                    <vs-th>Calificación</vs-th>
-                    <vs-th>RESPONDER</vs-th>
-                </template>
-                <template slot-scope="{data}">
-                    <vs-tr :key="indextr" v-for="(tr, indextr) in data">
-                        <vs-td>
-                            {{data[indextr].datos.nombre_proyecto}}<br>
-                            <small>{{data[indextr].datos.descripcion_proyecto}}</small>
-                        </vs-td>
-                        <vs-td>
-                            {{fechaLarga(data[indextr].updatedAt) }}
-                        </vs-td>
-                        <vs-td>
-                            <label v-if="calificaciones[indextr] != undefined">
-                                <span v-if="calificaciones[indextr].calificacion != null ">
-                                    <vx-tooltip title="Clic para ver el comentario del docente" color="primary" position="top" type="border">
-                                        <vs-button type="border" @click="verComentario(calificaciones[indextr])">{{calificaciones[indextr].calificacion}}</vs-button>
-                                    </vx-tooltip>
-                                </span>
-                                <vs-chip v-else transparent color="warning"> Pendiente calificación </vs-chip>
-                            </label>
-                            <vs-chip v-else transparent color="danger">Sin respuestas</vs-chip>
-                        </vs-td>
-                        <vs-td>
-                            <!-- <vx-tooltip style="display: inline-block;" text="Ver - responder proyecto" position="top" color="success">
-                                <vs-button class="m-1" color="success" type="gradient" icon-pack="feather" icon="icon-edit" @click="verProyecto(tr)"></vs-button>
-                            </vx-tooltip> -->
-                          
-                        </vs-td>
+<div class="ce-proyectos">
+    <encabezado-curso titulo="Proyectos" :subtitulo="subtituloCurso" icono="BriefcaseIcon" color="violeta" regresar-a="/estudiante/cursos" />
 
-                    </vs-tr>
-                </template>
-            </vs-table>
-        </div>
-        <div v-else>
-            <h4> Su docente, aún no le ha asignado ningún proyecto integrador</h4>
-        </div>
+    <div v-if="!cargando && proyectos_asignados.length > 1" class="ce-barra">
+        <span class="ce-contador">{{ proyectos_asignados.length }} proyectos</span>
+        <ToggleVista v-model="vista" clave="proyectos" />
+    </div>
+
+    <!-- Cargando -->
+    <div v-if="cargando" class="ce-grid" :class="{ 'ce-lista': vista === 'lista' }" aria-busy="true" aria-label="Cargando proyectos">
+        <vx-card v-for="n in 3" :key="'sk' + n" class="ce-tarjeta ce-esqueleto">
+            <div class="ce-tarjeta-in"><span class="ce-sk ce-sk-icono"></span><span class="ce-sk ce-sk-linea"></span><span class="ce-sk ce-sk-linea ce-sk-corta"></span><span class="ce-sk ce-sk-boton"></span></div>
+        </vx-card>
+    </div>
+
+    <div v-else-if="proyectos_asignados.length > 0" class="ce-grid" :class="{ 'ce-lista': vista === 'lista' }" aria-label="Proyectos asignados">
+        <vx-card v-for="(tr, indextr) in proyectos_asignados" :key="indextr" class="ce-tarjeta">
+            <div class="ce-tarjeta-in">
+                <div class="ce-tarjeta-cab">
+                    <vs-avatar color="primary" icon-pack="feather" icon="icon-briefcase" size="44px" class="flex-shrink-0" />
+                    <div class="ce-tarjeta-texto">
+                        <h5 class="ce-nombre">{{ tr.datos.nombre_proyecto }}</h5>
+                        <p class="ce-area"><feather-icon icon="CalendarIcon" svgClasses="w-4 h-4" class="mr-1" /> Asignado: {{ fechaLarga(tr.updatedAt) }}</p>
+                    </div>
+                </div>
+                <p v-if="tr.datos.descripcion_proyecto" class="ce-desc">{{ tr.datos.descripcion_proyecto }}</p>
+
+                <div class="ce-estado">
+                    <template v-if="calificaciones[indextr] != undefined">
+                        <vs-chip v-if="calificaciones[indextr] && calificaciones[indextr].calificacion != null" color="success"><feather-icon icon="AwardIcon" svgClasses="w-4 h-4" class="mr-1" /> Nota: {{ calificaciones[indextr].calificacion }}</vs-chip>
+                        <vs-chip v-else color="warning"><feather-icon icon="ClockIcon" svgClasses="w-4 h-4" class="mr-1" /> Pendiente de calificación</vs-chip>
+                    </template>
+                    <vs-chip v-else><feather-icon icon="MinusCircleIcon" svgClasses="w-4 h-4" class="mr-1" /> Aún sin respuestas</vs-chip>
+                </div>
+
+                <div class="ce-acciones">
+                    <vs-button v-if="calificaciones[indextr] && calificaciones[indextr].calificacion != null" color="primary" type="border" icon-pack="feather" icon="icon-message-square" @click="verComentario(calificaciones[indextr])">Ver comentario</vs-button>
+                </div>
+            </div>
+        </vx-card>
+    </div>
+
+    <vx-card v-else class="ce-vacio">
+        <vs-avatar color="primary" icon-pack="feather" icon="icon-briefcase" size="52px" />
+        <h5 class="ce-vacio-titulo">Aún no tienes proyectos</h5>
+        <p class="ce-vacio-texto">Tu docente todavía no te ha asignado ningún proyecto integrador.</p>
     </vx-card>
 
-    <vs-popup title="Comentario / sugerencia de su docente" :active.sync="modalCalificacion">
-        <p>
-            {{tmpComentarioProfesor}}
-        </p>
+    <!-- Comentario del docente -->
+    <vs-popup class="ce-popup" title="Comentario de tu docente" :active.sync="modalCalificacion">
+        <div v-if="modalCalificacion" class="ce-comentario">
+            <vs-chip v-if="tmpNota !== null && tmpNota !== undefined" color="success" class="ce-nota"><feather-icon icon="AwardIcon" svgClasses="w-4 h-4" class="mr-1" /> Tu nota: {{ tmpNota }}</vs-chip>
+            <vs-alert :active="true" color="primary" icon-pack="feather" icon="icon-message-square" title="Comentario" class="ce-comentario-texto">{{ tmpComentarioProfesor || 'Tu docente no dejó comentarios.' }}</vs-alert>
+        </div>
+        <div class="ce-popup-botones"><vs-button color="primary" @click="modalCalificacion = false">Entendido</vs-button></div>
     </vs-popup>
 </div>
 </template>
@@ -61,6 +64,8 @@ import Vue from 'vue'
 import axios from 'axios'
 import vSelect from 'vue-select'
 import moment from "moment";
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
+import ToggleVista from '@/views/estudiantes/componentes/ToggleVista.vue'
 Vue.filter('fecha', function (value) {
     if (value) {
         return moment(String(value)).format('YYYY-MM-DD HH:mm')
@@ -69,6 +74,8 @@ Vue.filter('fecha', function (value) {
 export default {
     components: {
         'v-select': vSelect,
+        EncabezadoCurso,
+        ToggleVista,
     },
     mixins: [historicoMixin],
     data() {
@@ -81,7 +88,16 @@ export default {
             tmpComentarioProfesor: '',
             datos: {},
             miusuario: '',
+            tmpNota: null,
+            cargando: true,
+            vista: 'cuadricula',
         }
+    },
+    computed: {
+        subtituloCurso() {
+            const p = this.proyectos_asignados[0]
+            return p && p.datos.asignatura ? p.datos.asignatura : ''
+        },
     },
     mounted() {
         let me = this;
@@ -90,6 +106,7 @@ export default {
         me.usuario = JSON.parse(localStorage.getItem('usuario'))
         me.miusuario = me.usuario;
         me.proyecto = JSON.parse(localStorage.getItem("curso_proyecto"));
+        if (!me.proyecto) { this.$router.replace('/estudiante/cursos'); return } // sin curso elegido (recarga directa): vuelve a Mis cursos
         // console.log(me.proyecto)
         me.proyectosAsignados();
 
@@ -97,7 +114,7 @@ export default {
     methods: {
         proyectosAsignados() {
             let me = this;
-            me.$vs.loading()
+            me.cargando = true
             axios.get('https://foro.prolipadigital.com.ec/cursos-proyectos?idcurso=' + me.proyecto.idcurso + '&estado=true&_sort=updatedAt:DESC')
                 .then(function (response) {
                     me.proyectos_asignados = response.data
@@ -105,12 +122,10 @@ export default {
                     for (let index = 0; index < me.proyectos_asignados.length; index++) {
                         me.verCalificacion(me.proyectos_asignados[index])
                     }
-                    me.$vs.loading.close()
-
+                    me.cargando = false
                 })
                 .catch(function (error) {
-                    me.$vs.loading.close()
-
+                    me.cargando = false
                     console.log(error + ' no se enlazo a la base a buscar proyectos asignados para el estudiante')
                 })
         },
@@ -175,14 +190,10 @@ export default {
         verComentario(item) {
             let me = this;
             // console.log(item)
-            me.$vs.dialog({
-                type: 'confirm',
-                color: 'success',
-                title: `Comentario de su profesor`,
-                acceptText: 'Aceptar',
-                cancelText: 'Cerrar',
-                text: item.comentario_profesor,
-            })
+            // ventana con la nota y el comentario del docente
+            me.tmpNota = item.calificacion
+            me.tmpComentarioProfesor = item.comentario_profesor
+            me.modalCalificacion = true
         },
         volver() {
             let me = this;
@@ -192,8 +203,49 @@ export default {
 }
 </script>
 
-<style lang="css">
-.texto-small {
-    font-size: 8px;
-}
+<style scoped>
+/* ---- proyectos: solo acomodo (los controles son Vuexy) ---- */
+.ce-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.ce-contador { font-size: 0.85rem; font-weight: 600; opacity: 0.7; }
+.ce-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.ce-tarjeta-in { display: flex; flex-direction: column; gap: 14px; height: 100%; padding: 4px; }
+.ce-tarjeta-cab { display: flex; align-items: center; gap: 12px; }
+.ce-tarjeta-texto { flex: 1; min-width: 0; }
+.ce-nombre { margin: 0; line-height: 1.3; }
+.ce-area { display: flex; align-items: flex-start; margin: 3px 0 0; font-size: 0.78rem; opacity: 0.7; }
+.ce-desc { margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.85rem; line-height: 1.5; }
+.ce-estado { display: flex; flex-wrap: wrap; gap: 6px; }
+.ce-estado >>> .vs-chip--text { display: inline-flex; align-items: center; }
+.ce-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+.ce-acciones:empty { display: none; }
+/* Vista en lista: fila compacta */
+.ce-lista > .ce-tarjeta .ce-tarjeta-in { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.ce-lista .ce-tarjeta-cab { flex: 1 1 260px; min-width: 0; }
+.ce-lista .ce-desc { flex: 2 1 240px; min-width: 0; -webkit-line-clamp: 1; }
+.ce-lista .ce-estado, .ce-lista .ce-acciones { flex: 0 0 auto; margin-top: 0; padding-top: 0; }
+@media (max-width: 639px) { .ce-lista .ce-acciones { flex: 1 1 100%; } }
+.ce-grid:not(.ce-lista) { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+/* Tarjeta en cuadrícula: botones a todo el ancho, uno bajo otro */
+.ce-grid:not(.ce-lista) .ce-acciones { flex-direction: column; }
+.ce-grid:not(.ce-lista) .ce-acciones .vs-button { width: 100%; justify-content: center; }
+.ce-acciones .vs-button { white-space: nowrap; }
+.ce-grid:not(.ce-lista) .ce-btn-ver { flex: none; }
+/* Estado vacío */
+.ce-vacio >>> .vx-card__body { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 16px; text-align: center; }
+.ce-vacio-titulo { margin: 0; }
+.ce-vacio-texto { margin: 0; max-width: 420px; font-size: 0.875rem; opacity: 0.7; }
+/* Esqueleto de carga */
+.ce-esqueleto { pointer-events: none; }
+.ce-sk { display: block; background: linear-gradient(90deg, rgba(128,128,128,.12) 25%, rgba(128,128,128,.24) 50%, rgba(128,128,128,.12) 75%); background-size: 200% 100%; border-radius: 8px; animation: ce-brillo 1.4s ease-in-out infinite; }
+.ce-sk-icono { width: 44px; height: 44px; border-radius: 12px; }
+.ce-sk-linea { height: 14px; width: 80%; }
+.ce-sk-corta { width: 45%; }
+.ce-sk-boton { height: 36px; width: 100%; margin-top: 4px; }
+@keyframes ce-brillo { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .ce-sk { animation: none; } }
+/* Ventana del comentario */
+.ce-comentario { display: flex; flex-direction: column; gap: 12px; }
+.ce-nota { align-self: flex-start; }
+.ce-comentario-texto { white-space: pre-line; overflow-wrap: anywhere; }
+.ce-popup-botones { display: flex; justify-content: flex-end; margin-top: 16px; }
 </style>

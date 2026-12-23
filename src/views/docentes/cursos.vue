@@ -1,156 +1,144 @@
 <template>
     <div id="knowledge-base-category-page">
 
-        <vs-popup title="Seleccione su institución" :active.sync="popupActive">
-            <p class="mb-6">Por favor seleccione la institución a la que pertenece antes de continuar.</p>
+        <vs-popup class="cu-popup" title="Seleccione su institución" :active.sync="popupActive">
+            <div v-if="popupActive">
+                <p class="mb-6">Por favor seleccione la institución a la que pertenece antes de continuar.</p>
 
-            Ciudad:
-            <v-select class="w-full mb-6" :options="ciudades" v-model="ciudad" @input="verInstCiudad()"
-                :dir="$vs.rtl ? 'rtl' : 'ltr'" />
+                Ciudad:
+                <v-select class="w-full mb-6" :options="ciudades" v-model="ciudad" @input="verInstCiudad()"
+                    :dir="$vs.rtl ? 'rtl' : 'ltr'" />
 
-            Institución:
-            <v-select class="w-full mb-6" :options="instituciones" v-model="institucion"
-                :dir="$vs.rtl ? 'rtl' : 'ltr'" />
+                Institución:
+                <v-select class="w-full mb-6" :options="instituciones" v-model="institucion"
+                    :dir="$vs.rtl ? 'rtl' : 'ltr'" />
 
-            <vs-button class="w-full mt-4 mb-1" @click="asignarInstitucion()" color="success"
-                type="filled">Guardar</vs-button>
-
+                <vs-button class="w-full mt-4 mb-1" @click="asignarInstitucion()" color="primary"
+                    type="filled">Guardar</vs-button>
+            </div>
         </vs-popup>
 
         <!------modal cargar asignaturas------->
-        <vs-popup title="Cargar asignaturas" :active.sync="promptCargarAsig">
-            <div class="p-2 mb-2" style="background-color: #E5F0FC; color: #1666F1; border-radius: 5px;">
-                <span>Estimado docente, con la finalidad de agregar en un futuro, más servicios que dispone la
-                    editorial, le solicitamos actualizar la asignatura en los cursos creados.</span>
-            </div>
+        <vs-popup class="cu-popup" title="Cargar asignaturas" :active.sync="promptCargarAsig">
+            <div v-if="promptCargarAsig">
+                <vs-alert active="true" color="primary" icon-pack="feather" icon="icon-info" class="mb-2">
+                    Estimado docente, con la finalidad de agregar en un futuro, más servicios que dispone la
+                    editorial, le solicitamos actualizar la asignatura en los cursos creados.
+                </vs-alert>
 
-            <div class="w-full mt-3 mb-8"><br>
-                <div class="vx-row w-full mt-6" v-if="cursos_sin_asignatura[currentx - 1]">
-                    <div class="vx-col sm:w-1/3 w-full mb-2">
-                        <b>Curso: </b>
+                <div class="w-full mt-3 mb-8"><br>
+                    <div class="vx-row w-full mt-6" v-if="cursos_sin_asignatura[currentx - 1]">
+                        <div class="vx-col sm:w-1/3 w-full mb-2">
+                            <b>Curso: </b>
+                        </div>
+                        <div class="vx-col sm:w-2/3 w-full mb-2">
+                            {{ cursos_sin_asignatura[currentx - 1].nombre }}
+                        </div>
                     </div>
-                    <div class="vx-col sm:w-2/3 w-full mb-2">
-                        {{ cursos_sin_asignatura[currentx - 1].nombre }}
-                    </div>
-                </div>
 
-                <div class="vx-row w-full mt-6" v-if="cursos_sin_asignatura[currentx - 1]">
-                    <div class="vx-col sm:w-1/3 w-full">
-                        <b>Asignatura: </b>
-                    </div>
-                    <div class="vx-col sm:w-2/3 w-full">
-                        <vx-input-group>
-                            <v-select class="w-full" v-model="asignaturaSelected" :options="asignaturas"
-                                :value="cursos_sin_asignatura[currentx - 1].id_asignatura" @input="guardarAsignatura()"
-                                :dir="$vs.rtl ? 'rtl' : 'ltr'" />
+                    <div class="vx-row w-full mt-6" v-if="cursos_sin_asignatura[currentx - 1]">
+                        <div class="vx-col sm:w-1/3 w-full">
+                            <b>Asignatura: </b>
+                        </div>
+                        <div class="vx-col sm:w-2/3 w-full">
+                            <vx-input-group>
+                                <v-select class="w-full" v-model="asignaturaSelected" :options="asignaturas"
+                                    :value="cursos_sin_asignatura[currentx - 1].id_asignatura" @input="guardarAsignatura()"
+                                    :dir="$vs.rtl ? 'rtl' : 'ltr'" />
 
-                            <template slot="append">
-                                <div class="append-text btn-addon">
-                                    <vs-button color="primary" @click="otraActivo = true">Otra</vs-button>
-                                </div>
-                            </template>
-                        </vx-input-group>
+                                <template slot="append">
+                                    <div class="append-text btn-addon">
+                                        <vs-button color="primary" @click="otraActivo = true">Otra</vs-button>
+                                    </div>
+                                </template>
+                            </vx-input-group>
+                        </div>
                     </div>
-                </div>
 
-                <div class="p-2 mb-2 mt-4" v-if="otraActivo === true" align="justify"
-                    style="background-color: #FFC8D4; color: #D50430; border-radius: 5px;">
-                    <span>
+                    <vs-alert v-if="otraActivo === true" active="true" color="danger" icon-pack="feather" icon="icon-alert-triangle" class="mt-4 mb-2">
                         Antes de crear otra asignatura, verifique nuevamente en el listado asignaturas que se encuentra
-                        en la parte
-                        superior.<br>
+                        en la parte superior.<br>
                         Las asignaturas de naturales, sociales, lengua, matemática, computación y eca que ya pertenecen
-                        a prolipa, serán
-                        eliminadas por un administrador.
-                    </span>
-                </div>
-                <span v-if="otraActivo === true">Para mayor información escribanos a soporte@prolipa.com.ec</span>
+                        a prolipa, serán eliminadas por un administrador.
+                    </vs-alert>
+                    <span v-if="otraActivo === true">Para mayor información escribanos a soporte@prolipa.com.ec</span>
 
-                <div class="vx-row w-full mt-6 mb-8" v-if="otraActivo === true">
+                    <div class="vx-row w-full mt-6 mb-8" v-if="otraActivo === true">
 
-                    <div class="vx-col sm:w-2/3 w-full ml-auto">
-                        Especifique: <br>
+                        <div class="vx-col sm:w-2/3 w-full ml-auto">
+                            Especifique: <br>
 
-                        <vx-input-group>
-                            <vs-input v-model="nombre_otra_asignatura" class="w-full"></vs-input>
+                            <vx-input-group>
+                                <vs-input v-model="nombre_otra_asignatura" class="w-full"></vs-input>
 
-                            <template slot="append">
-                                <div class="append-text btn-addon">
-                                    <vs-button color="dark" @click="crearOtraAsignatura()">Guardar</vs-button>
-                                </div>
-                            </template>
-                        </vx-input-group>
+                                <template slot="append">
+                                    <div class="append-text btn-addon">
+                                        <vs-button color="primary" @click="crearOtraAsignatura()">Guardar</vs-button>
+                                    </div>
+                                </template>
+                            </vx-input-group>
+                        </div>
                     </div>
                 </div>
+                <div class="cu-aire"></div>
+                <div class="text-right">Este proceso no le tomará más de 2 minutos</div>
             </div>
-            <br><br><br><br><br>
-            <div class="text-right">Este proceso no le tomará más de 2 minutos</div>
         </vs-popup>
         <!-------fin modal cargar asignaturas---------->
-        <!-- <div class="vx-col w-full mb-0 text-center"><h2><b>{{nombrelibro}}</b></h2></div> -->
-        <!-- <vs-button color="primary" type="border" class="m-1" @click="$router.go(-1)"><b>← Volver</b></vs-button> -->
+
         <!-- Encabezado: texto y crear curso -->
         <div class="cu-cab">
             <p class="cu-desc">Entra a un curso para ver sus estudiantes y evaluaciones. Comparte el código con tus estudiantes para que se unan.</p>
-            <button type="button" class="cu-btn-pri" :disabled="!libros || !libros.length" :title="(!libros || !libros.length) ? 'Espera a que cargue el libro' : ''" @click="datosStorage(libros[0]);nuevo_editar()">
-                <feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Agregar curso
-            </button>
+            <vs-button color="primary" icon-pack="feather" icon="icon-plus" :disabled="!libros || !libros.length" :title="(!libros || !libros.length) ? 'Espera a que cargue el libro' : ''" @click="datosStorage(libros[0]);nuevo_editar()">
+                Agregar curso
+            </vs-button>
         </div>
 
         <!-- Sin cursos -->
-        <div v-if="cursosCargados && !curso.length" class="cu-vacio">
-            <feather-icon icon="UsersIcon" svgClasses="w-8 h-8" class="cu-vacio-icono" />
+        <vx-card v-if="cursosCargados && !curso.length" class="cu-vacio">
+            <feather-icon icon="UsersIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="estiloIcono('primary')" />
             <p class="cu-vacio-titulo">Aún no tienes cursos con este libro</p>
             <p class="cu-vacio-detalle">Crea uno y comparte el código con tus estudiantes para que se unan.</p>
-        </div>
+        </vx-card>
 
         <!-- Cursos -->
         <ul v-else class="cu-grid">
-            <li v-for="section in curso" :key="section.id" class="cu-tarjeta">
-                <div class="cu-tarjeta-cab">
-                    <span class="cu-icono"><feather-icon icon="UsersIcon" svgClasses="w-5 h-5" /></span>
-                    <div class="cu-tarjeta-texto">
-                        <h3 class="cu-nombre">{{ section.nombre }} <span class="cu-paralelo">· {{ section.aula }}</span></h3>
-                        <p class="cu-area" :title="section.seccion">{{ section.seccion }}</p>
+            <li v-for="section in curso" :key="section.id">
+                <vx-card class="cu-tarjeta">
+                    <div class="cu-tarjeta-cab">
+                        <feather-icon icon="UsersIcon" svgClasses="w-5 h-5" class="cu-icono p-3 inline-flex rounded-full text-success" :style="estiloIcono('success')" />
+                        <div class="cu-tarjeta-texto">
+                            <h3 class="cu-nombre">{{ section.nombre }} <span class="cu-paralelo">· {{ section.aula }}</span></h3>
+                            <p class="cu-area" :title="section.seccion">{{ section.seccion }}</p>
+                        </div>
                     </div>
-                </div>
 
-                <div class="cu-codigo">
-                    <span class="cu-codigo-etiqueta">Código</span>
-                    <span class="cu-codigo-valor">{{ section.codigo }}</span>
-                    <button type="button" class="cu-copiar" title="Copiar código" aria-label="Copiar código" @click="copiarCodigo(section.codigo)">
-                        <feather-icon icon="CopyIcon" svgClasses="w-4 h-4" />
-                    </button>
-                </div>
-                <p class="cu-fecha">Actualizado {{ fechaCorta(section.updated_at) }}</p>
+                    <div class="cu-codigo">
+                        <vs-chip class="cu-codigo-chip">Código: <b class="ml-1">{{ section.codigo }}</b></vs-chip>
+                        <vs-button type="flat" color="primary" radius icon-pack="feather" icon="icon-copy" title="Copiar código" aria-label="Copiar código" @click="copiarCodigo(section.codigo)" />
+                    </div>
+                    <p class="cu-fecha">Actualizado {{ fechaCorta(section.updated_at) }}</p>
 
-                <div class="cu-acciones">
-                    <!-- perfil del director: solo visualiza el contenido del curso del docente -->
-                    <template v-if="grupo_usuario == 10">
-                        <button type="button" class="cu-btn-pri cu-btn-ver" @click="verClase(section)">Ver contenido</button>
-                    </template>
-                    <template v-else>
-                        <button type="button" class="cu-btn-pri cu-btn-ver" @click="datosStorage(libros[0]);verClase(section)">
-                            <feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Ver curso
-                        </button>
-                        <template v-if="usuario.id_group == 16">
-                            <button v-if="cursos.editar == '1'" type="button" class="cu-icon-btn" title="Editar curso" aria-label="Editar curso" @click="datosStorage(libros[0]);editar(section.idcurso)">
-                                <feather-icon icon="EditIcon" svgClasses="w-4 h-4" />
-                            </button>
-                            <button v-if="cursos.eliminar == '1'" type="button" class="cu-icon-btn cu-icon-peligro" title="Eliminar curso" aria-label="Eliminar curso" @click="eliminar(); idcurso = section.idcurso">
-                                <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" />
-                            </button>
+                    <div class="cu-acciones">
+                        <!-- perfil del director: solo visualiza el contenido del curso del docente -->
+                        <template v-if="grupo_usuario == 10">
+                            <vs-button class="cu-btn-ver" color="primary" @click="verClase(section)">Ver contenido</vs-button>
                         </template>
                         <template v-else>
-                            <button type="button" class="cu-icon-btn" title="Editar curso" aria-label="Editar curso" @click="datosStorage(libros[0]);nuevo_editar(section)">
-                                <feather-icon icon="EditIcon" svgClasses="w-4 h-4" />
-                            </button>
-                            <button type="button" class="cu-icon-btn cu-icon-peligro" title="Eliminar curso" aria-label="Eliminar curso" @click="datosStorage(libros[0]);eliminar(); idcurso = section.idcurso">
-                                <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" />
-                            </button>
+                            <vs-button class="cu-btn-ver" color="primary" icon-pack="feather" icon="icon-eye" @click="datosStorage(libros[0]);verClase(section)">
+                                Ver curso
+                            </vs-button>
+                            <template v-if="usuario.id_group == 16">
+                                <vs-button v-if="cursos.editar == '1'" type="border" color="primary" icon-pack="feather" icon="icon-edit" title="Editar curso" aria-label="Editar curso" @click="datosStorage(libros[0]);editar(section.idcurso)" />
+                                <vs-button v-if="cursos.eliminar == '1'" type="border" color="danger" icon-pack="feather" icon="icon-trash" title="Eliminar curso" aria-label="Eliminar curso" @click="eliminar(); idcurso = section.idcurso" />
+                            </template>
+                            <template v-else>
+                                <vs-button type="border" color="primary" icon-pack="feather" icon="icon-edit" title="Editar curso" aria-label="Editar curso" @click="datosStorage(libros[0]);nuevo_editar(section)" />
+                                <vs-button type="border" color="danger" icon-pack="feather" icon="icon-trash" title="Eliminar curso" aria-label="Eliminar curso" @click="datosStorage(libros[0]);eliminar(); idcurso = section.idcurso" />
+                            </template>
                         </template>
-                    </template>
-                </div>
+                    </div>
+                </vx-card>
             </li>
         </ul>
         <!-- CREAR NUEVO CURSO -->
@@ -343,6 +331,10 @@ export default {
                 })
                 .catch(function (error) {me.cursosCargados = true; me.$vs.loading.close(); })
         },
+        // fondo suave del ícono, como las tarjetas de estadísticas de Vuexy
+        estiloIcono(color) {
+            return { background: 'rgba(var(--vs-' + color + '),.15)' }
+        },
         // 2026-11-24 17:04:31 → 24 nov 2026
         fechaCorta(t) {
             if (!t) return ''
@@ -412,8 +404,10 @@ export default {
         eliminar() {
             this.$vs.dialog({
                 color: 'danger',
-                title: `Eliminar Curso`,
-                text: 'Seguro desea eliminar?',
+                title: `Eliminar curso`,
+                acceptText: 'Eliminar',
+                cancelText: 'Cancelar',
+                text: '¿Seguro que quieres eliminar este curso? Esta acción no se puede deshacer.',
                 accept: this.acceptAlert,
             })
         },
@@ -565,6 +559,10 @@ export default {
         }
 
     },
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto
+    beforeDestroy() {
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
+    },
     components: {
         'v-select': vSelect,
         NuevoCursoVue,
@@ -606,60 +604,35 @@ export default {
 </script>
 
 <style scoped>
+/* Solo acomodo (grid/flex/espaciado); el aspecto lo ponen los componentes Vuexy */
 .cu-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.cu-desc { flex: 1; min-width: 220px; margin: 0; font-size: 0.875rem; color: #64748b; }
-.cu-btn-pri { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; font-size: 0.875rem; font-weight: 500; color: #fff; background: #0284c7; border: 0; border-radius: 10px; cursor: pointer; transition: background 0.15s ease; }
-.cu-btn-pri:hover:not(:disabled) { background: #0369a1; }
-.cu-btn-pri:disabled { opacity: 0.55; cursor: not-allowed; }
+.cu-desc { flex: 1; min-width: 220px; margin: 0; font-size: 0.875rem; opacity: 0.75; }
 
-.cu-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 40px 16px; text-align: center; background: #fff; border: 1px dashed #cbd5e1; border-radius: 12px; }
-.cu-vacio-icono { color: #94a3b8; }
-.cu-vacio-titulo { margin: 0; font-weight: 600; color: #0f172a; }
-.cu-vacio-detalle { margin: 0; font-size: 0.875rem; color: #64748b; }
+.cu-vacio { text-align: center; }
+.cu-vacio >>> .vx-card__body { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 16px; }
+.cu-vacio-titulo { margin: 0; font-weight: 600; }
+.cu-vacio-detalle { margin: 0; font-size: 0.875rem; opacity: 0.75; }
 
-.cu-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.cu-tarjeta { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: border-color 0.15s ease, box-shadow 0.15s ease; }
-.cu-tarjeta:hover { border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08); }
+.cu-grid { display: grid; grid-template-columns: 1fr; gap: 20px; margin: 0; padding: 0; list-style: none; }
+.cu-grid > li { display: flex; }
+.cu-tarjeta { margin: 0; }
+.cu-tarjeta >>> .vx-card__body { display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 1.25rem; }
 .cu-tarjeta-cab { display: flex; align-items: center; gap: 12px; }
-.cu-icono { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; color: #047857; background: #ecfdf5; border-radius: 12px; }
+.cu-icono { flex-shrink: 0; }
 .cu-tarjeta-texto { flex: 1; min-width: 0; }
-.cu-nombre { margin: 0; font-size: 1rem; font-weight: 600; color: #0f172a; }
-.cu-paralelo { font-weight: 500; color: #64748b; }
-.cu-area { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: #64748b; }
-.cu-codigo { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
-.cu-codigo-etiqueta { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #64748b; }
-.cu-codigo-valor { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.04em; color: #0f172a; }
-.cu-copiar { display: grid; place-items: center; width: 30px; height: 30px; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; }
-.cu-copiar:hover { color: #0369a1; border-color: #7dd3fc; }
-.cu-fecha { margin: -4px 0 0; font-size: 0.75rem; color: #94a3b8; }
+.cu-nombre { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.3; }
+.cu-paralelo { font-weight: 500; opacity: 0.7; }
+.cu-area { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; opacity: 0.7; }
+.cu-codigo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cu-codigo-chip { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.cu-fecha { margin: -4px 0 0; font-size: 0.75rem; opacity: 0.6; }
 .cu-acciones { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
 .cu-btn-ver { flex: 1; }
-.cu-icon-btn { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
-.cu-icon-btn:hover { color: #0369a1; border-color: #7dd3fc; background: #f0f9ff; }
-.cu-icon-peligro:hover { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+.cu-aire { height: 120px; }
+
+/* Ventanas (vs-popup) */
+.cu-popup >>> .vs-popup { width: 560px; max-width: calc(100vw - 16px); }
 
 @media (min-width: 640px) { .cu-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1280px) { .cu-grid { grid-template-columns: repeat(3, 1fr); } }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .cu-desc { color: #c2c6dc; }
-body.theme-dark .cu-vacio { background: #171e49; border: 1px dashed #414561; }
-body.theme-dark .cu-vacio-icono { color: #9aa3c7; }
-body.theme-dark .cu-vacio-titulo { color: #ebeefd; }
-body.theme-dark .cu-vacio-detalle { color: #c2c6dc; }
-body.theme-dark .cu-tarjeta { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .cu-tarjeta:hover { border-color: hsla(199,70%,60%,.45); }
-body.theme-dark .cu-icono { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
-body.theme-dark .cu-nombre { color: #ebeefd; }
-body.theme-dark .cu-paralelo { color: #c2c6dc; }
-body.theme-dark .cu-area { color: #c2c6dc; }
-body.theme-dark .cu-codigo { background: #1b2252; border: 1px solid #414561; }
-body.theme-dark .cu-codigo-etiqueta { color: #c2c6dc; }
-body.theme-dark .cu-codigo-valor { color: #ebeefd; }
-body.theme-dark .cu-copiar { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .cu-copiar:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); }
-body.theme-dark .cu-fecha { color: #9aa3c7; }
-body.theme-dark .cu-icon-btn { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .cu-icon-btn:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); background: hsla(204,100%,60%,.16); }
-body.theme-dark .cu-icon-peligro:hover { color: hsl(0,75%,74%); border-color: hsla(0,70%,60%,.45); background: hsla(0,86%,60%,.16); }
-/* ==== fin modo oscuro ==== */
 </style>

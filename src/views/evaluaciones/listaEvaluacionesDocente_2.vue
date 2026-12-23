@@ -197,8 +197,8 @@ export default {
             me.$vs.dialog({
                 type: 'confirm',
                 color: 'danger',
-                title: `Confirmacion`,
-                text: 'Desea eliminar el curso?.',
+                title: `Confirmación`,
+                text: '¿Seguro que quieres eliminar el curso?',
                 accept: this.restaurarCurso
             })
         },

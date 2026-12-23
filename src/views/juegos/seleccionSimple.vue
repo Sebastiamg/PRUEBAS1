@@ -2,6 +2,7 @@
   <div class="kahoot-game-wrapper">
     <!-- Pantalla de juego principal -->
     <div v-if="!resultados" class="game-screen" :style="gameBackground">
+      <juego-barra :previa="esPrevia" />
       <!-- Header del juego con diseño minimalista -->
       <div class="game-header" :style="headerGradient">
         <div class="header-content">
@@ -27,17 +28,14 @@
 
       <!-- Botón ficha técnica minimalista -->
       <div class="ficha-button-container">
-        <button class="ficha-button" @click="modalFicha = true">
-          <i class="feather icon-file-text"></i>
-          <span>Ficha técnica</span>
-        </button>
+        <vs-button class="ficha-button" color="rgb(255,255,255)" type="border" icon-pack="feather" icon="icon-file-text" @click="modalFicha = true">Ficha técnica</vs-button>
       </div>
 
       <!-- Contenido del juego -->
       <div class="game-content" v-if="!resultados">
         <!-- Pregunta con diseño limpio -->
         <transition name="fade-slide">
-          <div v-if="show" class="question-container">
+          <div v-if="show && preguntas[turno]" class="question-container">
             <div class="question-card" :style="questionCardStyle">
               <h2 class="question-text elegant-text" v-html="preguntas[turno].pregunta.pregunta"></h2>
               <div v-if="preguntas[turno].pregunta.imagen" class="question-image">
@@ -56,7 +54,7 @@
 
         <!-- Opciones de respuesta con diseño elegante -->
         <!-- <transition name="fade-slide">
-          <div v-if="show" class="options-container">
+          <div v-if="show && preguntas[turno]" class="options-container">
             <div v-if="total_opciones > 1" class="options-hint">
               <i class="feather icon-info"></i>
               <span>Selecciona <strong>{{ msj_opciones_seleccion }}</strong></span>
@@ -83,11 +81,10 @@
 
         <!-- Opciones de respuesta con diseño elegante y adaptativo -->
 <transition name="fade-slide">
-  <div v-if="show" class="options-container">
-    <div v-if="total_opciones > 1" class="options-hint">
-      <i class="feather icon-info"></i>
-      <span>Selecciona <strong>{{ msj_opciones_seleccion }}</strong></span>
-    </div>
+  <div v-if="show && preguntas[turno]" class="options-container">
+    <vs-alert v-if="total_opciones > 1" :active="true" color="primary" icon-pack="feather" icon="icon-info" class="options-hint">
+      Selecciona <strong>{{ msj_opciones_seleccion }}</strong>
+    </vs-alert>
 
     <div class="options-grid">
       <div v-for="(item, index) in preguntas[turno].opciones" :key="item.id_opcion_contenido"
@@ -138,6 +135,7 @@
 
     <!-- Pantalla de resultados con diseño limpio -->
     <div v-else class="results-screen">
+      <juego-barra :previa="esPrevia" />
       <div class="results-header">
         <h2 class="elegant-title"><i class="feather icon-award"></i> Resultados finales</h2>
         <div class="final-score">
@@ -163,83 +161,29 @@
                 <vs-avatar v-if="item.rutaImagen" size="30px" :src="getImageUrl(item.rutaImagen)" class="mt-1" />
               </vs-td>
               <vs-td>
-                <div class="result-badge" :class="item.respuesta == 1 ? 'correct' : 'incorrect'">
-                  <i :class="item.respuesta == 1 ? 'feather icon-check' : 'feather icon-x'"></i>
-                  <span>{{ item.respuesta == 1 ? 'Correcto' : 'Incorrecto' }}</span>
-                </div>
+                <vs-chip :color="item.respuesta == 1 ? 'success' : 'danger'">
+                  <feather-icon :icon="item.respuesta == 1 ? 'CheckIcon' : 'XIcon'" svgClasses="w-4 h-4" class="mr-1" />
+                  {{ item.respuesta == 1 ? 'Correcto' : 'Incorrecto' }}
+                </vs-chip>
               </vs-td>
             </vs-tr>
           </template>
         </vs-table>
       </div>
 
-      <div class="results-actions">
-        <button class="btn-save" @click="modalCalificacion = true">
-          <i class="feather icon-save"></i>
-          Guardar calificación
-        </button>
-      </div>
+      <juego-acciones :previa="esPrevia" :guardada="calificacionGuardada" @guardar="modalCalificacion = true" @repetir="recargar()" />
     </div>
 
-    <!-- Modales con diseño elegante -->
-    <vs-popup title="Ficha técnica" :active.sync="modalFicha" class="ficha-modal">
-      <div class="ficha-content" v-if="preguntas[0]">
-        <div class="ficha-section" v-if="preguntas[0].pregunta.bloque_curricular">
-          <span class="ficha-label">Bloque curricular</span>
-          <p class="ficha-value" v-html="preguntas[0].pregunta.bloque_curricular"></p>
-        </div>
-        <div class="ficha-section" v-if="preguntas[0].pregunta.grado">
-          <span class="ficha-label">Grado</span>
-          <p class="ficha-value" v-html="preguntas[0].pregunta.grado"></p>
-        </div>
-        <div class="ficha-section" v-if="preguntas[0].pregunta.destrezas">
-          <span class="ficha-label">Destrezas</span>
-          <p class="ficha-value" v-html="preguntas[0].pregunta.destrezas"></p>
-        </div>
-        <div class="ficha-section" v-if="preguntas[0].pregunta.habilidades">
-          <span class="ficha-label">Habilidades</span>
-          <p class="ficha-value" v-html="preguntas[0].pregunta.habilidades"></p>
-        </div>
-        <div class="ficha-section" v-if="preguntas[0].pregunta.elaborado_por">
-          <span class="ficha-label">Elaborado por</span>
-          <p class="ficha-value" v-html="preguntas[0].pregunta.elaborado_por"></p>
-        </div>
-        <div class="ficha-section" v-if="preguntas[0].pregunta.intencion_didactica">
-          <span class="ficha-label">Intención didáctica</span>
-          <p class="ficha-value" v-html="preguntas[0].pregunta.intencion_didactica"></p>
-        </div>
-        <div class="ficha-section" v-if="preguntas[0].pregunta.consigna">
-          <span class="ficha-label">Consigna</span>
-          <p class="ficha-value" v-html="preguntas[0].pregunta.consigna"></p>
-        </div>
-        <div class="ficha-section" v-if="preguntas[0].pregunta.consideraciones">
-          <span class="ficha-label">Consideraciones</span>
-          <p class="ficha-value" v-html="preguntas[0].pregunta.consideraciones"></p>
-        </div>
-      </div>
+    <!-- Modales -->
+    <vs-popup :active.sync="modalFicha" title="Ficha técnica">
+      <juego-ficha :secciones="seccionesFicha" />
     </vs-popup>
 
-    <vs-popup title="Guardar calificación" :active.sync="modalCalificacion" class="calificacion-modal">
-      <div class="calificacion-content">
-        <i class="feather icon-alert-circle"></i>
-        <h3>¿Deseas enviar esta calificación?</h3>
-        <p>Tu docente podrá ver tus resultados</p>
-        <div class="calificacion-actions">
-          <button class="btn-confirm" @click="guardarCalificacion()">
-            <i class="feather icon-check"></i>
-            Sí, enviar
-          </button>
-          <button class="btn-cancel" @click="recargar()">
-            <i class="feather icon-rotate-cw"></i>
-            Intentar de nuevo
-          </button>
-        </div>
-      </div>
-    </vs-popup>
+    <juego-guardar :active.sync="modalCalificacion" :previa="esPrevia" :puntaje="total_calificacion" @guardar="guardarCalificacion()" @repetir="recargar()" />
 
-    <vs-popup title="Imagen" :active.sync="modalImagen" class="imagen-modal">
-      <div class="imagen-content">
-        <img :src="getImageUrl(imagen_a_mostrar)" alt="Imagen ampliada">
+    <vs-popup :active.sync="modalImagen" title="Imagen">
+      <div class="text-center">
+        <img :src="getImageUrl(imagen_a_mostrar)" class="imagen-ampliada" alt="Imagen ampliada">
       </div>
     </vs-popup>
   </div>
@@ -247,10 +191,15 @@
 
 <script>
 import vSelect from 'vue-select'
+import JuegoFicha from './componentes/JuegoFicha.vue'
+import JuegoGuardar from './componentes/JuegoGuardar.vue'
+import JuegoBarra from './componentes/JuegoBarra.vue'
+import JuegoAcciones from './componentes/JuegoAcciones.vue'
 
 export default {
   components: {
     'v-select': vSelect,
+    JuegoFicha, JuegoGuardar, JuegoBarra, JuegoAcciones,
   },
   data() {
     return {
@@ -271,6 +220,17 @@ export default {
       modalFicha: false,
       imagen_a_mostrar: '',
       modalCalificacion: false,
+      calificacionGuardada: false,
+      camposFicha: [
+        { clave: 'bloque_curricular', etiqueta: 'Bloque curricular' },
+        { clave: 'grado', etiqueta: 'Grado' },
+        { clave: 'destrezas', etiqueta: 'Destrezas' },
+        { clave: 'habilidades', etiqueta: 'Habilidades' },
+        { clave: 'elaborado_por', etiqueta: 'Elaborado por' },
+        { clave: 'intencion_didactica', etiqueta: 'Intención didáctica' },
+        { clave: 'consigna', etiqueta: 'Consigna' },
+        { clave: 'consideraciones', etiqueta: 'Consideraciones' }
+      ],
       total_calificacion: 0,
       total_opciones: 0,
       msj_opciones_seleccion: '',
@@ -299,6 +259,19 @@ export default {
     }
   },
   computed: {
+    esPrevia() {
+      return this.previsualizar === 'previsualizar';
+    },
+    // ficha técnica para <juego-ficha> (los valores pueden traer HTML)
+    seccionesFicha() {
+      if (!this.hayFicha) return [];
+      const p = this.preguntas[0].pregunta;
+      return [{ filas: this.camposFicha.filter(c => p[c.clave]).map(c => ({ etiqueta: c.etiqueta, valor: p[c.clave], html: true })) }];
+    },
+    hayFicha() {
+      const p = this.preguntas[0] && this.preguntas[0].pregunta;
+      return !!p && this.camposFicha.some(c => p[c.clave]);
+    },
     gameBackground() {
       return {
         background: 'linear-gradient(135deg, #1A1F2C 0%, #2C3A5E 100%)'
@@ -513,6 +486,7 @@ export default {
 
       this.$http.post(this.$server_url + 'j_guardar_calificacion', formData)
         .then(res => {
+          me.calificacionGuardada = true;
           me.$vs.notify({
             text: 'Calificación enviada correctamente',
             color: 'success',
@@ -675,33 +649,6 @@ export default {
   margin-bottom: 30px;
 }
 
-.ficha-button {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(5px);
-  border: 1px solid rgba(255, 215, 0, 0.2);
-  border-radius: 8px;
-  padding: 10px 24px;
-  color: white;
-  font-size: 0.9rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.ficha-button:hover {
-  background: rgba(255, 215, 0, 0.1);
-  border-color: rgba(255, 215, 0, 0.4);
-  transform: translateY(-2px);
-}
-
-.ficha-button i {
-  color: #FFD700;
-  font-size: 1rem;
-}
-
 /* Pregunta */
 .question-container {
   max-width: 900px;
@@ -781,18 +728,13 @@ export default {
 }
 
 .options-hint {
-  text-align: center;
-  color: rgba(255, 255, 255, 0.8);
   margin-bottom: 25px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 0.95rem;
 }
 
-.options-hint i {
-  color: #FFD700;
+.imagen-ampliada {
+  max-width: 100%;
+  max-height: 68vh;
+  border-radius: 12px;
 }
 
 .options-grid {
@@ -995,209 +937,35 @@ export default {
 }
 
 .result-question {
-  color: rgb(28, 24, 24);
+  color: #f1f5f9;
   font-size: 0.95rem;
 }
 
 .result-answer {
-  color: rgb(28, 24, 24);
+  color: #e2e8f0;
   margin-bottom: 5px;
 }
 
-.result-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.result-badge.correct {
-  background: rgba(76, 175, 80, 0.1);
-  color: #81C784;
-  border: 1px solid #4CAF50;
-}
-
-.result-badge.incorrect {
-  background: rgba(244, 67, 54, 0.1);
-  color: #E57373;
-  border: 1px solid #f44336;
-}
-
-.results-actions {
-  display: flex;
-  justify-content: center;
-}
-
-.btn-save {
-  background: linear-gradient(135deg, #1A1F2C, #2C3A5E);
-  border: 1px solid #FFD700;
-  border-radius: 8px;
-  padding: 14px 40px;
-  color: white;
-  font-size: 1rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.btn-save:hover {
-  background: rgba(255, 215, 0, 0.1);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(255, 215, 0, 0.2);
-}
-
-.btn-save i {
-  color: #FFD700;
-}
-
-/* Modales */
-.ficha-modal :deep(.vs-popup) {
-  background: linear-gradient(135deg, #1A1F2C, #2C3A5E) !important;
-  border-radius: 16px !important;
-  border: 1px solid rgba(255, 215, 0, 0.2) !important;
-}
-
-.ficha-modal :deep(.vs-popup--header) {
-  background: transparent !important;
-  border-bottom: 1px solid rgba(255, 215, 0, 0.1) !important;
-  padding: 16px 20px !important;
-}
-
-.ficha-modal :deep(.vs-popup--title) {
-  color: white !important;
-  font-size: 1.3rem !important;
-  font-family: 'Playfair Display', serif !important;
-}
-
-.ficha-content {
-  padding: 20px;
-  max-height: 70vh;
-  overflow-y: auto;
-}
-
-.ficha-section {
-  margin-bottom: 20px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid rgba(255, 215, 0, 0.1);
-}
-
-.ficha-section:last-child {
-  border-bottom: none;
-}
-
-.ficha-label {
-  display: block;
-  color: #FFD700;
-  font-size: 0.85rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 6px;
-}
-
-.ficha-value {
-  color: rgba(255, 255, 255, 0.9);
-  margin: 0;
-  line-height: 1.6;
-  font-size: 0.95rem;
-}
-
-.calificacion-modal :deep(.vs-popup) {
-  background: linear-gradient(135deg, #1A1F2C, #2C3A5E) !important;
-  border-radius: 16px !important;
-  border: 1px solid rgba(255, 215, 0, 0.2) !important;
-}
-
-.calificacion-content {
-  text-align: center;
-  padding: 30px;
-}
-
-.calificacion-content i {
-  font-size: 4rem;
-  color: #FFD700;
-  margin-bottom: 15px;
-}
-
-.calificacion-content h3 {
-  color: white;
-  font-size: 1.5rem;
-  margin-bottom: 8px;
-  font-family: 'Playfair Display', serif;
-}
-
-.calificacion-content p {
-  color: rgba(255, 255, 255, 0.7);
-  margin-bottom: 25px;
-}
-
-.calificacion-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.btn-confirm,
-.btn-cancel {
-  padding: 10px 25px;
-  border: none;
-  border-radius: 6px;
-  font-size: 0.95rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.btn-confirm {
-  background: #1A1F2C;
-  color: #FFD700;
-}
-
-.btn-cancel {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.btn-confirm:hover,
-.btn-cancel:hover {
-  transform: translateY(-2px);
-}
-
-.btn-confirm:hover {
-  box-shadow: 0 10px 20px rgba(255, 215, 0, 0.3);
-}
-
-.btn-cancel:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.imagen-modal :deep(.vs-popup) {
+/* la tabla siempre se ve sobre el fondo oscuro del juego (claro u oscuro) */
+.results-table-container >>> .vs-table--content,
+.results-table-container >>> .vs-table,
+.results-table-container >>> .vs-table--tbody-table {
   background: transparent !important;
   box-shadow: none !important;
 }
-
-.imagen-content {
-  text-align: center;
+.results-table-container >>> .vs-table--tbody-table .tr-values {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #f1f5f9 !important;
 }
-
-.imagen-content img {
-  max-width: 100%;
-  max-height: 80vh;
-  border-radius: 12px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(255, 215, 0, 0.2);
+.results-table-container >>> .vs-table--tbody-table .tr-values:nth-child(even) {
+  background: rgba(255, 255, 255, 0.1) !important;
 }
+.results-table-container >>> .vs-table--thead th,
+.results-table-container >>> .vs-table-text {
+  color: #cbd5e1 !important;
+  background: transparent !important;
+}/* Modales */
+
 /* Estilos mejorados para opciones con imágenes */
 
 /* Opción que solo contiene imagen */
@@ -1400,26 +1168,7 @@ export default {
 
 .pop-leave-active {
   animation: popIn 0.3s ease reverse;
-}
-
-/* Scroll personalizado */
-.ficha-content::-webkit-scrollbar {
-  width: 6px;
-}
-
-.ficha-content::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 10px;
-}
-
-.ficha-content::-webkit-scrollbar-thumb {
-  background: #FFD700;
-  border-radius: 10px;
-}
-
-.ficha-content::-webkit-scrollbar-thumb:hover {
-  background: #FFA500;
-}
+}/* Scroll personalizado */
 
 /* Responsive */
 @media (max-width: 768px) {

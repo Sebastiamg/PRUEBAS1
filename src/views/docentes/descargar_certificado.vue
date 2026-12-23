@@ -23,7 +23,7 @@
 
 <vs-popup title="Sigue estos pasos para descargar tu certificado"  :active.sync="popupSeminario">
     <img src="../../assets/images/seminarios/tutorialDescarga.png" style="width: 100%;"><br><br>
-    <vs-button color="primary" class="w-full mb-1" type="gradient" @click="descargarCertificado()">Descargar</vs-button>
+    <vs-button color="primary" class="w-full mb-1" type="filled" @click="descargarCertificado()">Descargar</vs-button>
 </vs-popup>
 
 </div>

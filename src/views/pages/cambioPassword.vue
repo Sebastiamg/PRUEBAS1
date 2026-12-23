@@ -1,33 +1,20 @@
 <template>
-<vx-card title="Cambio de Contraseña">
-    <div class="vx-col  w-full mb-base">
-        <form enctype="multipart/form-data">
-            <div class="vx-row mb-6">
-                <div class="vx-col sm:w-1/3 w-full">
-                    <span>Contraseña Nueva</span>
-                </div>
-                <div class="vx-col sm:w-2/3 w-full">
-                    <vs-input @input="verificar" type="password"  class="w-full" icon-pack="feather" icon-no-border v-model="password" />
-                </div>
+<div class="cp">
+    <encabezado-curso titulo="Cambio de contraseña" subtitulo="Elige una contraseña nueva para tu cuenta." icono="LockIcon" color="violeta" regresar-a="/home" />
+    <vx-card>
+        <form @submit.prevent="btn ? null : guardar()">
+            <div class="cp-campo">
+                <vs-input type="password" class="w-full" label="Contraseña nueva" autocomplete="new-password" placeholder="Escribe tu nueva contraseña" v-model="password" @input="verificar" />
             </div>
-            <div class="vx-row mb-6">
-                <div class="vx-col sm:w-1/3 w-full">
-                    <span>Verificar Contraseña</span>
-                </div>
-                <div class="vx-col sm:w-2/3 w-full">
-                    <vs-input  @input="verificar" type="password" class="w-full" icon-no-border v-model="passwordv" />
-                    <span class="text-danger text-sm">{{ error }}</span>
-                </div>
+            <div class="cp-campo">
+                <vs-input type="password" class="w-full" label="Verificar contraseña" autocomplete="new-password" placeholder="Repite tu nueva contraseña" v-model="passwordv" :danger="!!error" :danger-text="error" @input="verificar" />
             </div>
-
-            <div class="flex flex-wrap mt-4">
-                <div class="w-1/3 ml-auto">
-                    <vs-button color="success" :disabled="btn" type="border" @click="guardar()" class="mb-2 w-full">Enviar</vs-button>
-                </div>
+            <div class="cp-pie">
+                <vs-button button="submit" color="primary" type="filled" icon-pack="feather" icon="icon-lock" :disabled="btn">Cambiar contraseña</vs-button>
             </div>
         </form>
-    </div>
-</vx-card>
+    </vx-card>
+</div>
 </template>
 
 <script>
@@ -35,9 +22,11 @@ import Vue from 'vue'
 import axios from 'axios'
 import "vue-select/dist/vue-select.css";
 import vSelect from "vue-select";
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue';
 Vue.use(axios)
 Vue.component("v-select", vSelect);
 export default {
+    components: { EncabezadoCurso },
     data() {
         return {
             institucion: {},
@@ -96,3 +85,11 @@ export default {
     },
 }
 </script>
+
+<style scoped>
+/* Solo acomodo: tarjeta, campos y botón son componentes de Vuexy */
+.cp { max-width: 560px; }
+.cp-campo { margin-bottom: 22px; }
+.cp-pie { display: flex; justify-content: flex-end; }
+@media (max-width: 520px) { .cp-pie .vs-button { width: 100%; } }
+</style>

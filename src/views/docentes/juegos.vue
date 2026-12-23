@@ -6,7 +6,7 @@
         </vs-tab>
         <vs-tab label="Libres">
             <!-- <juegosLibres/> -->
-            <!-- <vs-button color="dark" type="filled" @click="$router.push('/juegos_prolipa')">Crear juego</vs-button> -->
+            <!-- <vs-button color="primary" type="filled" @click="$router.push('/juegos_prolipa')">Crear juego</vs-button> -->
             <div class="vx-row">
                 <div class="vx-col w-1/2 md:w-1/3 xl:w-1/4 mt-3">
                     <vx-card class="text-center">
@@ -15,15 +15,15 @@
                                 <img class="responsive card-img-top" src="https://cdn-icons-png.flaticon.com/512/4072/4072061.png" >
                             </div>
                             <p class="font-bold mt-3">Juego de cartas</p>
-                            <p><small>Selecciona una carta y juega con tus amigos!</small></p>
+                            <p><small>¡Selecciona una carta y juega con tus amigos!</small></p>
                         </div>
                         <vs-divider></vs-divider>
                         <center>
-                            <vx-tooltip style="display:inline-block" title="'Ver juego" color="success">
-                                <vs-button style="display:inline-block" radius icon-pack="feather" icon="icon-eye" color="success" @click="verJuegoCartas(item)"> </vs-button> &nbsp;
+                            <vx-tooltip style="display:inline-block" title="Ver juego" color="success">
+                                <vs-button style="display:inline-block" radius icon-pack="feather" icon="icon-eye" color="primary" @click="verJuegoCartas(item)"> </vs-button> &nbsp;
                             </vx-tooltip>
                             <!-- <vx-tooltip style="display:inline-block" :title="'Editar '+ item.nombre_tipo_juego" color="warning">
-                                <vs-button style="display:inline-block" radius icon-pack="feather" icon="icon-edit" color="warning" @click="editarTipoJuego(item)"> </vs-button>
+                                <vs-button style="display:inline-block" radius icon-pack="feather" icon="icon-edit" color="primary" @click="editarTipoJuego(item)"> </vs-button>
                             </vx-tooltip> -->
                         </center>
                     </vx-card>
@@ -40,7 +40,7 @@
                             {{item.descripcionlibro}}
                         </small>
                         <div class="w-3/3 ml-auto mt-3">
-                            <vs-button color="primary" class="w-full" type="border" icon-pack="feather" @click="datojuego(item.carpeta)" icon="icon-book">Juego Web</vs-button>
+                            <vs-button color="primary" class="w-full" type="border" icon-pack="feather" @click="datojuego(item.carpeta)" icon="icon-book">Juego web</vs-button>
                         </div>
                     </vx-card>
                 </div>

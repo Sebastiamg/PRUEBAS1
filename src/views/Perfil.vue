@@ -1,179 +1,116 @@
 <template>
-<vx-card title="Mi Perfil" class="rounded-2xl shadow-md overflow-hidden">
-    <vs-tabs alignment="fixed" color="primary" class="perfil-tabs">
-        <!-- 🧍 TAB 1: DATOS PERSONALES -->
-        <vs-tab label="Datos Personales">
-            <div class="p-6 space-y-6">
-                <!-- Sección de Foto de Perfil -->
-                <div class="vx-row mb-8">
-                    <div class="vx-col w-full">
-                        <div class="bg-gray-50 rounded-lg p-6 border-2 border-dashed border-gray-300 text-center">
-                            <div class="mb-4">
-                                <h4 class="text-lg font-semibold text-gray-700 mb-2">
-                                    <i class="feather icon-user mr-2"></i>Foto de Perfil
-                                </h4>
+<div class="perfil-page">
+    <div class="perfil-grid">
+        <!-- Resumen del usuario -->
+        <vx-card class="perfil-resumen">
+            <div class="perfil-banda"></div>
+            <div class="perfil-avatar-wrap">
+                <img v-if="fotoMostrar" :src="fotoMostrar" class="perfil-avatar perfil-avatar-click" alt="Foto de perfil" title="Ver foto" @click="mostrarImagenCompleta(fotoMostrar)" />
+                <div v-else class="perfil-avatar perfil-avatar-vacio">
+                    <span v-if="iniciales">{{ iniciales }}</span>
+                    <i v-else class="feather icon-user"></i>
+                </div>
+                <label for="profileFile" class="perfil-camara" title="Cambiar foto">
+                    <i class="feather icon-camera"></i>
+                </label>
+                <input type="file" id="profileFile" class="hidden" @change="obtenerImagen" accept="image/png, image/gif, image/jpeg, image/jpg" />
+            </div>
+
+            <vs-button type="border" size="small" class="perfil-btn-avatar" icon-pack="feather" icon="icon-smile" @click="mostrarAvatar = true">Crear mi avatar</vs-button>
+
+            <h3 class="perfil-nombre">{{ nombreCompleto }}</h3>
+            <span v-if="rol" class="perfil-rol">{{ rol }}</span>
+
+            <div v-if="previewImage && !muyPesado" class="perfil-foto-nueva">
+                <p><i class="feather icon-check-circle"></i> Foto lista ({{ pesoArchivo }} MB)</p>
+                <small>Presiona <b>Guardar cambios</b> para aplicarla.</small>
+                <vs-button @click="cancelarSeleccion" size="small" type="flat" color="danger">Quitar</vs-button>
+            </div>
+            <p v-else class="perfil-ayuda">PNG, JPG o GIF de hasta {{ limiteMegas }} MB</p>
+            <div v-if="msj" class="perfil-error">
+                <i class="feather icon-alert-triangle"></i> {{ msj }}
+            </div>
+
+            <ul class="perfil-datos">
+                <li v-if="usuario.email">
+                    <i class="feather icon-mail"></i>
+                    <div><small>Correo</small><span>{{ usuario.email }}</span></div>
+                </li>
+                <li v-if="usuario.cedula">
+                    <i class="feather icon-credit-card"></i>
+                    <div><small>Cédula</small><span>{{ usuario.cedula }}</span></div>
+                </li>
+                <li v-if="usuario.nombreInstitucion">
+                    <i class="feather icon-home"></i>
+                    <div><small>Institución</small><span>{{ usuario.nombreInstitucion }}</span></div>
+                </li>
+                <li v-if="usuario.ciudad">
+                    <i class="feather icon-map-pin"></i>
+                    <div><small>Ciudad</small><span>{{ usuario.ciudad }}</span></div>
+                </li>
+            </ul>
+        </vx-card>
+
+        <!-- Formularios -->
+        <vx-card class="perfil-form">
+            <vs-tabs color="primary">
+                <vs-tab label="Mis datos" icon-pack="feather" icon="icon-user">
+                    <div class="perfil-tab">
+                        <h5 class="perfil-seccion">Información personal</h5>
+                        <div class="perfil-campos">
+                            <vs-input class="w-full" label="Nombres" v-model="usuario.nombres" />
+                            <vs-input class="w-full" label="Apellidos" v-model="usuario.apellidos" />
+                            <div>
+                                <label class="perfil-label">Fecha de nacimiento</label>
+                                <flat-pickr :config="configdateTimePicker" v-model="usuario.fecha_nacimiento" placeholder="Selecciona la fecha" class="perfil-fecha" />
                             </div>
-                            <!-- Vista previa de la foto -->
-                            <div class="mb-6">
-                                <div v-if="previewImage && !muyPesado" class="mb-4">
-                                    <div class="relative inline-block">
-                                        <img :src="previewImage" class="mx-auto block shadow-lg rounded-full w-32 h-32 object-cover border-4 border-green-400 image-zoom-hover cursor-pointer" alt="Preview de la nueva foto" @click="mostrarImagenCompleta(previewImage)" />
-                                        <div class="absolute -top-2 -right-2 bg-green-500 text-white rounded-full w-8 h-8 flex items-center justify-center">
-                                            <i class="feather icon-check text-sm"></i>
-                                        </div>
-                                    </div>
-                                    <p class="text-sm text-green-600 mt-2 font-medium">
-                                        <i class="feather icon-upload mr-1"></i>Nueva foto seleccionada
-                                    </p>
-                                    <p class="text-xs text-gray-500">{{ selectedFileName }} ({{ pesoArchivo }} MB)</p>
-                                    <p class="text-xs text-blue-500 mt-1">
-                                        <i class="feather icon-eye mr-1"></i>Click para ver en tamaño completo
-                                    </p>
-                                    <vs-button @click="cancelarSeleccion" size="small" type="border" color="danger" class="mt-2">
-                                        <i class="feather icon-x mr-1"></i>Cancelar
-                                    </vs-button>
+                            <div>
+                                <label class="perfil-label">Nacionalidad</label>
+                                <v-select :options="nacionalidades" label="nacionalidad" :reduce="item => item.nacionalidad" placeholder="Selecciona tu nacionalidad" v-model="usuario.nacionalidad" />
+                            </div>
+                            <div>
+                                <label class="perfil-label">Género</label>
+                                <div class="perfil-radios">
+                                    <vs-radio v-model="usuario.sexo" vs-name="radios1" vs-value="hombre">Hombre</vs-radio>
+                                    <vs-radio v-model="usuario.sexo" vs-name="radios1" vs-value="mujer">Mujer</vs-radio>
                                 </div>
-                                <!-- Foto actual -->
-                                <div v-else-if="usuario.foto_user && usuario.foto_user != 'default.png'">
-                                    <vs-avatar class="mx-auto block shadow-lg image-zoom-hover cursor-pointer" size="7.5rem" :src="$data_url + 'archivos/perfil/' + usuario.foto_user" @click="mostrarImagenCompleta($data_url + 'archivos/perfil/' + usuario.foto_user)" />
-                                    <p class="text-sm text-gray-500 mt-2">Foto actual</p>
-                                    <p class="text-xs text-blue-500 mt-1">
-                                        <i class="feather icon-eye mr-1"></i>Click para ver en tamaño completo
-                                    </p>
-                                </div>
-                                <!-- Sin foto -->
-                                <div v-else>
-                                    <div class="mx-auto flex items-center justify-center w-32 h-32 bg-gray-200 rounded-full border-4 border-gray-300">
-                                        <i class="feather icon-user text-4xl text-gray-400"></i>
-                                    </div>
-                                    <p class="text-sm text-gray-500 mt-2">Sin foto asignada</p>
-                                </div>
-                            </div>
-                            <!-- Input de archivo -->
-                            <div class="mb-4">
-                                <label for="profileFile" class="cursor-pointer">
-                                    <div class="inline-flex items-center px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors duration-200 shadow-md">
-                                        <i class="feather icon-upload mr-2"></i>
-                                        <span>Seleccionar Nueva Foto</span>
-                                    </div>
-                                </label>
-                                <input type="file" id="profileFile" class="hidden" @change="obtenerImagen" accept="image/png, image/gif, image/jpeg, image/jpg" />
-                            </div>
-                            <!-- Info -->
-                            <div class="text-sm text-gray-600 space-y-1">
-                                <p><i class="feather icon-info mr-1"></i>Tamaño máximo: {{ limiteMegas }} MB</p>
-                                <p><i class="feather icon-check-circle mr-1"></i>Formatos: PNG, JPG, JPEG, GIF</p>
-                                <p><i class="feather icon-square mr-1"></i>Recomendado: 300x18.75rem o superior</p>
-                            </div>
-                            <div v-if="msj" class="mt-4 p-3 bg-red-100 border border-red-300 rounded-lg">
-                                <p class="text-red-700 text-sm">
-                                    <i class="feather icon-alert-triangle mr-1"></i>{{ msj }}
-                                </p>
-                            </div>
-                            <div v-if="porcentaje > 0" class="mt-4">
-                                <div class="mb-2">
-                                    <span class="text-sm font-medium text-gray-700">Subiendo archivo...</span>
-                                </div>
-                                <vs-progress :percent="porcentaje" color="success" class="w-full">
-                                    {{ porcentaje }}%
-                                </vs-progress>
                             </div>
                         </div>
-                    </div>
-                </div>
-                <!-- Datos básicos -->
-                <div class="vx-row mb-6">
-                    <div class="vx-col w-full sm:w-1/2">
-                        <vs-input class="w-full" icon-pack="feather" disabled icon="icon-smartphone" icon-no-border label="Cédula" v-model="usuario.cedula" />
-                    </div>
-                </div>
-                <div class="vx-row mb-6">
-                    <div class="vx-col w-full sm:w-1/2">
-                        <vs-input class="w-full" icon-pack="feather" icon="icon-user" icon-no-border label="Nombres" v-model="usuario.nombres" />
-                    </div>
-                    <div class="vx-col w-full sm:w-1/2">
-                        <vs-input class="w-full" icon-pack="feather" icon="icon-user" icon-no-border label="Apellidos" v-model="usuario.apellidos" />
-                    </div>
-                </div>
-                <div class="vx-row mb-6">
-                    <div class="vx-col w-full sm:w-1/2">
-                        <vs-input type="email" class="w-full" disabled icon-pack="feather" icon="icon-mail" icon-no-border label="Correo" v-model="usuario.email" />
-                    </div>
-                    <div class="vx-col w-full sm:w-1/2">
-                        <vs-input class="w-full" type="tel" icon-pack="feather" icon="icon-smartphone" icon-no-border label="Teléfono" v-model="usuario.telefono" />
-                    </div>
-                </div>
-                <div class="vx-row mb-6">
-                    <div class="vx-col w-full sm:w-1/2">
-                        <v-select :options="nacionalidades" label="nacionalidad" :reduce="item => item.nacionalidad" placeholder="--Seleccione Nacionalidad--" class="w-full" v-model="usuario.nacionalidad" />
-                    </div>
-                    <div class="vx-col w-full sm:w-1/2">
-                        <ul class="flex mt-5">
-                            <li>
-                                <vs-radio v-model="usuario.sexo" vs-name="radios1" vs-value="hombre">Hombre</vs-radio>
-                            </li>
-                            <li>
-                                <vs-radio v-model="usuario.sexo" class="ml-2" vs-name="radios1" vs-value="mujer">Mujer</vs-radio>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="vx-row mb-6" v-show="usuario.id_group == 4">
-                    <div class="vx-col w-full sm:w-1/2">
-                        Grado:
-                        <v-select :options="cursos" :reduce="cursos => cursos" label="nombrenivel" class="w-full" v-model="usuario.curso" />
-                    </div>
-                    <div class="vx-col w-full sm:w-1/2">
-                        Paralelo
-                        <v-select id="paralelo" :options="paralelos" :reduce="paralelos => paralelos" label="descripcion" class="w-full" v-model="usuario.paralelo" />
-                    </div>
-                </div>
-                <div class="vx-row mb-6">
-                    <div class="vx-col sm:w-1/3 w-full">
-                        <span>Fecha Nacimiento</span>
-                    </div>
-                    <div class="vx-col sm:w-2/3 w-full">
-                        <flat-pickr :config="configdateTimePicker" v-model="usuario.fecha_nacimiento" placeholder="Fecha Nacimiento" class="m-1" style="display: inline-block;width: 100%" />
-                    </div>
-                </div>
-                <div class="vx-row mb-6">
-                    <div class="vx-col sm:w-1/3 w-full">
-                        <span>Ciudad</span>
-                    </div>
-                    <div class="vx-col sm:w-2/3 w-full">
-                        <p>{{ usuario.ciudad }}</p>
-                    </div>
-                </div>
-                <div class="vx-row mb-6">
-                    <div class="vx-col sm:w-1/3 w-full">
-                        <span>Institución</span>
-                        <vs-input class="w-full" type="tel" hidden icon-pack="feather" v-model="usuario.institucion_idInstitucion" />
-                    </div>
-                    <div class="vx-col sm:w-2/3 w-full">
-                        <p>{{ usuario.nombreInstitucion }}</p>
-                    </div>
-                </div>
-                <div class="vx-row text-center">
-                    <vs-button @click="guardar" class="w-full mt-4" color="success" icon="icon-save">
-                        Guardar Cambios
-                    </vs-button>
-                </div>
-            </div>
-        </vs-tab>
-        <!-- 🪪 TAB 2: CAMBIO DE CONTRASEÑA -->
-        <vs-tab label="Cambio de contraseña">
-            <div class="p-6 max-w-xl mx-auto">
 
-                <!-- Header con gradiente -->
-                <div class="pwd-perfil-header">
-                    <div class="pwd-perfil-icon">
-                        <i class="fa-solid fa-key"></i>
+                        <h5 class="perfil-seccion">Contacto</h5>
+                        <div class="perfil-campos">
+                            <vs-input class="w-full" type="tel" label="Teléfono" v-model="usuario.telefono" />
+                            <vs-input class="w-full" type="email" label="Correo (no se puede cambiar)" disabled v-model="usuario.email" />
+                        </div>
+
+                        <template v-if="usuario.id_group == 4">
+                            <h5 class="perfil-seccion">Mi curso</h5>
+                            <div class="perfil-campos">
+                                <div>
+                                    <label class="perfil-label">Grado</label>
+                                    <v-select :options="cursos" :reduce="cursos => cursos" label="nombrenivel" v-model="usuario.curso" />
+                                </div>
+                                <div>
+                                    <label class="perfil-label">Paralelo</label>
+                                    <v-select id="paralelo" :options="paralelos" :reduce="paralelos => paralelos" label="descripcion" v-model="usuario.paralelo" />
+                                </div>
+                            </div>
+                        </template>
+
+                        <div v-if="porcentaje > 0" class="mt-4">
+                            <vs-progress :percent="porcentaje" color="success">{{ porcentaje }}%</vs-progress>
+                        </div>
+
+                        <div class="perfil-acciones">
+                            <vs-button @click="guardar" color="primary" icon-pack="feather" icon="icon-save">Guardar cambios</vs-button>
+                        </div>
                     </div>
-                    <div>
-                        <div class="pwd-perfil-title">Cambio de contraseña</div>
-                        <p class="pwd-perfil-subtitle">Verifica tu identidad e ingresa una nueva contraseña segura.</p>
-                    </div>
-                </div>
+                </vs-tab>
+
+                <vs-tab label="Contraseña" icon-pack="feather" icon="icon-lock">
+                    <div class="perfil-tab perfil-tab-pwd">
+                        <h5 class="perfil-seccion">Cambiar contraseña</h5>
+                        <p class="perfil-ayuda-pwd">Escribe tu contraseña actual y luego la nueva.</p>
 
                 <!-- Contraseña actual -->
                 <div class="pwd-perfil-field">
@@ -277,10 +214,14 @@
                     <i class="feather icon-key"></i>
                     Confirmar cambio de contraseña
                 </button>
+                    </div>
+                </vs-tab>
+            </vs-tabs>
+        </vx-card>
+    </div>
 
-            </div>
-        </vs-tab>
-    </vs-tabs>
+    <creador-avatar :activo.sync="mostrarAvatar" :sexo="usuario.sexo" @usar="usarAvatar" />
+
     <!-- Modal Imagen -->
     <vs-popup class="image-modal" title="Foto de Perfil" :active.sync="mostrarModal">
         <div class="text-center p-4">
@@ -290,7 +231,7 @@
             </div>
         </div>
     </vs-popup>
-</vx-card>
+</div>
 </template>
 
 <script>
@@ -303,13 +244,15 @@ import axios from 'axios'
 import vue2Dropzone from 'vue2-dropzone'
 import 'vue2-dropzone/dist/vue2Dropzone.min.css'
 import nacionalidades from './nacionalidades.json';
+import CreadorAvatar from '@/components/perfil/CreadorAvatar.vue';
 Vue.use(axios)
 export default {
     components: {
         'v-select': vSelect,
         vueDropzone: vue2Dropzone,
         VueDocPreview,
-        flatPickr
+        flatPickr,
+        CreadorAvatar
     },
     data() {
         return {
@@ -343,6 +286,7 @@ export default {
             selectedFileName: '',
             // Variables para el modal de imagen
             mostrarModal: false,
+            mostrarAvatar: false,
             imagenModal: '',
             formCambioPassword: {
                 password_actual: '',
@@ -382,6 +326,24 @@ export default {
         me.userInfo();
     },
     computed: {
+        fotoMostrar() {
+            if (this.previewImage && !this.muyPesado) return this.previewImage;
+            const foto = this.usuario.foto_user;
+            return foto && foto !== 'default.png' ? this.$data_url + 'archivos/perfil/' + foto : '';
+        },
+        nombreCompleto() {
+            return [this.usuario.nombres, this.usuario.apellidos].filter(Boolean).join(' ');
+        },
+        iniciales() {
+            return [this.usuario.nombres, this.usuario.apellidos]
+                .map(t => String(t || '').trim().charAt(0))
+                .join('')
+                .toUpperCase();
+        },
+        rol() {
+            const roles = { 1: 'Administrador', 4: 'Estudiante', 5: 'PostVenta', 6: 'Docente' };
+            return roles[this.usuario.id_group] || '';
+        },
         activeUserInfo() {
             return this.$store.state.AppActiveUser
         },
@@ -711,6 +673,16 @@ export default {
                 me.previewImage = null; // No mostrar preview si es muy pesado
             }
         },
+        usarAvatar({ file, url }) {
+            // Queda como foto pendiente: se sube con "Guardar cambios"
+            this.file = file;
+            this.previewImage = url;
+            this.selectedFileName = file.name;
+            this.pesoArchivo = (file.size / (1024 * 1024)).toFixed(2);
+            this.muyPesado = false;
+            this.msj = '';
+            document.getElementById('profileFile').value = '';
+        },
         cancelarSeleccion() {
             let me = this;
             me.file = null;
@@ -848,29 +820,141 @@ export default {
 </script>
 
 <style>
-.uploading-image {
+/* ─── Mi Perfil ─── */
+.perfil-grid {
+    display: grid;
+    grid-template-columns: 19rem minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+.perfil-resumen { text-align: center; overflow: hidden; }
+.perfil-banda {
+    height: 6rem;
+    margin: -1.5rem -1.5rem 0;
+    background: rgb(var(--vs-primary));
+}
+.perfil-avatar-wrap {
+    position: relative;
+    width: 8rem;
+    height: 8rem;
+    margin: -4rem auto 1rem;
+}
+.perfil-avatar {
+    width: 8rem;
+    height: 8rem;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 0.3rem solid #fff;
+    box-shadow: 0 0.25rem 0.75rem rgba(15, 23, 42, 0.18);
+    background: #fff;
+}
+.perfil-avatar-click { cursor: zoom-in; }
+.perfil-avatar-vacio {
     display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eff6ff;
+    color: rgb(var(--vs-primary));
+    font-size: 2.25rem;
+    font-weight: 700;
 }
-
-/* Efecto de zoom en hover para las imágenes */
-.image-zoom-hover {
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    overflow: hidden;
+.perfil-camara {
+    position: absolute;
+    right: 0;
+    bottom: 0.25rem;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    border: 0.2rem solid #fff;
+    background: rgb(var(--vs-primary));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
 }
-
-.image-zoom-hover:hover {
-    transform: scale(1.1);
-    box-shadow: 0 .625rem 1.5625rem rgba(0, 0, 0, 0.3);
-    z-index: 10;
+.perfil-camara:hover { filter: brightness(1.1); }
+.perfil-btn-avatar { margin: 0 auto 0.75rem; }
+.perfil-nombre {
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-transform: capitalize;
+    word-break: break-word;
 }
-
-/* Efecto específico para imágenes dentro de contenedores relativos */
-.image-zoom-hover img {
-    transition: transform 0.3s ease;
+.perfil-rol {
+    display: inline-block;
+    margin-top: 0.4rem;
+    padding: 0.2rem 0.8rem;
+    border-radius: 1rem;
+    background: rgba(var(--vs-primary), 0.12);
+    color: rgb(var(--vs-primary));
+    font-size: 0.8rem;
+    font-weight: 600;
 }
+.perfil-ayuda { margin-top: 0.75rem; font-size: 0.75rem; color: #94a3b8; }
+.perfil-foto-nueva { margin-top: 0.75rem; }
+.perfil-foto-nueva p { color: #16a34a; font-weight: 600; }
+.perfil-foto-nueva small { display: block; color: #64748b; }
+.perfil-foto-nueva .vs-button { margin: 0.25rem auto 0; }
+.perfil-error {
+    margin-top: 0.75rem;
+    padding: 0.6rem;
+    border-radius: 0.5rem;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 0.8rem;
+}
+.perfil-datos {
+    margin-top: 1.25rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.3);
+    text-align: left;
+}
+.perfil-datos li { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+.perfil-datos li > i { font-size: 1.1rem; color: rgb(var(--vs-primary)); }
+.perfil-datos li > div { min-width: 0; }
+.perfil-datos small { display: block; font-size: 0.7rem; color: #94a3b8; text-transform: uppercase; }
+.perfil-datos span { display: block; word-break: break-word; font-size: 0.9rem; }
+.perfil-tab { padding: 0.5rem 0.25rem; }
+.perfil-tab-pwd { max-width: 34rem; margin: 0 auto; }
+.perfil-seccion {
+    margin: 1.25rem 0 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    font-weight: 700;
+}
+.perfil-campos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.1rem 1.25rem;
+    align-items: end;
+}
+.perfil-label,
+.perfil-form .vs-input--label { display: block; font-size: 0.85rem; margin-bottom: 0.25rem; }
+.perfil-fecha {
+    width: 100%;
+    height: 2.4rem;
+    padding: 0 0.75rem;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+}
+.perfil-radios { display: flex; align-items: center; gap: 1.5rem; height: 2.4rem; }
+.perfil-ayuda-pwd { margin-bottom: 1rem; color: #64748b; }
+.perfil-acciones { display: flex; justify-content: flex-end; margin-top: 1.75rem; }
 
-.image-zoom-hover:hover img {
-    transform: scale(1.1);
+.theme-dark .perfil-avatar,
+.theme-dark .perfil-camara { border-color: #10163a; }
+.theme-dark .perfil-fecha { border-color: rgba(255, 255, 255, 0.2); }
+.theme-dark .perfil-page .pwd-perfil-input,
+.theme-dark .perfil-page .pwd-perfil-rules { background: #10163a; border-color: #414561; color: #c2c6dc; }
+
+@media (max-width: 62rem) {
+    .perfil-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+    .perfil-campos { grid-template-columns: minmax(0, 1fr); }
+    .perfil-acciones .vs-button { width: 100%; }
 }
 
 /* Estilo para el modal de imagen */
@@ -883,144 +967,12 @@ export default {
     padding: 0;
 }
 
-/* Animación suave para el indicador de zoom */
-.image-zoom-hover .absolute {
-    transition: opacity 0.3s ease;
-    opacity: 0.7;
-}
-
-.image-zoom-hover:hover .absolute {
-    opacity: 1;
-}
-
-/* Efecto de hover para el botón de seleccionar archivo */
-.bg-primary:hover {
-    background-color: #007bff !important;
-    color: white !important;
-    transform: translateY(-0.0625rem);
-    box-shadow: 0 .25rem .75rem rgba(0, 0, 0, 0.15);
-}
-
-/* Mejora visual para el contenedor de la imagen */
-.relative.inline-block {
-    transition: all 0.3s ease;
-}
-
-.relative.inline-block:hover {
-    transform: translateY(-0.125rem);
-}
-
-/* Estilo para el avatar con zoom */
-.vs-avatar.image-zoom-hover {
-    border-radius: 50%;
-    overflow: hidden;
-}
-
-/* Estilo específico para el indicador de zoom */
-.zoom-indicator {
-    transition: all 0.3s ease;
-    backdrop-filter: blur(.125rem);
-    border: .0625rem solid rgba(255, 255, 255, 0.2);
-}
-
-.zoom-indicator:hover {
-    background-color: rgba(0, 0, 0, 0.9) !important;
-    transform: scale(1.1);
-}
-
-/* Animación de pulso para el indicador */
-.image-zoom-hover:hover .zoom-indicator {
-    animation: pulse-zoom 1.5s infinite;
-}
-
-@keyframes pulse-zoom {
-    0% {
-        transform: scale(1);
-        opacity: 0.8;
-    }
-
-    50% {
-        transform: scale(1.1);
-        opacity: 1;
-    }
-
-    100% {
-        transform: scale(1);
-        opacity: 0.8;
-    }
-}
-
-/* Mejora del cursor para las imágenes */
-.image-zoom-hover {
-    cursor: zoom-in;
-}
-
-/* Efecto de brillo en hover */
-.image-zoom-hover:hover {
-    filter: brightness(1.05);
-}
-
-/* Responsive para el modal */
-@media (max-width: 48rem) {
-    .image-modal img {
-        max-height: 70vh;
-    }
-
-    .zoom-indicator {
-        width: .375rem !important;
-        height: .375rem !important;
-        font-size: .625rem;
-    }
-}
-
 .stylevalidar {
     /* border: 2px solid #00f; */
     box-shadow: 0px 0px 2px 4px #ff0000;
     border-radius: 5px;
 }
 
-/* ─── Tab Cambio de Contraseña (Perfil) ─── */
-.pwd-perfil-header {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: linear-gradient(135deg, #1d4ed8 0%, #60a5fa 100%);
-    border-radius: 14px;
-    padding: 18px 22px;
-    margin-bottom: 22px;
-    color: white;
-    box-shadow: 0 4px 18px rgba(29,78,216,0.28);
-}
-.pwd-perfil-icon {
-    width: 50px;
-    height: 50px;
-    background: rgba(255,255,255,0.18);
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    border: 1px solid rgba(255,255,255,0.25);
-}
-.pwd-perfil-icon .material-symbols-rounded {
-    font-size: 28px;
-    font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 28;
-    color: white;
-    line-height: 1;
-}
-.pwd-perfil-title {
-    font-size: 15px;
-    font-weight: 700;
-    margin-bottom: 3px;
-    text-shadow: 0 1px 3px rgba(0,0,0,0.2);
-}
-.pwd-perfil-subtitle {
-    margin: 0;
-    font-size: 12px;
-    opacity: 0.9;
-    line-height: 1.4;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.15);
-}
 .pwd-perfil-field {
     margin-bottom: 16px;
 }
@@ -1148,7 +1100,7 @@ export default {
     margin-top: 4px;
 }
 .pwd-perfil-btn-active {
-    background: linear-gradient(135deg, #1e40af, #2563eb);
+    background: rgb(var(--vs-primary));
     color: white;
     box-shadow: 0 4px 14px rgba(37,99,235,0.35);
 }

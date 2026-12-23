@@ -6,14 +6,14 @@
         <!--INFORMACION-->
         <div class="course-preview vx-col w-full sm:w-full md:w-1/3 lg:w-1/3" :style="item.solucionario == '1' ? 'background-color:#A2F1EB':'background-color:#D2F3CE'">
           <p> <vs-chip>{{ item.subnivel }}</vs-chip></p>
-          <p v-if="item.solucionario == '1'"> <vs-chip color="#3D20CE" class="ml-3" transparent>Solucionario</vs-chip></p>
-          <p> <vs-chip color="#1BA441" class="ml-3" transparent>{{ item.docentesAsignados }} Asignados</vs-chip></p>
+          <p v-if="item.solucionario == '1'"> <vs-chip color="primary" class="ml-3" transparent>Solucionario</vs-chip></p>
+          <p> <vs-chip color="success" class="ml-3" transparent>{{ item.docentesAsignados }} Asignados</vs-chip></p>
           <br><br>
           <h6 :style="item.solucionario == '1' ? 'color:#2A847D':'color:#247C1A'">{{ item.documento }}</h6>
           <div class="flex">
-            <a href="#">Tema: {{ item.tema }} <i class="fas fa-chevron-right"></i></a>
+            <a href="#">Tema: {{ item.tema }} <feather-icon icon="ChevronRightIcon" svgClasses="w-3 h-3" class="inline-block align-middle" /></a>
             <vx-tooltip style="display: inline-block;" text="Asignar recurso a docente" position="top" color="primary">
-              <p class="cursor-pointer mt-6" @click="objectNecesidad = item;popupAsignar = true;"><vs-chip class="ml-3 mt-1"  color="dark"><ion-icon style="font-size:18px;" name="add-circle-outline"></ion-icon> <span class="ml-2">Asignar</span></vs-chip></p>
+              <p class="cursor-pointer mt-6" @click="objectNecesidad = item;popupAsignar = true;"><vs-chip class="ml-3 mt-1" color="primary" transparent><feather-icon icon="PlusCircleIcon" svgClasses="w-4 h-4" class="mr-2" /> Asignar</vs-chip></p>
             </vx-tooltip>
           </div>
         </div>
@@ -138,20 +138,9 @@ export default{
 	text-transform: uppercase;
 }
 
-.course h2 {
-	letter-spacing: 1px;
-	margin: 10px 0;
-}
-
 .course-preview {
 	padding: 30px;
 	width: 50%;
-}
-.course-preview > h2{
-  color:#247C1A;
-  opacity: 0.8;
-  font-weight: bold;
-  margin-top: 10px;
 }
 .course-preview >h6{
   opacity: 0.8;
@@ -172,45 +161,12 @@ export default{
 	position: relative;
 	width: 50%;
 }
-/*etiqueta*/
-.boton-con-triangulo {
-  position: relative;
-  display: inline-block;
-  padding: 10px 20px;
-  background-color: #007bff; /* Color de fondo del botón */
-  color: #fff; /* Color del texto */
-  text-decoration: none;
-  border: none;
-  cursor: pointer;
-}
-
-.boton-con-triangulo a {
-  color: #fff;
-  text-decoration: none;
-}
-
-.boton-con-triangulo::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 0;
-  height: 0;
-  border-style: solid;
-  border-width: 20px 0 20px 20px; /* Controla el tamaño del triángulo izquierdo */
-  border-color: transparent transparent transparent #007bff; /* Color del triángulo */
-}
 /*ACTIVIDADES*/
 @import url("https://fonts.googleapis.com/css?family=Montserrat:400,700");
 
 
 .enlace {
   font-family: Montserrat, sans-serif;
-}
-
-.hover-container {
-  text-align: center;
-  margin-bottom: 2em;
 }
 
 /* --- this is the code you probably want ---- */
@@ -243,54 +199,5 @@ export default{
 .enlace:hover{
   opacity: 0.8;
   transform: translateY(-1px);
-}
-/*boton asignar*/
-/* CSS */
-.button-59 {
-  align-items: center;
-  background-color: transparent;
-  border: 2px solid #fff;
-  box-sizing: border-box;
-  color: #000;
-  cursor: pointer;
-  display: inline-flex;
-  font-family: Inter,sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  height: 48px;
-  justify-content: center;
-  letter-spacing: -.8px;
-  line-height: 24px;
-  width: 50px;
-  outline: 0;
-  padding: 0 5px;
-  text-align: center;
-  text-decoration: none;
-  transition: all .3s;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: manipulation;
-}
-
-.button-59:focus {
-  color: #171e29;
-}
-
-.button-59:hover {
-  border-color: #06f;
-  color: #06f;
-  fill: #06f;
-}
-
-.button-59:active {
-  border-color: #06f;
-  color: #06f;
-  fill: #06f;
-}
-
-@media (min-width: 768px) {
-  .button-59 {
-    min-width: 170px;
-  }
 }
 </style>

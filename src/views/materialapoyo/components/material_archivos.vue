@@ -89,6 +89,18 @@ export default {
         //para eliminar el archivo
         eliminarArchivo(id_archivo) {
             let me = this;
+            me.$vs.dialog({
+                type: 'confirm',
+                color: 'danger',
+                title: 'Eliminar archivo',
+                text: '¿Seguro que quieres eliminar este archivo? Esta acción no se puede deshacer.',
+                acceptText: 'Eliminar',
+                cancelText: 'Cancelar',
+                accept: () => me.confirmarEliminarArchivo(id_archivo)
+            })
+        },
+        confirmarEliminarArchivo(id_archivo) {
+            let me = this;
             let formData = new FormData();
             formData.append('id_archivo', id_archivo);
 

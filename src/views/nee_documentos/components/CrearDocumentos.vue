@@ -1,6 +1,6 @@
 <template>
   <div class="mt-2">
-    <vs-tabs :color="'#F5B041'">
+    <vs-tabs>
       <vs-tab label="Registro" icon-pack="feather" icon="icon-file-plus" @click="menu = '0';">
       </vs-tab>
       <vs-tab label="Actividades" icon-pack="feather" icon="icon-award"  @click="menu = '1';">
@@ -45,14 +45,9 @@
         </div>
         <vs-divider>Archivos</vs-divider>
         <div style="margin-top: -5px;" class="ml-4">
-          <p class="font-bold letra">Seleccione los archivos (Máximo 20 MB):</p>
-          <br>
-          <p>
-            <input type="file" name="file1" id="file1" multiple class="inputfile" style="display: none;" v-on:change="mostrarImg">
-            <label for="file1" class="farchivo">
-                <ion-icon name="download-outline" style="position: relative;top:3px;font-size: 15px;"></ion-icon> <span class="ml-1" style="font-size: 12px;">Buscar Archivo</span>
-            </label>
-          </p>
+          <p class="font-bold text-sm mb-3">Seleccione los archivos (Máximo 20 MB):</p>
+          <input type="file" name="file1" id="file1" ref="file1" multiple style="display: none;" v-on:change="mostrarImg">
+          <vs-button color="primary" type="border" icon-pack="feather" icon="icon-upload" @click="$refs.file1.click()">Buscar archivo</vs-button>
         </div>
         <br>
       </div>
@@ -74,12 +69,12 @@
                       <small class="mt-1">{{ tr.name }}</small>
                   </div>
               </div>
-              <vs-button radius type="line"  @click="removeItemFromArr(attachmentArray,tr)" class="ml-2 mt-4" color="danger" icon="delete"></vs-button>
+              <vs-button radius type="border" @click="removeItemFromArr(attachmentArray,tr)" class="ml-2 mt-4" color="danger" icon-pack="feather" icon="icon-trash" title="Quitar archivo" aria-label="Quitar archivo"></vs-button>
           </div>
         </div>
       </div>
       <div class="vx-col sm:w-1/2 lg:w-1/2 w-full mt-5" align="left">
-        <vs-button :icon="btn_icon" class="ml-2" :color="btn_color" @click="f_guardar()">{{ btn_txt }}</vs-button>
+        <vs-button icon-pack="feather" :icon="btn_icon" class="ml-2" color="primary" @click="f_guardar()">{{ btn_txt }}</vs-button>
       </div>
     </div>
     <div v-if="menu == 1">
@@ -87,7 +82,7 @@
         <TabActividadesNeetVue :objectDocumento="ficha"/>
       </div>
       <div v-else>
-        <vs-alert title="Mensaje" color="rgb(231, 154, 23)" active="true">
+        <vs-alert title="Mensaje" color="primary" icon-pack="feather" icon="icon-info" active="true">
           Registre el documento para ingresar actividades por favor
         </vs-alert>
       </div>
@@ -107,7 +102,6 @@ export default {
       return {
         usuario:[],
         btn_icon: '',
-        btn_color: '',
         btn_txt: '',
         mensaje: '',
         temaSelect: {},
@@ -202,16 +196,14 @@ export default {
         'subnivel':'',
         'solucionario':'0'
       }
-      me.btn_icon = 'save';
-      me.btn_color = 'success';
+      me.btn_icon = 'icon-save';
       me.btn_txt = 'Agregar';
       me.titulo = 'Agregar';
       me.mensaje = 'Se registrado correctamente';
       me.temaSelect = me.setTema
       if (item.id != undefined) {
         me.getFiles()
-        me.btn_icon = 'edit';
-        me.btn_color = 'warning';
+        me.btn_icon = 'icon-edit';
         me.btn_txt = 'Editar';
         me.titulo = 'Editar';
         me.datos = {
@@ -348,6 +340,23 @@ export default {
     },
     removeItemFromArr (arr, item) {
       let me = this;
+      if (item.local == 1) {
+        // archivo ya guardado en el servidor: pedir confirmación
+        me.$vs.dialog({
+          type: 'confirm',
+          color: 'danger',
+          title: 'Eliminar archivo',
+          text: '¿Seguro que quieres eliminar «' + (item.name || 'este archivo') + '»? Esta acción no se puede deshacer.',
+          acceptText: 'Eliminar',
+          cancelText: 'Cancelar',
+          accept: () => me.confirmarRemoveItemFromArr(arr, item)
+        })
+        return
+      }
+      me.confirmarRemoveItemFromArr(arr, item)
+    },
+    confirmarRemoveItemFromArr (arr, item) {
+      let me = this;
       const i = arr.indexOf(item)
       arr.splice(i, 1)
       if(item.local == 1){
@@ -367,25 +376,3 @@ export default {
   },
 }
 </script>
-<style scoped>
-.farchivo{
-  margin-top: 50px!important;
-  cursor: pointer;
-  /* color: gray; */
-   width: 200px;
-  font-size: 11px;
-  line-height: 80%;
-  transition: 0.5s ease all;
-  padding: 10px 10px;
-  background-color: DodgerBlue;
-  border: none;
-  color: white;
-  border-radius: 5px;
-  margin-left: 10px;
-}
-.farchivo:hover{
-  background-color: #7C7B89;
-  color:white;
-  border-radius: 5px;
-}
-</style>

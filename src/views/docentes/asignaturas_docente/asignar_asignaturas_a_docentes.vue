@@ -13,206 +13,161 @@
     </vs-list>
 
     <!-- Asignaturas seleccionadas -->
-    <div class="section-header">
-      <div class="section-title">
-        <vs-divider color="success">
-          <h3 class="section-title-text">Asignaturas seleccionadas <span class="badge-count">{{ seleccionadas.length }}</span></h3>
-        </vs-divider>
-      </div>
-    </div>
+    <vs-divider color="success">
+      <h3 class="aa-titulo">Asignaturas seleccionadas <vs-chip color="success">{{ seleccionadas.length }}</vs-chip></h3>
+    </vs-divider>
 
-    <div class="toggle-section card-elegant">
-      <div class="toggle-header elegant-header" @click="toggleAsignaturas = !toggleAsignaturas">
-        <div class="toggle-title">
-          <span class="feather icon-book mr-2"></span>
-          <strong>Lista de asignaturas asignadas</strong>
-          <!-- <span class="ml-2 badge-light">{{ seleccionadas.length }}</span> -->
-        </div>
-        <div class="toggle-icon-wrapper">
-          <span class="feather chevron-icon" :class="toggleAsignaturas ? 'icon-chevron-up' : 'icon-chevron-down'"></span>
-        </div>
-      </div>
+    <vx-card class="aa-bloque">
+      <vs-button class="aa-cab" type="flat" color="primary" icon-pack="feather" :icon="toggleAsignaturas ? 'icon-chevron-down' : 'icon-chevron-right'"
+        :aria-expanded="String(toggleAsignaturas)" @click="toggleAsignaturas = !toggleAsignaturas">
+        Lista de asignaturas asignadas
+      </vs-button>
 
-      <div class="toggle-content elegant-content" v-show="toggleAsignaturas">
+      <div v-show="toggleAsignaturas" class="aa-cuerpo">
         <!-- Acciones globales -->
-        <div class="global-actions" v-if="seleccionadas.length > 1">
-          <div class="action-buttons">
-            <vs-button type="flat" color="danger" icon-pack="feather" icon="icon-trash-2"
-              @click="opConfirmarQuitar = true; opConfirmarMover = false">
-              Quitar todas
-            </vs-button>
-            <vs-button type="flat" color="primary" icon-pack="feather" icon="icon-refresh-cw"
-              @click="opConfirmarMover = true; opConfirmarQuitar = false" class="ml-2">
-              Mover a período actual
-            </vs-button>
-          </div>
+        <div class="aa-acciones" v-if="seleccionadas.length > 1">
+          <vs-button type="flat" color="danger" icon-pack="feather" icon="icon-trash-2"
+            @click="opConfirmarQuitar = true; opConfirmarMover = false">
+            Quitar todas
+          </vs-button>
+          <vs-button type="flat" color="primary" icon-pack="feather" icon="icon-refresh-cw"
+            @click="opConfirmarMover = true; opConfirmarQuitar = false">
+            Mover a período actual
+          </vs-button>
         </div>
 
         <!-- Confirmaciones -->
         <transition name="slide-fade">
-          <div v-if="opConfirmarQuitar" class="confirmation-card danger-card">
-            <div class="confirmation-content">
-              <vs-alert color="danger" icon-pack="feather" icon="icon-alert-triangle">
-                <h4 class="alert-title">¿Seguro desea QUITAR todas las asignaturas?</h4>
-                <p>Esta acción eliminará todas las asignaturas asignadas a {{ usuarioSelect.nombres }} {{ usuarioSelect.apellidos }}</p>
-              </vs-alert>
-              <div class="confirmation-actions mt-4">
-                <vs-button color="danger" icon-pack="feather" icon="icon-trash" @click="f_quitarTodo()">
-                  Sí, quitar todas
-                </vs-button>
-                <vs-button color="dark" type="flat" @click="opConfirmarQuitar = false" class="ml-2">
-                  Cancelar
-                </vs-button>
-              </div>
+          <div v-if="opConfirmarQuitar" class="aa-confirmar">
+            <vs-alert active="true" color="danger" icon-pack="feather" icon="icon-alert-triangle">
+              <h4 class="aa-alerta-titulo">¿Seguro desea QUITAR todas las asignaturas?</h4>
+              <p>Esta acción eliminará todas las asignaturas asignadas a {{ usuarioSelect.nombres }} {{ usuarioSelect.apellidos }}</p>
+            </vs-alert>
+            <div class="aa-acciones mt-4">
+              <vs-button color="danger" icon-pack="feather" icon="icon-trash" @click="f_quitarTodo()">
+                Sí, quitar todas
+              </vs-button>
+              <vs-button color="primary" type="flat" @click="opConfirmarQuitar = false">
+                Cancelar
+              </vs-button>
             </div>
           </div>
         </transition>
 
         <transition name="slide-fade">
-          <div v-if="opConfirmarMover" class="confirmation-card primary-card">
-            <div class="confirmation-content">
-              <vs-alert color="primary" icon-pack="feather" icon="icon-refresh-cw">
-                <h4 class="alert-title">¿Desea MOVER todas las asignaturas?</h4>
-                <p>Moverá todas las asignaturas de {{ usuarioSelect.nombres }} {{ usuarioSelect.apellidos }} al período {{ periodo.descripcion }}</p>
-              </vs-alert>
-              <div class="confirmation-actions mt-4">
-                <vs-button color="primary" icon-pack="feather" icon="icon-check" @click="moverPeriodoActual()">
-                  Sí, mover a {{ periodo.descripcion }}
-                </vs-button>
-                <vs-button color="dark" type="flat" @click="opConfirmarMover = false" class="ml-2">
-                  Cancelar
-                </vs-button>
-              </div>
+          <div v-if="opConfirmarMover" class="aa-confirmar">
+            <vs-alert active="true" color="primary" icon-pack="feather" icon="icon-refresh-cw">
+              <h4 class="aa-alerta-titulo">¿Desea MOVER todas las asignaturas?</h4>
+              <p>Moverá todas las asignaturas de {{ usuarioSelect.nombres }} {{ usuarioSelect.apellidos }} al período {{ periodo.descripcion }}</p>
+            </vs-alert>
+            <div class="aa-acciones mt-4">
+              <vs-button color="primary" icon-pack="feather" icon="icon-check" @click="moverPeriodoActual()">
+                Sí, mover a {{ periodo.descripcion }}
+              </vs-button>
+              <vs-button color="primary" type="flat" @click="opConfirmarMover = false">
+                Cancelar
+              </vs-button>
             </div>
           </div>
         </transition>
 
         <!-- Grid de asignaturas -->
-        <div v-if="seleccionadas.length > 0" class="asignaturas-grid mt-6">
-          <div v-for="(item, index) in seleccionadas" :key="index" class="asignatura-card">
+        <div v-if="seleccionadas.length > 0" class="aa-grid mt-6">
+          <vx-card v-for="(item, index) in seleccionadas" :key="index" class="aa-asig">
             <!-- Encabezado del card -->
-            <div class="card-header">
-              <div class="card-number">
-                <span class="numero">{{ index + 1 }}</span>
-              </div>
-              <div class="card-actions">
-                <vs-button @click="eliminaAsignacion(item)" size="small" color="danger" type="border"
-                  icon-pack="feather" icon="icon-trash" circle></vs-button>
-              </div>
+            <div class="aa-asig-cab">
+              <vs-chip color="primary" transparent>#{{ index + 1 }}</vs-chip>
+              <vs-button @click="eliminaAsignacion(item)" size="small" color="danger" type="border"
+                icon-pack="feather" icon="icon-trash" circle title="Quitar asignatura" aria-label="Quitar asignatura"></vs-button>
             </div>
 
             <!-- Contenido principal -->
-            <div class="card-body">
-              <div class="asignatura-info">
-                <h4 class="asignatura-title">{{ item.nombreasignatura }}</h4>
-                <div class="asignatura-meta">
-                  <span class="meta-item">
-                    <span class="feather icon-calendar mr-1"></span>
-                    {{ item.periodoescolar }}
-                  </span>
-                  <span class="meta-item">
-                    <span class="feather icon-clock mr-1"></span>
-                    {{ formatDate(item.updated_at) }}
-                  </span>
-                </div>
+            <h4 class="aa-asig-titulo">{{ item.nombreasignatura }}</h4>
+            <div class="aa-asig-meta">
+              <span class="aa-meta"><feather-icon icon="CalendarIcon" svgClasses="w-4 h-4" /> {{ item.periodoescolar }}</span>
+              <span class="aa-meta"><feather-icon icon="ClockIcon" svgClasses="w-4 h-4" /> {{ formatDate(item.updated_at) }}</span>
+            </div>
+
+            <!-- Unidades asignadas -->
+            <div v-if="item.tiene_unidades_asignadas && item.detalles_unidades_guardadas && item.detalles_unidades_guardadas.length > 0"
+              class="aa-unidades">
+              <p class="aa-unidades-titulo text-success"><feather-icon icon="CheckCircleIcon" svgClasses="w-4 h-4" /> {{ item.total_unidades_asignadas }} unidad(es) asignada(s)</p>
+              <ul class="aa-unidades-lista">
+                <li v-for="(unidad, idx) in item.detalles_unidades_guardadas" :key="idx">
+                  <feather-icon icon="CheckIcon" svgClasses="w-3 h-3" /> {{ unidad.label_unidad }}
+                </li>
+              </ul>
+            </div>
+
+            <!-- Botón para gestionar unidades -->
+            <vs-button :color="item.mostrandoUnidades ? 'dark' : 'primary'"
+              :icon="item.mostrandoUnidades ? 'icon-eye-off' : 'icon-activity'"
+              icon-pack="feather" type="border" class="w-full mt-3" size="small"
+              @click="toggleUnidades(item, index)">
+              {{ item.mostrandoUnidades ? 'Ocultar unidades' : 'Gestionar unidades' }}
+            </vs-button>
+
+            <!-- Sección de gestión de unidades -->
+            <div v-if="item.mostrandoUnidades" class="aa-gestion">
+              <!-- Estados de carga -->
+              <div v-if="item.cargandoUnidades">
+                <vs-progress indeterminate color="primary"></vs-progress>
+                <p class="aa-carga">Cargando unidades...</p>
               </div>
 
-              <!-- Unidades asignadas -->
-              <div v-if="item.tiene_unidades_asignadas && item.detalles_unidades_guardadas && item.detalles_unidades_guardadas.length > 0"
-                class="unidades-asignadas-section">
-                <div class="section-title-small">
-                  <span class="feather icon-check-circle text-success mr-2"></span>
-                  <span class="text-success font-semibold">{{ item.total_unidades_asignadas }} unidad(es) asignada(s)</span>
-                </div>
-                <div class="unidades-list">
-                  <div v-for="(unidad, idx) in item.detalles_unidades_guardadas" :key="idx" class="unidad-item">
-                    <span class="feather icon-check mr-2 text-xs"></span>
-                    <span class="unidad-text">{{ unidad.label_unidad }}</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Botón para gestionar unidades -->
-              <div class="unidades-action">
-                <vs-button :color="item.mostrandoUnidades ? 'dark' : 'primary'"
-                  :icon="item.mostrandoUnidades ? 'icon-eye-off' : 'icon-activity'"
-                  icon-pack="feather" type="border" class="w-full" size="small"
-                  @click="toggleUnidades(item, index)">
-                  {{ item.mostrandoUnidades ? 'Ocultar unidades' : 'Gestionar unidades' }}
+              <div v-else-if="item.errorCargaUnidades" class="aa-error">
+                <vs-alert active="true" color="danger" icon-pack="feather" icon="icon-alert-octagon">Error al cargar las unidades</vs-alert>
+                <vs-button size="small" type="flat" color="primary" @click="toggleUnidades(item, index)">
+                  Reintentar
                 </vs-button>
               </div>
 
-              <!-- Sección de gestión de unidades -->
-              <div v-if="item.mostrandoUnidades" class="gestion-unidades">
-                <!-- Estados de carga -->
-                <div v-if="item.cargandoUnidades" class="loading-state">
-                  <vs-progress indeterminate color="primary"></vs-progress>
-                  <p class="loading-text">Cargando unidades...</p>
-                </div>
+              <!-- Selector de unidades -->
+              <div v-else-if="item.unidadesDisponibles">
+                <v-select :options="item.unidadesDisponibles" :reduce="unidad => unidad.id"
+                  label="label_unidad" v-model="item.unidadesSeleccionadas"
+                  class="w-full mb-4" placeholder="Seleccionar unidades..." multiple :dir="$vs.rtl ? 'rtl' : 'ltr'">
+                  <template #header>
+                    <div class="aa-select-cab">
+                      <feather-icon icon="LayersIcon" svgClasses="w-4 h-4" />
+                      <span>Total unidades disponibles: {{ item.unidadesDisponibles.length }}</span>
+                    </div>
+                  </template>
+                </v-select>
 
-                <div v-else-if="item.errorCargaUnidades" class="error-state">
-                  <div class="error-content">
-                    <span class="feather icon-alert-octagon text-danger mr-2"></span>
-                    <span class="text-danger">Error al cargar las unidades</span>
-                  </div>
-                  <vs-button size="small" type="flat" color="dark" @click="toggleUnidades(item, index)">
-                    Reintentar
-                  </vs-button>
-                </div>
-
-                <!-- Selector de unidades -->
-                <div v-else-if="item.unidadesDisponibles" class="selector-unidades">
-                  <v-select :options="item.unidadesDisponibles" :reduce="unidad => unidad.id"
-                    label="label_unidad" v-model="item.unidadesSeleccionadas"
-                    class="custom-select mb-4" placeholder="Seleccionar unidades..." multiple>
-                    <template #header>
-                      <div class="select-header">
-                        <span class="feather icon-layers mr-2"></span>
-                        <span>Total unidades disponibles: {{ item.unidadesDisponibles.length }}</span>
-                      </div>
-                    </template>
-                  </v-select>
-
-                  <!-- Botón de guardar -->
-                  <vs-button v-if="mostrarBotonGuardar(item)" @click="guardarUnidades(item)"
-                    :color="getColorBoton(item)" size="small" class="mt-2 w-full"
-                    :disabled="estaDeshabilitadoGuardar(item)" :icon="getIconoBoton(item)" icon-pack="feather">
-                    {{ getTextoBoton(item) }}
-                  </vs-button>
-                </div>
+                <!-- Botón de guardar -->
+                <vs-button v-if="mostrarBotonGuardar(item)" @click="guardarUnidades(item)"
+                  :color="getColorBoton(item)" size="small" class="mt-2 w-full"
+                  :disabled="estaDeshabilitadoGuardar(item)" :icon="getIconoBoton(item)" icon-pack="feather">
+                  {{ getTextoBoton(item) }}
+                </vs-button>
               </div>
             </div>
-          </div>
+          </vx-card>
         </div>
 
         <!-- Estado vacío -->
-        <div v-else class="empty-state">
-          <div class="empty-content">
-            <span class="feather icon-book-open empty-icon"></span>
-            <h4 class="empty-title">No hay asignaturas asignadas</h4>
-            <p class="empty-description">Selecciona asignaturas de las áreas o series disponibles</p>
-          </div>
+        <div v-else class="aa-vacio">
+          <feather-icon icon="BookOpenIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
+          <h4 class="aa-vacio-titulo">No hay asignaturas asignadas</h4>
+          <p class="aa-vacio-texto">Selecciona asignaturas de las áreas o series disponibles</p>
         </div>
       </div>
-    </div>
+    </vx-card>
 
     <!-- Botones para ordenar -->
-    <div class="filters-section">
-      <vs-divider>
-        <div class="filter-title">Ordenar por</div>
-      </vs-divider>
-      <div class="filter-buttons">
-        <vs-button :type="xSeries ? 'gradient' : 'border'" :color="xSeries ? 'success' : 'dark'"
-          icon-pack="feather" :icon="xSeries ? 'icon-check' : 'icon-grid'"
-          @click="activar('series')" class="filter-btn">
-          Series
-        </vs-button>
-        <vs-button :type="xAreas ? 'gradient' : 'border'" :color="xAreas ? 'success' : 'dark'"
-          icon-pack="feather" :icon="xAreas ? 'icon-check' : 'icon-layers'"
-          @click="activar('areas')" class="filter-btn ml-2">
-          Áreas
-        </vs-button>
-      </div>
+    <vs-divider>Ordenar por</vs-divider>
+    <div class="aa-orden">
+      <vs-button :type="xSeries ? 'gradient' : 'border'" :color="xSeries ? 'success' : 'dark'"
+        icon-pack="feather" :icon="xSeries ? 'icon-check' : 'icon-grid'"
+        @click="activar('series')">
+        Series
+      </vs-button>
+      <vs-button :type="xAreas ? 'gradient' : 'border'" :color="xAreas ? 'success' : 'dark'"
+        icon-pack="feather" :icon="xAreas ? 'icon-check' : 'icon-layers'"
+        @click="activar('areas')">
+        Áreas
+      </vs-button>
     </div>
 
     <div class="vx-col sm:w-full text-right mb-4">
@@ -226,42 +181,28 @@
       <vs-divider color="primary">Áreas ( {{ area.length }} )</vs-divider>
 
       <!-- Lista de áreas con toggles -->
-      <div class="areas-list mt-3">
-        <div class="area-item" v-for="(listItem, areaIndex) in area" :key="listItem.id || areaIndex">
+      <div class="aa-lista mt-3">
+        <vx-card class="aa-nivel" v-for="(listItem, areaIndex) in area" :key="listItem.id || areaIndex">
           <!-- Cabecera del área -->
-          <div class="toggle-header area-header elegant-area-header" @click="toggleArea(areaIndex)">
-            <div class="toggle-title area-title">
-              <span class="feather icon-folder mr-2"></span>
-              {{ listItem.name }}
-            </div>
-            <div class="toggle-icon-wrapper area-meta">
-              <span class="badge-light">{{ countChildren(listItem) }} libros</span>
-              <span class="feather chevron-icon ml-3"
-                :class="openAreas[areaIndex] ? 'icon-chevron-down' : 'icon-chevron-right'"></span>
-            </div>
-          </div>
+          <vs-button class="aa-cab" type="flat" color="primary" icon-pack="feather" :icon="openAreas[areaIndex] ? 'icon-chevron-down' : 'icon-chevron-right'"
+            :aria-expanded="String(!!openAreas[areaIndex])" @click="toggleArea(areaIndex)">
+            {{ listItem.name }} · {{ countChildren(listItem) }} libros
+          </vs-button>
 
           <!-- Contenido del área -->
-          <div class="toggle-content area-body" v-show="openAreas[areaIndex]">
+          <div class="aa-cuerpo" v-show="openAreas[areaIndex]">
             <template v-if="Object.keys(groupBySerie(listItem.children)).length > 1">
               <div v-for="(itemsSerie, serieName) in groupBySerie(listItem.children)"
-                :key="serieName || '__sin_serie__'" class="serie-block mb-3">
-                <div class="toggle-header serie-header elegant-serie-header" @click="toggleSerieEnArea(areaIndex, serieName)">
-                  <div class="toggle-title serie-title">
-                    <span class="feather icon-book mr-2"></span>
-                    {{ serieName || 'Sin serie' }}
-                    <small class="serie-count">({{ itemsSerie.length }})</small>
-                  </div>
-                  <div class="toggle-icon-wrapper">
-                    <span class="feather chevron-icon"
-                      :class="getSerieOpenState(areaIndex, serieName) ? 'icon-chevron-down' : 'icon-chevron-right'"></span>
-                  </div>
-                </div>
+                :key="serieName || '__sin_serie__'" class="aa-subnivel">
+                <vs-button class="aa-cab" type="flat" color="primary" icon-pack="feather" :icon="getSerieOpenState(areaIndex, serieName) ? 'icon-chevron-down' : 'icon-chevron-right'"
+                  :aria-expanded="String(getSerieOpenState(areaIndex, serieName))" @click="toggleSerieEnArea(areaIndex, serieName)">
+                  {{ serieName || 'Sin serie' }} ({{ itemsSerie.length }})
+                </vs-button>
                 <transition name="slide-fade">
-                  <div v-show="getSerieOpenState(areaIndex, serieName)" class="toggle-content serie-content pt-2 px-2">
-                    <div class="libros-grid">
+                  <div v-show="getSerieOpenState(areaIndex, serieName)" class="aa-cuerpo">
+                    <div class="aa-libros">
                       <vs-button v-for="(asig, i) in itemsSerie" :key="asig.id || i" type="border" color="primary"
-                        class="libro-btn" @click="agregaAsignacion(asig)" icon-pack="feather" icon="icon-plus">
+                        class="aa-libro" @click="agregaAsignacion(asig)" icon-pack="feather" icon="icon-plus">
                         {{ asig.name }}
                       </vs-button>
                     </div>
@@ -270,15 +211,15 @@
               </div>
             </template>
             <template v-else>
-              <div class="libros-grid">
+              <div class="aa-libros">
                 <vs-button v-for="(asig, i) in listItem.children" :key="asig.id || i" type="border" color="primary"
-                  class="libro-btn" @click="agregaAsignacion(asig)" icon-pack="feather" icon="icon-plus">
+                  class="aa-libro" @click="agregaAsignacion(asig)" icon-pack="feather" icon="icon-plus">
                   {{ asig.name }}
                 </vs-button>
               </div>
             </template>
           </div>
-        </div>
+        </vx-card>
       </div>
     </div>
 
@@ -286,41 +227,27 @@
     <div v-if="xSeries" class="m-2">
       <vs-divider color="primary">Series</vs-divider>
 
-      <div v-for="(areasPorSerie, serieName) in groupBySerieArea(area)" :key="serieName" class="mb-4">
+      <vx-card v-for="(areasPorSerie, serieName) in groupBySerieArea(area)" :key="serieName" class="aa-nivel">
         <!-- Cabecera de serie -->
-        <div class="toggle-header elegant-serie-main-header" @click="toggleSerieGlobal(serieName)">
-          <div class="toggle-title">
-            <span class="feather icon-book mr-2"></span>
-            <strong>{{ serieName }}</strong>
-            <span class="ml-2 badge-light">{{ countItemsInSerie(areasPorSerie) }} libros</span>
-          </div>
-          <div class="toggle-icon-wrapper">
-            <span class="feather chevron-icon"
-              :class="openSeriesGlobal[serieName] ? 'icon-chevron-down' : 'icon-chevron-right'"></span>
-          </div>
-        </div>
+        <vs-button class="aa-cab" type="flat" color="primary" icon-pack="feather" :icon="openSeriesGlobal[serieName] ? 'icon-chevron-down' : 'icon-chevron-right'"
+          :aria-expanded="String(!!openSeriesGlobal[serieName])" @click="toggleSerieGlobal(serieName)">
+          {{ serieName }} · {{ countItemsInSerie(areasPorSerie) }} libros
+        </vs-button>
 
         <!-- Contenido de la serie -->
-        <div class="toggle-content" v-show="openSeriesGlobal[serieName]">
+        <div class="aa-cuerpo" v-show="openSeriesGlobal[serieName]">
           <!-- Áreas dentro de la serie -->
-          <div v-for="(libros, areaName) in areasPorSerie" :key="areaName" class="mb-3 pl-3">
+          <div v-for="(libros, areaName) in areasPorSerie" :key="areaName" class="aa-subnivel">
             <!-- Cabecera de área dentro de serie -->
-            <div class="toggle-header sub-toggle-header elegant-sub-header" @click="toggleAreaEnSerie(serieName, areaName)">
-              <div class="toggle-title">
-                <span class="feather icon-folder mr-2"></span>
-                {{ areaName }}
-                <span class="ml-2 badge-light">{{ libros.length }} libros</span>
-              </div>
-              <div class="toggle-icon-wrapper">
-                <span class="feather chevron-icon"
-                  :class="getAreaInSerieOpenState(serieName, areaName) ? 'icon-chevron-down' : 'icon-chevron-right'"></span>
-              </div>
-            </div>
+            <vs-button class="aa-cab" type="flat" color="primary" icon-pack="feather" :icon="getAreaInSerieOpenState(serieName, areaName) ? 'icon-chevron-down' : 'icon-chevron-right'"
+              :aria-expanded="String(getAreaInSerieOpenState(serieName, areaName))" @click="toggleAreaEnSerie(serieName, areaName)">
+              {{ areaName }} · {{ libros.length }} libros
+            </vs-button>
 
             <!-- Lista de libros -->
-            <div class="toggle-content" v-show="getAreaInSerieOpenState(serieName, areaName)">
-              <div class="libros-grid">
-                <vs-button v-for="(libro, i) in libros" :key="libro.id || i" type="border" color="primary" class="libro-btn"
+            <div class="aa-cuerpo" v-show="getAreaInSerieOpenState(serieName, areaName)">
+              <div class="aa-libros">
+                <vs-button v-for="(libro, i) in libros" :key="libro.id || i" type="border" color="primary" class="aa-libro"
                   @click="agregaAsignacion(libro)" icon-pack="feather" icon="icon-plus">
                   {{ libro.name }}
                 </vs-button>
@@ -328,10 +255,11 @@
             </div>
           </div>
         </div>
-      </div>
+      </vx-card>
     </div>
   </div>
 </template>
+
 <script>
 import vSelect from 'vue-select'
 
@@ -596,6 +524,19 @@ export default {
 
     eliminaAsignacion(item) {
       let me = this
+      me.$vs.dialog({
+        type: 'confirm',
+        color: 'danger',
+        title: 'Quitar asignatura',
+        text: '¿Seguro que quieres quitar «' + (item.nombreasignatura || 'esta asignatura') + '»? Esta acción no se puede deshacer.',
+        acceptText: 'Quitar',
+        cancelText: 'Cancelar',
+        accept: () => me.confirmarEliminaAsignacion(item)
+      })
+    },
+
+    confirmarEliminaAsignacion(item) {
+      let me = this
       me.$vs && me.$vs.loading && me.$vs.loading()
 
       this.$http.get(this.$server_url + "eliminaAsignacion/" + item.idasignado)
@@ -809,814 +750,47 @@ export default {
 </script>
 
 <style scoped>
-/* Estilos generales */
-.section-header {
-  margin: 2rem 0 1rem 0;
-}
-
-.section-title-text {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #2d3748;
-}
-
-.badge-count {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  padding: 0.25rem 0.75rem;
-  border-radius: 20px;
-  font-size: 0.9rem;
-  margin-left: 0.5rem;
-}
-
-/* Card elegante para asignaturas */
-.card-elegant {
-  border: none;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
-  margin-bottom: 2rem;
-  background: white;
-}
-
-.elegant-header {
-  background: linear-gradient(135deg, #6ea0c8 0%, #e3f2fd 100%);
-  color: #0d47a1;
-  padding: 1.25rem 1.5rem;
-  border-bottom: none;
-  border-radius: 10px 10px 0 0;
-  font-weight: 600;
-  border: 1px solid #bbdefb;
-}
-
-.elegant-header:hover {
-  background: linear-gradient(135deg, #90caf9 0%, #bbdefb 100%);
-  border-color: #90caf9;
-}
-.elegant-header .toggle-title {
-  font-size: 1.1rem;
-  font-weight: 500;
-}
-
-.elegant-header .toggle-icon {
-  color: white;
-}
-
-.badge-light {
-  background: rgba(255, 255, 255, 0.2);
-  color: rgb(28, 22, 22);
-  padding: 0.2rem 0.6rem;
-  border-radius: 12px;
-  font-size: 0.85rem;
-  margin-left: 0.5rem;
-}
-
-.elegant-content {
-  padding: 1.5rem;
-}
-
-/* Acciones globales */
-.global-actions {
-  background: #f8fafc;
-  border-radius: 8px;
-  padding: 1rem;
-  margin-bottom: 1.5rem;
-}
-
-.action-buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-}
-
-/* Cards de confirmación */
-.confirmation-card {
-  border-radius: 10px;
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
-  animation: slideIn 0.3s ease-out;
-}
-
-.danger-card {
-  background: linear-gradient(135deg, #fed7d7 0%, #feb2b2 100%);
-  border: 1px solid #fc8181;
-}
-
-.primary-card {
-  background: linear-gradient(135deg, #bee3f8 0%, #90cdf4 100%);
-  border: 1px solid #63b3ed;
-}
-
-.confirmation-content {
-  max-width: 600px;
-  margin: 0 auto;
-}
-
-.alert-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
-}
-
-.confirmation-actions {
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-}
-
-/* Grid de asignaturas */
-.asignaturas-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-  gap: 1.5rem;
-  margin-top: 1rem;
-}
-
-.asignatura-card {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-  border: 1px solid #e2e8f0;
-  transition: all 0.3s ease;
-  overflow: hidden;
-  position: relative;
-}
-
-.asignatura-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
-  border-color: #cbd5e0;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 1.25rem;
-  background: linear-gradient(135deg, #f6f9fc 0%, #edf2f7 100%);
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.card-number {
-  width: 32px;
-  height: 32px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.numero {
-  color: white;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-
-.card-actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.card-body {
-  padding: 1.25rem;
-}
-
-.asignatura-info {
-  margin-bottom: 1.25rem;
-}
-
-.asignatura-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #2d3748;
-  margin-bottom: 0.75rem;
-  line-height: 1.4;
-}
-
-.asignatura-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  font-size: 0.85rem;
-  color: #718096;
-}
-
-.meta-item {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-/* Unidades asignadas */
-.unidades-asignadas-section {
-  background: #f0fff4;
-  border-radius: 8px;
-  padding: 1rem;
-  margin-bottom: 1rem;
-  border: 1px solid #c6f6d5;
-}
-
-.section-title-small {
-  display: flex;
-  align-items: center;
-  margin-bottom: 0.75rem;
-  font-size: 0.9rem;
-}
-
-.unidades-list {
-  max-height: 120px;
-  overflow-y: auto;
-}
-
-.unidad-item {
-  display: flex;
-  align-items: center;
-  padding: 0.5rem 0.75rem;
-  background: white;
-  border-radius: 6px;
-  margin-bottom: 0.5rem;
-  border: 1px solid #e2e8f0;
-  font-size: 0.85rem;
-}
-
-.unidad-item:last-child {
-  margin-bottom: 0;
-}
-
-.unidad-text {
-  color: #4a5568;
-}
-
-/* Gestión de unidades */
-.unidades-action {
-  margin: 1rem 0;
-}
-
-.gestion-unidades {
-  animation: fadeIn 0.3s ease-out;
-}
-
-.loading-state {
-  text-align: center;
-  padding: 1.5rem;
-}
-
-.loading-text {
-  margin-top: 0.75rem;
-  color: #718096;
-  font-size: 0.9rem;
-}
-
-.error-state {
-  background: #fed7d7;
-  border-radius: 8px;
-  padding: 1rem;
-  text-align: center;
-}
-
-.error-content {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 0.75rem;
-}
-
-.selector-unidades {
-  animation: slideInUp 0.3s ease-out;
-}
-
-.custom-select {
-  border-radius: 8px;
-}
-
-.select-header {
-  padding: 0.75rem;
-  background: #f7fafc;
-  border-bottom: 1px solid #e2e8f0;
-  font-size: 0.9rem;
-  color: #4a5568;
-  display: flex;
-  align-items: center;
-}
-
-/* Estado vacío */
-.empty-state {
-  text-align: center;
-  padding: 3rem 1.5rem;
-}
-
-.empty-content {
-  max-width: 300px;
-  margin: 0 auto;
-}
-
-.empty-icon {
-  font-size: 4rem;
-  color: #cbd5e0;
-  margin-bottom: 1.5rem;
-  display: block;
-}
-
-.empty-title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: #4a5568;
-  margin-bottom: 0.5rem;
-}
-
-.empty-description {
-  color: #a0aec0;
-  font-size: 0.95rem;
-}
-
-/* Filtros */
-.filters-section {
-  margin: 2rem 0;
-}
-
-.filter-title {
-  font-size: 1.1rem;
-  font-weight: 500;
-  color: #4a5568;
-  padding: 0 1rem;
-}
-
-.filter-buttons {
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
-.filter-btn {
-  min-width: 120px;
-}
-
-/* Áreas y series elegantes */
-.elegant-area-header {
-  background: linear-gradient(135deg, #edf2f7 0%, #e2e8f0 100%);
-  border: none;
-  border-radius: 8px;
-  margin-bottom: 0.5rem;
-}
-
-.elegant-area-header:hover {
-  background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e0 100%);
-}
-
-.elegant-serie-header {
-  background: #f7fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-}
-
-.elegant-serie-header:hover {
-  background: #edf2f7;
-}
-
-.elegant-serie-main-header {
-  background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
-  border: 1px solid #bbdefb;
-  border-radius: 8px;
-  color: #1a237e;
-  font-weight: 600;
-}
-
-.elegant-serie-main-header:hover {
-  background: linear-gradient(135deg, #bbdefb 0%, #90caf9 100%);
-  border-color: #90caf9;
-  box-shadow: 0 4px 12px rgba(144, 202, 249, 0.3);
-  transform: translateY(-1px);
-  transition: all 0.2s ease;
-}
-.elegant-sub-header {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-}
-
-.libros-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 0.75rem;
-  padding: 0.5rem 0;
-}
-
-.libro-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  transition: all 0.2s ease;
-  text-align: left;
-  white-space: normal;
-  height: auto;
-  min-height: 44px;
-}
-
-.libro-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
-}
-
-/* Animaciones */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideInUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.slide-fade-enter-active {
-  transition: all 0.3s ease;
-}
-.slide-fade-leave-active {
-  transition: all 0.3s cubic-bezier(1, 0.5, 0.8, 1);
-}
-.slide-fade-enter,
-.slide-fade-leave-to {
-  transform: translateY(-10px);
-  opacity: 0;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .asignaturas-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .libros-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  }
-
-  .action-buttons {
-    flex-direction: column;
-  }
-
-  .confirmation-actions {
-    flex-direction: column;
-  }
-
-  .filter-buttons {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .filter-btn {
-    width: 100%;
-    max-width: 200px;
-  }
-}
-
-@media (max-width: 480px) {
-  .asignatura-meta {
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .libros-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Contenedor para iconos chevron */
-.toggle-icon-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  margin-left: 12px;
-}
-
-/* Iconos chevron mejorados */
-.chevron-icon {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: inherit;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-}
-
-/* Chevron en headers de áreas/series */
-.elegant-area-header .chevron-icon {
-  color: #4a5568;
-  font-size: 1.2rem;
-}
-
-.elegant-serie-header .chevron-icon {
-  color: #718096;
-  font-size: 1.1rem;
-}
-
-.elegant-serie-main-header .chevron-icon {
-  color: white;
-  font-size: 1.2rem;
-}
-
-.elegant-sub-header .chevron-icon {
-  color: #4a5568;
-  font-size: 1.1rem;
-}
-
-/* Animación de rotación para chevron */
-.toggle-header:hover .chevron-icon {
-  transform: scale(1.1);
-}
-
-.toggle-header .chevron-icon.icon-chevron-down {
-  transform: rotate(0deg);
-}
-
-.toggle-header .chevron-icon.icon-chevron-up {
-  transform: rotate(180deg);
-}
-
-.toggle-header .chevron-icon.icon-chevron-right {
-  transform: rotate(0deg);
-}
-
-.toggle-header:hover .chevron-icon.icon-chevron-right {
-  transform: translateX(2px) scale(1.1);
-}
-
-.toggle-header:hover .chevron-icon.icon-chevron-down {
-  transform: translateY(2px) scale(1.1);
-}
-
-/* Estilos generales mejorados */
-.toggle-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px;
-  cursor: pointer;
-  user-select: none;
-  transition: all 0.2s ease;
-}
-
-.toggle-title {
-  display: flex;
-  align-items: center;
-  flex: 1;
-}
-
-/* Áreas específicas */
-.area-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.badge-light {
-  background: rgba(255, 255, 255, 0.15);
-  color: rgb(28,22,22);
-  padding: 0.25rem 0.75rem;
-  border-radius: 12px;
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.elegant-area-header .badge-light {
-  background: rgba(74, 85, 104, 0.1);
-  color: #4a5568;
-}
-
-.elegant-serie-main-header .badge-light {
-  background: rgba(255, 255, 255, 0.2);
-  color: rgb(28,22,22);
-}
-
-.elegant-sub-header .badge-light {
-  background: rgba(74, 85, 104, 0.08);
-  color: #4a5568;
-}
-
-/* Mejoras en espaciado y alineación */
-.area-header .toggle-title {
-  align-items: center;
-}
-
-.serie-header .toggle-title {
-  align-items: center;
-}
-
-.serie-count {
-  margin-left: 8px;
-  color: #718096;
-  font-size: 0.9rem;
-  font-weight: normal;
-}
-
-/* Responsive para iconos */
-@media (max-width: 768px) {
-  .toggle-icon-wrapper {
-    margin-left: 8px;
-    min-width: 20px;
-  }
-
-  .chevron-icon {
-    font-size: 1rem;
-    width: 18px;
-    height: 18px;
-  }
-
-  .area-meta {
-    gap: 8px;
-  }
-}
-
-/* Estilos generales (mantener los anteriores) */
-.section-header {
-  margin: 2rem 0 1rem 0;
-}
-
-.section-title-text {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #2d3748;
-}
-
-.badge-count {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  padding: 0.25rem 0.75rem;
-  border-radius: 20px;
-  font-size: 0.9rem;
-  margin-left: 0.5rem;
-}
-
-.card-elegant {
-  border: none;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
-  margin-bottom: 2rem;
-  background: white;
-}
-
-.elegant-header {
-  /* background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); */
-  color: white;
-  padding: 1.25rem 1.5rem;
-  border-bottom: none;
-}
-
-.elegant-header:hover {
-  background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
-}
-
-.elegant-header .toggle-title {
-  font-size: 1.1rem;
-  font-weight: 500;
-}
-
-.elegant-content {
-  padding: 1.5rem;
-}
-
-/* Resto de estilos (mantener igual que antes) */
-.global-actions {
-  background: #f8fafc;
-  border-radius: 8px;
-  padding: 1rem;
-  margin-bottom: 1.5rem;
-}
-
-.action-buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-}
-
-.confirmation-card {
-  border-radius: 10px;
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
-  animation: slideIn 0.3s ease-out;
-}
-
-/* ... mantener el resto de los estilos existentes ... */
-
-/* Animaciones mejoradas */
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.slide-fade-enter-active {
-  transition: all 0.3s ease;
-}
-.slide-fade-leave-active {
-  transition: all 0.3s cubic-bezier(1, 0.5, 0.8, 1);
-}
-.slide-fade-enter,
-.slide-fade-leave-to {
-  transform: translateY(-10px);
-  opacity: 0;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .toggle-header {
-    padding: 10px 12px;
-  }
-
-  .elegant-header {
-    padding: 1rem 1.25rem;
-  }
-
-  .action-buttons {
-    flex-direction: column;
-  }
-
-  .confirmation-actions {
-    flex-direction: column;
-  }
-}
-
-@media (max-width: 480px) {
-  .toggle-title {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .area-meta {
-    margin-top: 4px;
-    width: 100%;
-    justify-content: space-between;
-  }
-}
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .section-title-text { color: #ebeefd; }
-body.theme-dark .card-elegant { background: #171e49; }
-body.theme-dark .elegant-header { color: hsl(216,75%,74%); border: 1px solid hsla(207,70%,60%,.45); }
-body.theme-dark .elegant-header:hover { border-color: hsla(207,70%,60%,.45); }
-body.theme-dark .global-actions { background: #1b2252; }
-body.theme-dark .danger-card { border: 1px solid hsla(0,70%,60%,.45); }
-body.theme-dark .asignatura-card { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .asignatura-card:hover { border-color: #414561; }
-body.theme-dark .card-header { border-bottom: 1px solid #414561; }
-body.theme-dark .asignatura-title { color: #ebeefd; }
-body.theme-dark .asignatura-meta { color: #c2c6dc; }
-body.theme-dark .unidades-asignadas-section { background: hsla(136,100%,60%,.16); border: 1px solid hsla(139,70%,60%,.45); }
-body.theme-dark .unidad-item { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .unidad-text { color: #c2c6dc; }
-body.theme-dark .loading-text { color: #c2c6dc; }
-body.theme-dark .error-state { background: hsla(0,95%,60%,.16); }
-body.theme-dark .select-header { background: #1b2252; border-bottom: 1px solid #414561; color: #c2c6dc; }
-body.theme-dark .empty-icon { color: #9aa3c7; }
-body.theme-dark .empty-title { color: #c2c6dc; }
-body.theme-dark .empty-description { color: #9aa3c7; }
-body.theme-dark .filter-title { color: #c2c6dc; }
-body.theme-dark .elegant-serie-header { background: #1b2252; border: 1px solid #414561; }
-body.theme-dark .elegant-serie-header:hover { background: #222a5c; }
-body.theme-dark .elegant-serie-main-header { border: 1px solid hsla(207,70%,60%,.45); color: hsl(235,75%,74%); }
-body.theme-dark .elegant-serie-main-header:hover { border-color: hsla(207,70%,60%,.45); }
-body.theme-dark .elegant-sub-header { background: #1b2252; border: 1px solid #414561; }
-body.theme-dark .elegant-area-header .chevron-icon { color: #c2c6dc; }
-body.theme-dark .elegant-serie-header .chevron-icon { color: #c2c6dc; }
-body.theme-dark .elegant-sub-header .chevron-icon { color: #c2c6dc; }
-body.theme-dark .elegant-area-header .badge-light { color: #c2c6dc; }
-body.theme-dark .elegant-sub-header .badge-light { color: #c2c6dc; }
-body.theme-dark .serie-count { color: #c2c6dc; }
-body.theme-dark .section-title-text { color: #ebeefd; }
-body.theme-dark .card-elegant { background: #171e49; }
-body.theme-dark .global-actions { background: #1b2252; }
-/* ==== fin modo oscuro ==== */
+/* Solo acomodo (flex/grid/espaciado); el aspecto lo ponen los componentes Vuexy */
+.aa-titulo { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.25rem; font-weight: 600; }
+.aa-bloque { margin-top: 12px; }
+.aa-nivel { margin-bottom: 12px; }
+.aa-cab { display: flex; justify-content: flex-start; width: 100%; text-align: left; }
+.aa-cab >>> .vs-button-text { white-space: normal; font-weight: 600; }
+.aa-cuerpo { padding-top: 12px; }
+.aa-subnivel { margin: 8px 0 8px 12px; }
+.aa-lista { display: flex; flex-direction: column; }
+.aa-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.aa-confirmar { margin: 12px 0; }
+.aa-alerta-titulo { margin: 0 0 4px; font-size: 1rem; font-weight: 600; }
+
+/* Asignaturas ya asignadas */
+.aa-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.aa-asig { margin: 0; }
+.aa-asig-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.aa-asig-titulo { margin: 0 0 6px; font-size: 1rem; font-weight: 600; }
+.aa-asig-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; opacity: 0.8; }
+.aa-meta { display: inline-flex; align-items: center; gap: 4px; }
+.aa-unidades { margin-top: 12px; }
+.aa-unidades-titulo { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 0.85rem; font-weight: 600; }
+.aa-unidades-lista { display: flex; flex-direction: column; gap: 4px; max-height: 160px; margin: 0; padding: 0; overflow-y: auto; list-style: none; font-size: 0.8rem; }
+.aa-unidades-lista li { display: flex; align-items: center; gap: 6px; }
+.aa-gestion { margin-top: 12px; }
+.aa-carga { margin: 8px 0 0; font-size: 0.85rem; text-align: center; opacity: 0.7; }
+.aa-error { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.aa-select-cab { display: flex; align-items: center; gap: 6px; padding: 8px 12px; font-size: 0.8rem; font-weight: 600; }
+.aa-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 12px; text-align: center; }
+.aa-vacio-titulo { margin: 0; font-weight: 600; }
+.aa-vacio-texto { margin: 0; font-size: 0.875rem; opacity: 0.7; }
+
+/* Ordenar y libros disponibles */
+.aa-orden { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
+.aa-libros { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem; padding: 0.5rem 0; }
+.aa-libro { display: flex; align-items: center; justify-content: space-between; height: auto; min-height: 44px; text-align: left; white-space: normal; }
+
+.slide-fade-enter-active { transition: all 0.25s ease; }
+.slide-fade-leave-active { transition: all 0.2s ease; }
+.slide-fade-enter, .slide-fade-leave-to { opacity: 0; transform: translateY(-8px); }
+
+@media (min-width: 768px) { .aa-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1280px) { .aa-grid { grid-template-columns: repeat(3, 1fr); } }
 </style>

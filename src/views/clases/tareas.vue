@@ -1,7 +1,7 @@
 <template>
 <div>
     <div class="demo-alignment">
-        <vs-button @click="activePrompt = true" color="dark">Agregar tareas</vs-button>
+        <vs-button @click="activePrompt = true" color="primary">Agregar tareas</vs-button>
         <vs-prompt title="Tarea Nueva" @cancel="idlibro=''" @accept="acceptAlert" @close="close" :active.sync="activePrompt">
             <div class="con-exemple-prompt">
                 <span>Asignatura</span>
@@ -15,7 +15,7 @@
         </vs-prompt>
     </div>
     <div>
-        <vs-table max-items="10" search pagination :data="listaTareas">
+        <vs-table max-items="10" search pagination no-data-text="No hay tareas para mostrar" :data="listaTareas">
             <template slot="thead">
                 <vs-th >Nombre</vs-th>
                 <vs-th sort-key="descripcion">Descripción</vs-th>

@@ -303,6 +303,9 @@ export default {
             if (s.tipo_ruta == 2) {
                 // Ruta Prolipa / HTML propio: se abre en la página embebida, como siempre
                 localStorage.setItem('simulador_url', s.link)
+                localStorage.setItem('simulador_nombre', s.nombre || '')
+                localStorage.setItem('simulador_asignatura', s.nombreasignatura || '')
+                localStorage.setItem('simulador_tutorial', this.tieneTutorial(s) ? s.link_tutorial : '')
                 window.open('/admin/simulador/ruta', '_blank')
             } else {
                 window.open(s.link, '_blank', 'noopener')

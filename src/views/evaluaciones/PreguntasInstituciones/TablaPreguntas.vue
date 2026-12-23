@@ -4,7 +4,7 @@
       <template slot="header">
         <div class="flex">
           <vs-chip class="mr-3">Cantidad {{ arrayPreguntas.length }}</vs-chip>
-          <vs-button type="border" color="dark" @click="asignarPreguntas();" icon="check" v-if="btnAsignar == 1 && pregSelected.length > 0">Asignar Preguntas</vs-button>
+          <vs-button type="border" color="primary" @click="asignarPreguntas();" icon="check" v-if="btnAsignar == 1 && pregSelected.length > 0">Asignar Preguntas</vs-button>
         </div>
       </template>
       <template slot="thead">

@@ -322,8 +322,8 @@ export default {
       me.$vs.dialog({
         type: 'confirm',
         color: 'danger',
-        title: `Confirm`,
-        text: 'Estas seguro/a de cambiar de estado el ticket.',
+        title: `Confirmar`,
+        text: '¿Seguro que quieres cambiar el estado del ticket?',
         accept: me.cerrarTicket
       })
     },

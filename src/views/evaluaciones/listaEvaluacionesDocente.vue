@@ -62,7 +62,7 @@
                         </vs-td>
                         <vs-td>
                             <vs-button size="large" radius icon-pack="feather" icon="icon-edit"
-                                @click="f_edita_evaluacion(evaluacion);" color="success" type="line"></vs-button>
+                                @click="f_edita_evaluacion(evaluacion);" color="primary" type="line"></vs-button>
                         </vs-td>
                     </vs-tr>
                 </template>

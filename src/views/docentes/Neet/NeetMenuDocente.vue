@@ -12,11 +12,11 @@
         :setidasignatura="setidasignatura"
         :setnombreasignatura="setnombreasignatura"
       />
-      <div v-else class="nm-vacio">
-        <span class="nm-vacio-icono"><feather-icon icon="HeartIcon" svgClasses="w-6 h-6" /></span>
+      <vx-card v-else class="nm-vacio">
+        <feather-icon icon="HeartIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
         <p class="nm-vacio-titulo">Aún no tienes material asignado</p>
         <p class="nm-vacio-texto">Cuando se te asignen documentos de necesidades educativas, los verás aquí para compartirlos con tus cursos.</p>
-      </div>
+      </vx-card>
     </div>
   </div>
 </template>
@@ -63,17 +63,11 @@ export default {
 </script>
 
 <style scoped>
+/* Solo acomodo: la tarjeta vacía es de Vuexy */
 .nm { max-width: 1100px; }
-.nm-aviso { padding: 24px; text-align: center; font-size: 0.875rem; color: #64748b; }
-.nm-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 16px; background: #fff; }
-.nm-vacio-icono { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: #f5f3ff; color: #7c3aed; }
-.nm-vacio-titulo { margin: 0; font-weight: 600; color: #334155; }
-.nm-vacio-texto { margin: 0; max-width: 420px; font-size: 0.875rem; color: #64748b; }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .nm-aviso { color: #c2c6dc; }
-body.theme-dark .nm-vacio { border: 1px dashed #414561; background: #171e49; }
-body.theme-dark .nm-vacio-icono { background: hsla(250,100%,60%,.16); color: hsl(262,75%,74%); }
-body.theme-dark .nm-vacio-titulo { color: #ebeefd; }
-body.theme-dark .nm-vacio-texto { color: #c2c6dc; }
-/* ==== fin modo oscuro ==== */
+.nm-aviso { padding: 24px; text-align: center; font-size: 0.875rem; opacity: 0.7; }
+.nm-vacio { text-align: center; }
+.nm-vacio >>> .vx-card__body { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; }
+.nm-vacio-titulo { margin: 0; font-weight: 600; }
+.nm-vacio-texto { margin: 0; max-width: 420px; font-size: 0.875rem; opacity: 0.75; }
 </style>

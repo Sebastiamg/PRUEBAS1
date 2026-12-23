@@ -29,7 +29,7 @@
                 <vs-td :data="tr.idInstitucion">
                     <div class="flex">
                         <vs-button type="border" size="small" icon-pack="feather" icon="icon-info" class="mr-2" color="primary"></vs-button>
-                        <vs-button type="border" size="small" icon-pack="feather" icon="icon-edit" class="mr-2" color="success" @click="getEditar(tr)"></vs-button>
+                        <vs-button type="border" size="small" icon-pack="feather" icon="icon-edit" class="mr-2" color="primary" @click="getEditar(tr)"></vs-button>
                         <vs-button type="border" size="small" icon-pack="feather" icon="icon-trash" class="mr-2" color="danger"></vs-button>
                     </div>
                 </vs-td>

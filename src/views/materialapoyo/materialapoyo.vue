@@ -1,26 +1,28 @@
 <template>
 <div class="vx-col md:w-full w-full mb-base">
     <vs-popup title="Asignar a un curso" :active.sync="modalCursosEnvioLink">
-        <p v-if="verTipoModal===true && nombrematerial" class="ma-pop-guia">Elige el curso al que quieres asignar «{{ nombrematerial }}».</p>
-        <div v-if="!cursosDocente.length" class="ma-pop-vacio">No tienes cursos creados para este libro.</div>
-        <ul v-else class="ma-cursos">
-            <li v-for="(item,$index) in cursosDocente" :key="$index" class="ma-curso">
-                <span class="ma-curso-icono"><feather-icon icon="FolderIcon" svgClasses="w-5 h-5" /></span>
-                <span class="ma-curso-txt"><b>{{ item.nombre }}</b><small>{{ item.codigo }}</small></span>
-                <button v-if="verTipoModal===true" type="button" class="ma-btn ma-btn-mini" @click="asignarCurso(item)">Asignar</button>
-                <button v-if="verTipoModal===false" type="button" class="ma-btn-sec ma-btn-mini" @click="modalCursosEnvioLink=false; verCalificaciones(item)">Ver calificaciones</button>
-            </li>
-        </ul>
+        <div v-if="modalCursosEnvioLink">
+            <p v-if="verTipoModal===true && nombrematerial" class="ma-pop-guia">Elige el curso al que quieres asignar «{{ nombrematerial }}».</p>
+            <vs-alert v-if="!cursosDocente.length" active="true" color="warning" icon-pack="feather" icon="icon-alert-triangle">No tienes cursos creados para este libro.</vs-alert>
+            <vs-list v-else>
+                <vs-list-item v-for="(item,$index) in cursosDocente" :key="$index" :title="item.nombre" :subtitle="item.codigo">
+                    <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-folder" /></template>
+                    <vs-button v-if="verTipoModal===true" color="primary" type="filled" @click="asignarCurso(item)">Asignar</vs-button>
+                    <vs-button v-if="verTipoModal===false" color="primary" type="border" @click="modalCursosEnvioLink=false; verCalificaciones(item)">Ver calificaciones</vs-button>
+                </vs-list-item>
+            </vs-list>
+        </div>
     </vs-popup>
     <vs-popup title="Asignar archivo a un curso" :active.sync="modalCursosArchivos">
-        <div v-if="!cursosDocente.length" class="ma-pop-vacio">No tienes cursos creados para este libro.</div>
-        <ul v-else class="ma-cursos">
-            <li v-for="(item,$index) in cursosDocente" :key="$index" class="ma-curso">
-                <span class="ma-curso-icono"><feather-icon icon="FolderIcon" svgClasses="w-5 h-5" /></span>
-                <span class="ma-curso-txt"><b>{{ item.nombre }}</b><small>{{ item.codigo }}</small></span>
-                <button v-if="verTipoModal===true" type="button" class="ma-btn ma-btn-mini" @click="asignarCursoArchivo(item)">Asignar</button>
-            </li>
-        </ul>
+        <div v-if="modalCursosArchivos">
+            <vs-alert v-if="!cursosDocente.length" active="true" color="warning" icon-pack="feather" icon="icon-alert-triangle">No tienes cursos creados para este libro.</vs-alert>
+            <vs-list v-else>
+                <vs-list-item v-for="(item,$index) in cursosDocente" :key="$index" :title="item.nombre" :subtitle="item.codigo">
+                    <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-folder" /></template>
+                    <vs-button v-if="verTipoModal===true" color="primary" type="filled" @click="asignarCursoArchivo(item)">Asignar</vs-button>
+                </vs-list-item>
+            </vs-list>
+        </div>
     </vs-popup>
     <vs-popup size="large" title="Asignar material y temas" :active.sync="modalTemas">
         <div class="vx-row m-5" v-if="usuario">
@@ -42,18 +44,18 @@
                 <v-select multiple :closeOnSelect="false" :options="temas" :reduce="temas => temas" label="nombre_tema" class="w-full" v-model="temaSelect" />
             </div>
             <div class="vx-col md:w-2/3 w-full" align="right">
-                <vs-button v-if="op_editar==0" style="display:inline-block" @click="asignarMaterialAsignatura();" color="success" type="relief">Asignar TEMAS </vs-button> &nbsp;
-                <vs-button v-if="op_editar==1" style="display:inline-block" @click="editarTemasMaterialAsignatura();" color="warning" type="relief">Editar TEMAS</vs-button>
+                <vs-button v-if="op_editar==0" style="display:inline-block" @click="asignarMaterialAsignatura();" color="primary" type="filled">Asignar TEMAS </vs-button> &nbsp;
+                <vs-button v-if="op_editar==1" style="display:inline-block" @click="editarTemasMaterialAsignatura();" color="primary" type="filled">Editar TEMAS</vs-button>
             </div>
         </div>
     </vs-popup>
     <vs-popup size="large" title="Temas del material" :active.sync="modalMaterialTemas">
-        <div v-if="!temasPorUnidad.length" class="ma-pop-vacio">Este material no tiene temas asignados.</div>
-        <div v-for="g in temasPorUnidad" :key="g.unidad" class="ma-unidad">
-            <h4 class="ma-unidad-t">Unidad {{ g.unidad }}</h4>
-            <ul class="ma-unidad-lista">
-                <li v-for="(t, j) in g.temas" :key="j">{{ t.nombre_tema }}</li>
-            </ul>
+        <div v-if="modalMaterialTemas">
+            <vs-alert v-if="!temasPorUnidad.length" active="true" color="primary" icon-pack="feather" icon="icon-info">Este material no tiene temas asignados.</vs-alert>
+            <vs-list v-for="g in temasPorUnidad" :key="g.unidad">
+                <vs-list-header :title="'Unidad ' + g.unidad" color="primary"></vs-list-header>
+                <vs-list-item v-for="(t, j) in g.temas" :key="j" :title="t.nombre_tema"></vs-list-item>
+            </vs-list>
         </div>
     </vs-popup>
     <!--DOCENTES, DIRECTOR Y COLEGIOS-->
@@ -61,55 +63,50 @@
         <encabezado-curso titulo="Material de apoyo" :subtitulo="subtituloLibro" icono="FolderIcon" color="verde" regresar-a="/docente/desglose_curso" />
 
         <!-- Pestañas -->
-        <div class="ma-tabs" role="tablist">
-            <button type="button" role="tab" class="ma-tab" :class="{ 'ma-tab-activa': pestana === 'digital' }" :aria-selected="String(pestana === 'digital')" @click="pestana = 'digital'">
-                Material digital <span class="ma-cuenta">{{ listaMaterial.length }}</span>
-            </button>
-            <button type="button" role="tab" class="ma-tab" :class="{ 'ma-tab-activa': pestana === 'archivos' }" :aria-selected="String(pestana === 'archivos')" @click="pestana = 'archivos'">
-                Archivos para descargar
-            </button>
-        </div>
+        <vs-tabs v-model="tabIdx" color="primary" class="ma-tabs" alignment="left">
+            <vs-tab :label="'Material digital (' + listaMaterial.length + ')'" icon-pack="feather" icon="icon-layers"></vs-tab>
+            <vs-tab label="Archivos para descargar" icon-pack="feather" icon="icon-download"></vs-tab>
+        </vs-tabs>
 
         <!-- Material digital -->
         <section v-show="pestana === 'digital'">
             <div v-if="cargandoMaterial" class="ma-aviso">Cargando material…</div>
-            <div v-else-if="!listaMaterial.length" class="ma-vacio">
-                <span class="ma-vacio-icono"><feather-icon icon="FolderIcon" svgClasses="w-6 h-6" /></span>
-                <p class="ma-vacio-titulo">Todavía no hay material digital para este libro</p>
-                <p class="ma-desc">Cuando se agregue aparecerá aquí.</p>
-            </div>
+            <vx-card v-else-if="!listaMaterial.length">
+                <div class="ma-vacio">
+                    <feather-icon icon="FolderIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
+                    <p class="ma-vacio-titulo">Todavía no hay material digital para este libro</p>
+                    <p class="ma-desc">Cuando se agregue aparecerá aquí.</p>
+                </div>
+            </vx-card>
             <template v-else>
                 <div v-if="listaMaterial.length > 4" class="ma-buscador">
-                    <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="ma-lupa" />
-                    <input v-model="busqueda" class="ma-input" type="text" placeholder="Buscar material" aria-label="Buscar material" autocomplete="off">
+                    <vs-input v-model="busqueda" class="w-full" icon-pack="feather" icon="icon-search" placeholder="Buscar material" aria-label="Buscar material" autocomplete="off" />
                 </div>
-                <div v-if="!materialFiltrado.length" class="ma-vacio">
-                    <span class="ma-vacio-icono"><feather-icon icon="SearchIcon" svgClasses="w-6 h-6" /></span>
-                    <p class="ma-vacio-titulo">No encontramos material con «{{ busqueda }}»</p>
-                    <p class="ma-desc">Prueba con otra palabra.</p>
-                </div>
+                <vx-card v-if="!materialFiltrado.length">
+                    <div class="ma-vacio">
+                        <feather-icon icon="SearchIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
+                        <p class="ma-vacio-titulo">No encontramos material con «{{ busqueda }}»</p>
+                        <p class="ma-desc">Prueba con otra palabra.</p>
+                    </div>
+                </vx-card>
                 <ul v-else class="ma-grid">
-                    <li v-for="(item, indextr) in materialFiltrado" :key="item.idmaterial + '-' + indextr">
-                        <article class="ma-card">
+                    <li v-for="(item, indextr) in materialFiltrado" :key="item.idmaterial + '-' + indextr" class="ma-item">
+                        <vx-card class="ma-card">
                             <div class="ma-card-cab">
-                                <span class="ma-card-icono"><feather-icon icon="LayersIcon" svgClasses="w-5 h-5" /></span>
+                                <vs-avatar color="primary" icon-pack="feather" icon="icon-layers" />
                                 <div class="ma-card-textos">
                                     <h3 class="ma-nombre">{{ item.nombrematerial }}</h3>
                                     <p class="ma-libro">{{ item.nombreasignatura }}</p>
                                 </div>
                             </div>
-                            <button v-if="tieneTemas(item)" type="button" class="ma-temas" @click="UnidadesTemasMaterialShow(item.temas)">
-                                <feather-icon icon="ListIcon" svgClasses="w-4 h-4" /> {{ item.temas.length }} {{ item.temas.length === 1 ? 'tema' : 'temas' }} · Ver temas
-                            </button>
-                            <div class="ma-acciones">
-                                <button v-if="puedePrevisualizar" type="button" class="ma-btn" @click="verMaterial(item)">
-                                    <feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Abrir material
-                                </button>
-                                <button v-if="puedeAsignar" type="button" class="ma-btn-sec" @click="verTipoModal = true; data_material = item; getCursosDocente(); nombrematerial = item.nombrematerial">
-                                    <feather-icon icon="FolderIcon" svgClasses="w-4 h-4" /> Asignar a un curso
-                                </button>
+                            <div v-if="tieneTemas(item)" class="ma-temas">
+                                <vs-button color="primary" type="flat" icon-pack="feather" icon="icon-list" @click="UnidadesTemasMaterialShow(item.temas)">{{ item.temas.length }} {{ item.temas.length === 1 ? 'tema' : 'temas' }} · Ver temas</vs-button>
                             </div>
-                        </article>
+                            <div class="ma-acciones">
+                                <vs-button v-if="puedePrevisualizar" color="primary" type="filled" icon-pack="feather" icon="icon-eye" @click="verMaterial(item)">Abrir material</vs-button>
+                                <vs-button v-if="puedeAsignar" color="primary" type="border" icon-pack="feather" icon="icon-folder" @click="verTipoModal = true; data_material = item; getCursosDocente(); nombrematerial = item.nombrematerial">Asignar a un curso</vs-button>
+                            </div>
+                        </vx-card>
                     </li>
                 </ul>
             </template>
@@ -122,13 +119,13 @@
     </div>
     <!--ADMINISTRADOR-->
     <vx-card v-else>
-      <vs-tabs alignment="fixed" color="success mt-4">
+      <vs-tabs alignment="fixed" color="primary">
         <vs-tab label="Material - asignaturas - temas">
             <div class="vx-col w-full" align="left" v-if="tipoUsuario == 1">
                 <div v-if="material">
                     <vs-table stripe pagination max-items="30" search :data="material">
                         <template slot="header" v-if="tipoUsuario != 6 || tipoUsuario != 16">
-                            <vs-button @click="vaciarModal()" size="small" color="dark" type="filled" style="font-size: 13px;">Asignar material y temas </vs-button>
+                            <vs-button @click="vaciarModal()" size="small" color="primary" type="filled">Asignar material y temas </vs-button>
                         </template>
                         <template slot="thead">
                             <vs-th style="max-width: 20px;">#</vs-th>
@@ -147,7 +144,7 @@
                                 </vs-td>
                                 <vs-td>
                                     <div v-if="data[indextr].temas[0].unidad">
-                                        <vs-button @click="UnidadesTemasMaterialShow(data[indextr].temas)" color="warning" size="small">Ver temas</vs-button>
+                                        <vs-button @click="UnidadesTemasMaterialShow(data[indextr].temas)" color="primary" type="border" size="small">Ver temas</vs-button>
                                     </div>
                                 </vs-td>
                                 <vs-td width="250px" v-if="usuario">
@@ -166,7 +163,7 @@
                     </vs-table>
                 </div>
                 <div v-else>
-                    <vs-button @click="vaciarModal()" size="small" color="dark" type="filled" style="font-size: 13px;">Asignar material y temas </vs-button>
+                    <vs-button @click="vaciarModal()" size="small" color="primary" type="filled">Asignar material y temas </vs-button>
                 </div>
             </div>
         </vs-tab>
@@ -198,9 +195,9 @@
                         <v-select class="mb-4 w-full" v-model="materialAp.Estado_idEstado" :options="estados" label="nombreestado" :reduce="estados => estados.idEstado" />
                     </div>
                     <div class="vx-col w-full mb-base" align="left">
-                        <vs-button v-if="edita==0" style="display:inline-block" @click="registrarMaterial();" color="success" type="relief">Registrar material </vs-button> &nbsp;
-                        <vs-button v-if="edita==1" style="display:inline-block" @click="registrarMaterial(materialAp);" color="warning" type="relief">Editar material </vs-button> &nbsp;
-                        <vs-button style="display:inline-block" @click="edita=0; vaciar();" color="danger" type="relief">Cancelar </vs-button> &nbsp;
+                        <vs-button v-if="edita==0" style="display:inline-block" @click="registrarMaterial();" color="primary" type="filled">Registrar material </vs-button> &nbsp;
+                        <vs-button v-if="edita==1" style="display:inline-block" @click="registrarMaterial(materialAp);" color="primary" type="filled">Editar material </vs-button> &nbsp;
+                        <vs-button style="display:inline-block" @click="edita=0; vaciar();" color="primary" type="border">Cancelar </vs-button> &nbsp;
                     </div>
                 </div>
             </vs-popup>
@@ -211,7 +208,7 @@
                     </vs-divider>
                     <vs-table stripe pagination max-items="20" width="100%" search :data="materiales">
                         <template slot="header">
-                            <vs-button @click="modalAgregarMaterial()" v-if="usuario.id_group == 1 || userRoot == true" size="small" color="dark" type="filled" style="font-size: 13px;">Agregar nuevo material</vs-button>
+                            <vs-button @click="modalAgregarMaterial()" v-if="usuario.id_group == 1 || userRoot == true" size="small" color="primary" type="filled">Agregar nuevo material</vs-button>
                         </template>
                         <template slot="thead">
                             <vs-th>#</vs-th>
@@ -253,7 +250,7 @@
                     </vs-table>
                 </div>
                 <div v-else>
-                    <vs-button @click="modalAgregarMaterial()" size="small" color="dark" type="filled" style="font-size: 13px;">Agregar nuevo material</vs-button>
+                    <vs-button @click="modalAgregarMaterial()" size="small" color="primary" type="filled">Agregar nuevo material</vs-button>
                 </div>
             </div>
         </vs-tab>
@@ -430,7 +427,16 @@ export default {
           userRoot:false,
         }
     },
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto sobre la siguiente
+    beforeDestroy() {
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
+    },
     computed: {
+        // pestaña activa para vs-tabs del docente
+        tabIdx: {
+            get() { return this.pestana === 'archivos' ? 1 : 0 },
+            set(i) { this.pestana = i === 1 ? 'archivos' : 'digital' },
+        },
         // Mismos roles que antes: docente, director y colegios ven la pantalla nueva
         esDocente() {
             return this.tipoUsuario === 6 || this.tipoUsuario === 10 || this.tipoUsuario == 16
@@ -787,7 +793,7 @@ export default {
                 type: 'confirm',
                 color: 'danger',
                 title: 'Confirmar',
-                text: '¿Está seguro de eliminar esta asignación?',
+                text: '¿Seguro que quieres eliminar esta asignación?',
                 acceptText: 'Aceptar',
                 cancelText: 'Cancelar',
                 accept: me.eliminarMaterial
@@ -799,7 +805,7 @@ export default {
                 type: 'confirm',
                 color: 'danger',
                 title: 'Confirmar',
-                text: '¿Está seguro de eliminar este material?',
+                text: '¿Seguro que quieres eliminar este material?',
                 acceptText: 'Aceptar',
                 cancelText: 'Cancelar',
                 accept: me.confirmEliminarMaterial
@@ -1188,83 +1194,26 @@ export default {
 </script>
 
 <style scoped>
-.ma{ max-width: 1100px; }
-.ma-desc{ margin: 2px 0 0; font-size: 0.875rem; color: #64748b; }
-.ma-tabs{ display: flex; gap: 4px; margin-bottom: 20px; overflow-x: auto; border-bottom: 1px solid #e2e8f0; scrollbar-width: none; }
-.ma-tabs::-webkit-scrollbar{ display: none; }
-.ma-tab{ display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 16px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
-.ma-tab:hover{ color: #0f172a; }
-.ma-tab-activa{ color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
-.ma-cuenta{ padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.4rem; color: #475569; background: #f1f5f9; border-radius: 999px; }
-.ma-tab-activa .ma-cuenta{ color: #0369a1; background: #e0f2fe; }
-.ma-aviso{ padding: 24px; text-align: center; font-size: 0.875rem; color: #64748b; }
-.ma-vacio{ display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 16px; background: #fff; }
-.ma-vacio-icono{ display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: #f1f5f9; color: #94a3b8; }
-.ma-vacio-titulo{ margin: 0; font-weight: 600; color: #334155; }
-.ma-buscador{ position: relative; max-width: 360px; margin-bottom: 16px; }
-.ma-buscador .ma-lupa{ position: absolute !important; left: 12px; top: 50%; transform: translateY(-50%); display: flex; color: #94a3b8; pointer-events: none; }
-.ma-input{ width: 100%; height: 40px; padding: 9px 12px 9px 34px; font-family: inherit; font-size: 0.9rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; }
-.ma-input:focus{ border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-.ma-grid{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 16px; }
-.ma-card{ display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
-.ma-card:hover{ transform: translateY(-2px); border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1); }
-.ma-card-cab{ display: flex; align-items: flex-start; gap: 12px; }
-.ma-card-icono{ flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: #047857; background: #ecfdf5; }
-.ma-card-textos{ flex: 1; min-width: 0; }
-.ma-nombre{ margin: 0; font-size: 0.98rem; font-weight: 600; line-height: 1.3; color: #0f172a; }
-.ma-libro{ margin: 2px 0 0; font-size: 0.8rem; color: #64748b; }
-.ma-temas{ display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 4px 10px; font-size: 0.8rem; font-weight: 500; color: #0369a1; background: #f0f9ff; border: 0; border-radius: 999px; cursor: pointer; }
-.ma-temas:hover{ background: #e0f2fe; }
-.ma-acciones{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
-.ma-btn, .ma-btn-sec{ display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; font-family: inherit; font-size: 0.85rem; font-weight: 600; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
-.ma-btn{ flex: 1; color: #fff; background: #0284c7; border: 1px solid #0284c7; }
-.ma-btn:hover{ background: #0369a1; border-color: #0369a1; }
-.ma-btn-sec{ color: #475569; background: #fff; border: 1px solid #cbd5e1; }
-.ma-btn-sec:hover{ color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
-.ma-btn-mini{ flex: 0 0 auto; padding: 6px 12px; }
-.ma-pop-guia{ margin: 0 0 12px; font-size: 0.9rem; color: #475569; }
-.ma-pop-vacio{ padding: 20px; text-align: center; font-size: 0.9rem; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; }
-.ma-cursos{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.ma-curso{ display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
-.ma-curso-icono{ flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: #0369a1; background: #f0f9ff; }
-.ma-curso-txt{ flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 0.9rem; color: #0f172a; }
-.ma-curso-txt small{ color: #64748b; }
-.ma-unidad{ margin-bottom: 14px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
-.ma-unidad-t{ margin: 0 0 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #0369a1; }
-.ma-unidad-lista{ margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: #334155; }
-@media (min-width: 640px){ .ma-grid{ grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1024px){ .ma-grid{ grid-template-columns: repeat(3, 1fr); } }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .ma-desc { color: #c2c6dc; }
-body.theme-dark .ma-tabs { border-bottom: 1px solid #414561; }
-body.theme-dark .ma-tab { color: #c2c6dc; }
-body.theme-dark .ma-tab:hover { color: #ebeefd; }
-body.theme-dark .ma-tab-activa { color: hsl(201,75%,74%); }
-body.theme-dark .ma-cuenta { color: #c2c6dc; background: #222a5c; }
-body.theme-dark .ma-tab-activa .ma-cuenta { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
-body.theme-dark .ma-aviso { color: #c2c6dc; }
-body.theme-dark .ma-vacio { border: 1px dashed #414561; background: #171e49; }
-body.theme-dark .ma-vacio-icono { background: #222a5c; color: #9aa3c7; }
-body.theme-dark .ma-vacio-titulo { color: #ebeefd; }
-body.theme-dark .ma-buscador .ma-lupa { color: #9aa3c7; }
-body.theme-dark .ma-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .ma-card { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .ma-card:hover { border-color: hsla(199,70%,60%,.45); }
-body.theme-dark .ma-card-icono { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
-body.theme-dark .ma-nombre { color: #ebeefd; }
-body.theme-dark .ma-libro { color: #c2c6dc; }
-body.theme-dark .ma-temas { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
-body.theme-dark .ma-temas:hover { background: hsla(204,94%,60%,.16); }
-body.theme-dark .ma-btn-sec { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .ma-btn-sec:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
-body.theme-dark .ma-pop-guia { color: #c2c6dc; }
-body.theme-dark .ma-pop-vacio { color: #c2c6dc; background: #1b2252; border: 1px dashed #414561; }
-body.theme-dark .ma-curso { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .ma-curso-icono { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
-body.theme-dark .ma-curso-txt { color: #ebeefd; }
-body.theme-dark .ma-curso-txt small { color: #c2c6dc; }
-body.theme-dark .ma-unidad { background: #1b2252; border: 1px solid #414561; }
-body.theme-dark .ma-unidad-t { color: hsl(201,75%,74%); }
-body.theme-dark .ma-unidad-lista { color: #ebeefd; }
-/* ==== fin modo oscuro ==== */
+/* Solo acomodo (flex/grid/espaciado); el aspecto lo ponen los componentes Vuexy */
+.ma { max-width: 1100px; }
+.ma-desc { margin: 2px 0 0; font-size: 0.875rem; opacity: 0.7; }
+.ma-tabs { margin-bottom: 20px; }
+.ma-aviso { padding: 24px; text-align: center; font-size: 0.875rem; opacity: 0.7; }
+.ma-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px; text-align: center; }
+.ma-vacio-titulo { margin: 0; font-weight: 600; }
+.ma-buscador { max-width: 360px; margin-bottom: 16px; }
+.ma-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 16px; }
+.ma-item { display: flex; }
+.ma-card { display: flex; flex-direction: column; width: 100%; margin-bottom: 0; }
+.ma-card >>> .vx-card__collapsible-content { display: flex; flex: 1; flex-direction: column; }
+.ma-card >>> .vx-card__body { display: flex; flex: 1; flex-direction: column; gap: 12px; }
+.ma-card-cab { display: flex; align-items: flex-start; gap: 12px; }
+.ma-card-textos { flex: 1; min-width: 0; }
+.ma-nombre { margin: 0; font-size: 0.98rem; font-weight: 600; line-height: 1.3; }
+.ma-libro { margin: 2px 0 0; font-size: 0.8rem; opacity: 0.7; }
+.ma-temas { align-self: flex-start; }
+.ma-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.ma-pop-guia { margin: 0 0 12px; font-size: 0.9rem; opacity: 0.8; }
+@media (min-width: 640px) { .ma-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1024px) { .ma-grid { grid-template-columns: repeat(3, 1fr); } }
 </style>

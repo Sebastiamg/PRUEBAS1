@@ -8,7 +8,7 @@
                     <vs-button  v-if="CreateMaterial == false" color="primary" style="" icon="add"  type="filled" @click="CreateMaterial = true;title='Crear Material';tipo=0;MaterialSend=[];">
                         Crear Material
                     </vs-button>
-                    <vs-button  v-else color="success" style="" icon="reply"  type="filled" @click="CreateMaterial = false;cleanGarbage();">
+                    <vs-button  v-else color="primary" style="" icon="reply"  type="filled" @click="CreateMaterial = false;cleanGarbage();">
                         Regresar
                     </vs-button>
                 </div>
@@ -75,44 +75,43 @@
         <!--DOCENTE: archivos para descargar-->
         <div v-else class="mf">
             <div v-if="cargando" class="mf-aviso">Cargando archivos…</div>
-            <div v-else-if="!arregloMaterial.length" class="mf-vacio">
-                <span class="mf-vacio-icono"><feather-icon icon="FileTextIcon" svgClasses="w-6 h-6" /></span>
-                <p class="mf-vacio-titulo">Todavía no hay archivos para este libro</p>
-                <p class="mf-desc">Cuando se agreguen podrás descargarlos o asignarlos a tus cursos.</p>
-            </div>
+            <vx-card v-else-if="!arregloMaterial.length">
+                <div class="mf-vacio">
+                    <feather-icon icon="FileTextIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
+                    <p class="mf-vacio-titulo">Todavía no hay archivos para este libro</p>
+                    <p class="mf-desc">Cuando se agreguen podrás descargarlos o asignarlos a tus cursos.</p>
+                </div>
+            </vx-card>
             <template v-else>
                 <div v-if="arregloMaterial.length > 4" class="mf-buscador">
-                    <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="mf-lupa" />
-                    <input v-model="busqueda" class="mf-input" type="text" placeholder="Buscar archivo" aria-label="Buscar archivo" autocomplete="off">
+                    <vs-input v-model="busqueda" class="w-full" icon-pack="feather" icon="icon-search" placeholder="Buscar archivo" aria-label="Buscar archivo" autocomplete="off" />
                 </div>
-                <div v-if="!archivosFiltrados.length" class="mf-vacio">
-                    <span class="mf-vacio-icono"><feather-icon icon="SearchIcon" svgClasses="w-6 h-6" /></span>
-                    <p class="mf-vacio-titulo">No encontramos archivos con «{{ busqueda }}»</p>
-                    <p class="mf-desc">Prueba con otra palabra.</p>
-                </div>
+                <vx-card v-if="!archivosFiltrados.length">
+                    <div class="mf-vacio">
+                        <feather-icon icon="SearchIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
+                        <p class="mf-vacio-titulo">No encontramos archivos con «{{ busqueda }}»</p>
+                        <p class="mf-desc">Prueba con otra palabra.</p>
+                    </div>
+                </vx-card>
                 <ul v-else class="mf-grid">
-                    <li v-for="(tr, indextr) in archivosFiltrados" :key="(tr.id || '') + '-' + indextr">
-                        <article class="mf-card">
+                    <li v-for="(tr, indextr) in archivosFiltrados" :key="(tr.id || '') + '-' + indextr" class="mf-item">
+                        <vx-card class="mf-card">
                             <div class="mf-card-cab">
-                                <span class="mf-card-icono"><feather-icon icon="FileTextIcon" svgClasses="w-5 h-5" /></span>
+                                <vs-avatar color="primary" icon-pack="feather" icon="icon-file-text" />
                                 <div class="mf-card-textos">
                                     <h3 class="mf-nombre">{{ tr.nombre_material }}</h3>
                                     <p class="mf-libro">{{ tr.nombrelibro }}</p>
                                 </div>
                             </div>
                             <p v-if="tr.descripcion" class="mf-detalle">{{ tr.descripcion }}</p>
-                            <button type="button" class="mf-temas" @click="verTemas(tr)">
-                                <feather-icon icon="ListIcon" svgClasses="w-4 h-4" /> Ver temas
-                            </button>
-                            <div class="mf-acciones">
-                                <button type="button" class="mf-btn" @click="descargaArchivo(tr)">
-                                    <feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /> Descargar
-                                </button>
-                                <button type="button" class="mf-btn-sec" @click="verTipoModal = true; archivos=true; data_material = tr; getCursosDocente();nombrematerial=tr.nombre_archivo">
-                                    <feather-icon icon="FolderIcon" svgClasses="w-4 h-4" /> Asignar a un curso
-                                </button>
+                            <div class="mf-temas">
+                                <vs-button size="small" color="primary" type="flat" icon-pack="feather" icon="icon-list" @click="verTemas(tr)">Ver temas</vs-button>
                             </div>
-                        </article>
+                            <div class="mf-acciones">
+                                <vs-button color="primary" type="filled" icon-pack="feather" icon="icon-download" @click="descargaArchivo(tr)">Descargar</vs-button>
+                                <vs-button color="primary" type="border" icon-pack="feather" icon="icon-folder" @click="verTipoModal = true; archivos=true; data_material = tr; getCursosDocente();nombrematerial=tr.nombre_archivo">Asignar a un curso</vs-button>
+                            </div>
+                        </vx-card>
                     </li>
                 </ul>
             </template>
@@ -177,27 +176,28 @@
             </div>
         </template>
         <template v-else>
-            <div v-if="!unidadesConTemas.length" class="mf-pop-vacio">Este archivo no tiene temas asignados.</div>
-            <div v-for="g in unidadesConTemas" :key="g.unidad" class="mf-unidad">
-                <h4 class="mf-unidad-t">Unidad {{ g.unidad }}</h4>
-                <ul class="mf-unidad-lista">
-                    <li v-for="(t, i) in g.temas" :key="i">{{ t.nombre_tema }}</li>
-                </ul>
+            <div v-if="popupTemas">
+                <vs-alert v-if="!unidadesConTemas.length" active="true" color="primary" icon-pack="feather" icon="icon-info">Este archivo no tiene temas asignados.</vs-alert>
+                <vs-list v-for="g in unidadesConTemas" :key="g.unidad">
+                    <vs-list-header :title="'Unidad ' + g.unidad" color="primary"></vs-list-header>
+                    <vs-list-item v-for="(t, i) in g.temas" :key="i" :title="t.nombre_tema"></vs-list-item>
+                </vs-list>
             </div>
         </template>
         </vs-popup>
         <!--FIN MODAL PARA VER LOS TEMAS-->  
         <!--MODAL PARA ASIGNAR A UN CURSO-->
         <vs-popup title="Asignar archivo a un curso" :active.sync="modalCursosArchivos">
-            <p v-if="nombrematerial" class="mf-pop-guia">Elige el curso al que quieres asignar «{{ nombrematerial }}».</p>
-            <div v-if="!cursosDocente.length" class="mf-pop-vacio">No tienes cursos creados para este libro.</div>
-            <ul v-else class="mf-cursos">
-                <li v-for="(item,$index) in cursosDocente" :key="$index" class="mf-curso">
-                    <span class="mf-curso-icono"><feather-icon icon="FolderIcon" svgClasses="w-5 h-5" /></span>
-                    <span class="mf-curso-txt"><b>{{ item.nombre }}</b><small>{{ item.codigo }}</small></span>
-                    <button v-if="verTipoModal===true" type="button" class="mf-btn mf-btn-mini" @click="asignarCursoArchivo(item)">Asignar</button>
-                </li>
-            </ul>
+            <div v-if="modalCursosArchivos">
+                <p v-if="nombrematerial" class="mf-pop-guia">Elige el curso al que quieres asignar «{{ nombrematerial }}».</p>
+                <vs-alert v-if="!cursosDocente.length" active="true" color="warning" icon-pack="feather" icon="icon-alert-triangle">No tienes cursos creados para este libro.</vs-alert>
+                <vs-list v-else>
+                    <vs-list-item v-for="(item,$index) in cursosDocente" :key="$index" :title="item.nombre" :subtitle="item.codigo">
+                        <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-folder" /></template>
+                        <vs-button v-if="verTipoModal===true" size="small" color="primary" type="filled" @click="asignarCursoArchivo(item)">Asignar</vs-button>
+                    </vs-list-item>
+                </vs-list>
+            </div>
         </vs-popup>
     </div>
 </template>
@@ -254,6 +254,10 @@ export default {
             type:String,
             default:"",
         }
+    },
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto sobre la siguiente
+    beforeDestroy(){
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
     },
     computed:{
         archivosFiltrados(){
@@ -399,7 +403,7 @@ export default {
                 type:'confirm',
                 color: 'danger',
                 title: `Confirmar`,
-                text: 'Estas seguro de eliminar este material de apoyo?',
+                text: '¿Seguro que quieres eliminar este material de apoyo?',
                 accept:this.eliminarMaterial
             })
         },
@@ -518,85 +522,25 @@ export default {
 </script>
 
 <style scoped>
-.mf{ max-width: 1100px; }
-.mf-desc{ margin: 2px 0 0; font-size: 0.875rem; color: #64748b; }
-.mf-tabs{ display: flex; gap: 4px; margin-bottom: 20px; overflow-x: auto; border-bottom: 1px solid #e2e8f0; scrollbar-width: none; }
-.mf-tabs::-webkit-scrollbar{ display: none; }
-.mf-tab{ display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 16px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
-.mf-tab:hover{ color: #0f172a; }
-.mf-tab-activa{ color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
-.mf-cuenta{ padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.4rem; color: #475569; background: #f1f5f9; border-radius: 999px; }
-.mf-tab-activa .mf-cuenta{ color: #0369a1; background: #e0f2fe; }
-.mf-aviso{ padding: 24px; text-align: center; font-size: 0.875rem; color: #64748b; }
-.mf-vacio{ display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 16px; background: #fff; }
-.mf-vacio-icono{ display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: #f1f5f9; color: #94a3b8; }
-.mf-vacio-titulo{ margin: 0; font-weight: 600; color: #334155; }
-.mf-buscador{ position: relative; max-width: 360px; margin-bottom: 16px; }
-.mf-buscador .mf-lupa{ position: absolute !important; left: 12px; top: 50%; transform: translateY(-50%); display: flex; color: #94a3b8; pointer-events: none; }
-.mf-input{ width: 100%; height: 40px; padding: 9px 12px 9px 34px; font-family: inherit; font-size: 0.9rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; }
-.mf-input:focus{ border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-.mf-grid{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 16px; }
-.mf-card{ display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
-.mf-card:hover{ transform: translateY(-2px); border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1); }
-.mf-card-cab{ display: flex; align-items: flex-start; gap: 12px; }
-.mf-card-icono{ flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: #047857; background: #ecfdf5; }
-.mf-card-textos{ flex: 1; min-width: 0; }
-.mf-nombre{ margin: 0; font-size: 0.98rem; font-weight: 600; line-height: 1.3; color: #0f172a; }
-.mf-libro{ margin: 2px 0 0; font-size: 0.8rem; color: #64748b; }
-.mf-detalle{ margin: 0; font-size: 0.85rem; line-height: 1.4; color: #475569; }
-.mf-temas{ display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 4px 10px; font-size: 0.8rem; font-weight: 500; color: #0369a1; background: #f0f9ff; border: 0; border-radius: 999px; cursor: pointer; }
-.mf-temas:hover{ background: #e0f2fe; }
-.mf-acciones{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
-.mf-btn, .mf-btn-sec{ display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; font-family: inherit; font-size: 0.85rem; font-weight: 600; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
-.mf-btn{ flex: 1; color: #fff; background: #0284c7; border: 1px solid #0284c7; }
-.mf-btn:hover{ background: #0369a1; border-color: #0369a1; }
-.mf-btn-sec{ color: #475569; background: #fff; border: 1px solid #cbd5e1; }
-.mf-btn-sec:hover{ color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
-.mf-btn-mini{ flex: 0 0 auto; padding: 6px 12px; }
-.mf-pop-guia{ margin: 0 0 12px; font-size: 0.9rem; color: #475569; }
-.mf-pop-vacio{ padding: 20px; text-align: center; font-size: 0.9rem; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; }
-.mf-cursos{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.mf-curso{ display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
-.mf-curso-icono{ flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: #0369a1; background: #f0f9ff; }
-.mf-curso-txt{ flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 0.9rem; color: #0f172a; }
-.mf-curso-txt small{ color: #64748b; }
-.mf-unidad{ margin-bottom: 14px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
-.mf-unidad-t{ margin: 0 0 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #0369a1; }
-.mf-unidad-lista{ margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: #334155; }
-@media (min-width: 640px){ .mf-grid{ grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1024px){ .mf-grid{ grid-template-columns: repeat(3, 1fr); } }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .mf-desc { color: #c2c6dc; }
-body.theme-dark .mf-tabs { border-bottom: 1px solid #414561; }
-body.theme-dark .mf-tab { color: #c2c6dc; }
-body.theme-dark .mf-tab:hover { color: #ebeefd; }
-body.theme-dark .mf-tab-activa { color: hsl(201,75%,74%); }
-body.theme-dark .mf-cuenta { color: #c2c6dc; background: #222a5c; }
-body.theme-dark .mf-tab-activa .mf-cuenta { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
-body.theme-dark .mf-aviso { color: #c2c6dc; }
-body.theme-dark .mf-vacio { border: 1px dashed #414561; background: #171e49; }
-body.theme-dark .mf-vacio-icono { background: #222a5c; color: #9aa3c7; }
-body.theme-dark .mf-vacio-titulo { color: #ebeefd; }
-body.theme-dark .mf-buscador .mf-lupa { color: #9aa3c7; }
-body.theme-dark .mf-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .mf-card { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .mf-card:hover { border-color: hsla(199,70%,60%,.45); }
-body.theme-dark .mf-card-icono { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
-body.theme-dark .mf-nombre { color: #ebeefd; }
-body.theme-dark .mf-libro { color: #c2c6dc; }
-body.theme-dark .mf-detalle { color: #c2c6dc; }
-body.theme-dark .mf-temas { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
-body.theme-dark .mf-temas:hover { background: hsla(204,94%,60%,.16); }
-body.theme-dark .mf-btn-sec { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .mf-btn-sec:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
-body.theme-dark .mf-pop-guia { color: #c2c6dc; }
-body.theme-dark .mf-pop-vacio { color: #c2c6dc; background: #1b2252; border: 1px dashed #414561; }
-body.theme-dark .mf-curso { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .mf-curso-icono { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
-body.theme-dark .mf-curso-txt { color: #ebeefd; }
-body.theme-dark .mf-curso-txt small { color: #c2c6dc; }
-body.theme-dark .mf-unidad { background: #1b2252; border: 1px solid #414561; }
-body.theme-dark .mf-unidad-t { color: hsl(201,75%,74%); }
-body.theme-dark .mf-unidad-lista { color: #ebeefd; }
-/* ==== fin modo oscuro ==== */
+/* Solo acomodo (flex/grid/espaciado); el aspecto lo ponen los componentes Vuexy */
+.mf { max-width: 1100px; }
+.mf-desc { margin: 2px 0 0; font-size: 0.875rem; opacity: 0.7; }
+.mf-aviso { padding: 24px; text-align: center; font-size: 0.875rem; opacity: 0.7; }
+.mf-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px; text-align: center; }
+.mf-vacio-titulo { margin: 0; font-weight: 600; }
+.mf-buscador { max-width: 360px; margin-bottom: 16px; }
+.mf-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 16px; }
+.mf-item { display: flex; }
+.mf-card { width: 100%; margin-bottom: 0; }
+.mf-card >>> .vx-card__body { display: flex; flex-direction: column; gap: 12px; height: 100%; }
+.mf-card-cab { display: flex; align-items: flex-start; gap: 12px; }
+.mf-card-textos { flex: 1; min-width: 0; }
+.mf-nombre { margin: 0; font-size: 0.98rem; font-weight: 600; line-height: 1.3; }
+.mf-libro { margin: 2px 0 0; font-size: 0.8rem; opacity: 0.7; }
+.mf-detalle { margin: 0; font-size: 0.85rem; line-height: 1.4; opacity: 0.8; }
+.mf-temas { align-self: flex-start; }
+.mf-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.mf-pop-guia { margin: 0 0 12px; font-size: 0.9rem; opacity: 0.8; }
+@media (min-width: 640px) { .mf-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1024px) { .mf-grid { grid-template-columns: repeat(3, 1fr); } }
 </style>

@@ -1,37 +1,36 @@
 <template>
-<div class="mt-8">
-    <iframe id="t0_iframe" frameborder="0" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true" style="width: 100%; height: 700px;" v-bind:src="$data_url+'archivos/upload/juegos/sopaLetrasTemplate/index.html?id_juego='+this.id_juego+'&usuario='+this.idusuario+'&codigo_curso='+this.codigo_curso"></iframe>
-</div>
+<juego-lector titulo="Sopa de letras" icono="GridIcon" :src="src" />
 </template>
 
 <script>
+import JuegoLector from './componentes/JuegoLector.vue'
+/**
+ * Sopa de letras (jugador del estudiante): el juego es una plantilla externa que se abre en un iframe
+ * con el id del juego, el usuario y el código del curso.
+ */
 export default {
+    components: { JuegoLector },
     data() {
         return {
-            usuario: '',
             id_juego: '',
             idusuario: '',
             codigo_curso: '',
-            tmpcodigo_curso: '',
         }
     },
-    methods: {
-
+    computed: {
+        src() {
+            if (!this.id_juego) return ''
+            return this.$data_url + 'archivos/upload/juegos/sopaLetrasTemplate/index.html?id_juego=' + this.id_juego + '&usuario=' + this.idusuario + '&codigo_curso=' + this.codigo_curso
+        },
     },
     mounted() {
-        let me = this
-        me.$http.get(this.$server_url+'pregunta_opciones/' + me.id_juego)
-        .then(res => {
-            
-        })
-
+        let curso = null
+        let usuario = null
+        try { curso = JSON.parse(localStorage.getItem('curso_juego')) } catch (e) { curso = null }
+        try { usuario = JSON.parse(localStorage.getItem('usuario')) } catch (e) { usuario = null }
+        this.codigo_curso = curso && curso.codigo ? curso.codigo : '_'
+        this.idusuario = usuario ? usuario.idusuario : ''
         this.id_juego = this.$route.params.id
-        // this.codigo_curso = this.$route.params.codigo
-        this.tmpcodigo_curso = JSON.parse(localStorage.getItem('curso_juego'));
-        this.codigo_curso = this.tmpcodigo_curso.codigo
-        console.log( this.codigo_curso )
-        this.usuario = JSON.parse(localStorage.getItem('usuario'));
-        this.idusuario = this.usuario.idusuario
     },
 }
 </script>

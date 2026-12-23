@@ -7,11 +7,11 @@
         <vs-table pagination max-items="25" search :data="arregloTemas">
           <template slot="header">
             <div style="display:flex;">
-              <vs-chip color="success" style="font-size:12px;">
+              <vs-chip color="primary" style="font-size:12px;">
                  Cantidad: {{arregloTemas.length}}
               </vs-chip>
               <!-- <vs-button color="warning" type="line" icon="description"  size="small" class="mr-5 ml-3" style="font-size: 14px;" @click="activePrompt=true;">Exportar</vs-button> -->
-              <vs-button type="line" icon="save" @click="popupAgregar = true;limpiar();title='Agregar Tema'">Añadir tema</vs-button>
+              <vs-button color="primary" type="filled" icon-pack="feather" icon="icon-plus" @click="popupAgregar = true;limpiar();title='Agregar Tema'">Añadir tema</vs-button>
             </div>
           </template>
           <template slot="thead">
@@ -35,12 +35,12 @@
                   </vs-td>
                   <vs-td :data="data[indextr].nombre">
                     <div class="flex">
-                      <vx-tooltip class="ml-3" style="display: inline-block;" text="Editar" position="top" color="success">
-                        <vs-button size="small" class="modal-default-button" color="warning" @click="openEditar(data[indextr]);title='Editar Tema';" type="line" icon-pack="feather" icon="icon-edit">
+                      <vx-tooltip class="ml-3" style="display: inline-block;" text="Editar" position="top" color="primary">
+                        <vs-button size="small" class="modal-default-button" color="primary" @click="openEditar(data[indextr]);title='Editar Tema';" type="line" icon-pack="feather" icon="icon-edit" aria-label="Editar tema">
                         </vs-button>
                       </vx-tooltip>
-                      <vx-tooltip class="ml-3" style="display: inline-block;" text="Eliminar" position="top" color="success">
-                        <vs-button size="small" class="modal-default-button" color="danger" @click="openConfirm(data[indextr])" type="line" icon-pack="feather" icon="icon-trash">
+                      <vx-tooltip class="ml-3" style="display: inline-block;" text="Eliminar" position="top" color="primary">
+                        <vs-button size="small" class="modal-default-button" color="danger" @click="openConfirm(data[indextr])" type="line" icon-pack="feather" icon="icon-trash" aria-label="Eliminar tema">
                         </vs-button>
                       </vx-tooltip>
                     </div>
@@ -73,7 +73,7 @@
         <div class="vx-row">
           <div class="vx-col sm:w-2/3 w-full ml-auto">
             <vs-button class="mr-3 mb-2"  @click="guardarTema()">{{ title }}</vs-button>
-            <vs-button color="warning" type="border" class="mb-2" @click="popupAgregar = false;">Cancelar</vs-button>
+            <vs-button color="primary" type="border" class="mb-2" @click="popupAgregar = false;">Cancelar</vs-button>
           </div>
         </div>
       </vs-popup>
@@ -165,9 +165,9 @@ export default {
         type:'confirm',
         color: 'danger',
         title: `Confirmar`,
-        acceptText:'Si, deseo eliminar',
+        acceptText:'Sí, eliminar',
         cancelText:'Cancelar',
-        text: 'Estas seguro de eliminar?',
+        text: '¿Seguro que quieres eliminar este tema?',
         accept:this.eliminar
       })
     },
@@ -208,6 +208,10 @@ export default {
       me.tema.nombre              = ''
       me.tema.estado              = '1'
     },
+  },
+  // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto sobre la siguiente
+  beforeDestroy(){
+    this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
   },
   created(){
     let me = this

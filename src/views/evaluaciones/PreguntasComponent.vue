@@ -3,13 +3,11 @@
     <!------ELEGIR TIPO PREGUNTA--------->
     <!-- Crear / editar pregunta: ocupa el lugar del listado -->
     <section v-if="popupTipoPreg" class="pq-inline" aria-labelledby="pq-titulo">
-      <button v-if="!modoEvaluacion" type="button" class="pq-volver" @click="popupTipoPreg = false">
-        <feather-icon icon="ArrowLeftIcon" svgClasses="w-4 h-4" /> {{ modoEvaluacion ? 'Volver a la evaluación' : 'Volver al listado' }}
-      </button>
-      <p v-if="modoEvaluacion" class="pq-aviso" :class="{ 'pq-aviso-ok': agregadaEval }">
-        <template v-if="agregadaEval"><feather-icon icon="CheckIcon" svgClasses="w-4 h-4" /> Pregunta agregada al <b>Grupo {{ grupoEval }}</b> de la evaluación.</template>
+      <vs-button v-if="!modoEvaluacion" class="pq-volver" type="border" color="primary" icon-pack="feather" icon="icon-arrow-left" @click="popupTipoPreg = false">Volver al listado</vs-button>
+      <vs-alert v-if="modoEvaluacion" class="pq-aviso" active="true" :color="agregadaEval ? 'success' : 'primary'" icon-pack="feather" :icon="agregadaEval ? 'icon-check' : 'icon-info'">
+        <template v-if="agregadaEval">Pregunta agregada al <b>Grupo {{ grupoEval }}</b> de la evaluación.</template>
         <template v-else>Al terminar de guardar, esta pregunta se agregará al <b>Grupo {{ grupoEval }}</b> de la evaluación.</template>
-      </p>
+      </vs-alert>
       <div class="pq-cab pq-cab-inline">
         <h3 id="pq-titulo" class="pq-titulo">{{ titPregTipo || 'Crear pregunta' }}</h3>
         <p v-if="txtPregTipo" class="pq-sub">{{ txtPregTipo }}</p>
@@ -17,27 +15,28 @@
       <div class="pq-cuerpo pq-cuerpo-inline">
         <div>
           <!-- Tipo de pregunta -->
-          <div v-if="editarActivo === false && (usuario.id_group === 1 || usuario.id_group === 5 || usuario.id_group === 6)" class="pq-tipos" role="group" aria-label="Tipo de pregunta">
-            <button v-for="t in tiposCrear" :key="t.id" type="button" class="pq-tipo" :class="{ 'pq-tipo-activo': pregTipo === t.id }" :aria-pressed="String(pregTipo === t.id)" @click="elegirTipo(t)">{{ t.nombre }}</button>
-            <button v-if="usuario.id_group === 1 || usuario.id_group === 5 || asignaturaSelected.id > 619" type="button" class="pq-tipo pq-tipo-tema" @click="irTemas">+ Crear {{ tema_ambito }}</button>
+          <div v-if="editarActivo === false && (usuario.id_group === 1 || usuario.id_group === 5 || usuario.id_group === 6)" class="pq-tipos">
+            <fila-desplazable aria-label="Tipo de pregunta">
+            <vs-button v-for="t in tiposCrear" :key="t.id" color="primary" :type="pregTipo === t.id ? 'filled' : 'border'" :aria-pressed="String(pregTipo === t.id)" @click="elegirTipo(t)">{{ t.nombre }}</vs-button>
+            </fila-desplazable>
           </div>
           <vs-tabs alignment="fixed" v-model="activeTab">
               <vs-tab label="Pregunta">
                 <div class="vx-row mb-5 mt-4">
                   <!------------SELEC TEMA PREGUNTA-------------------->
                   <div class="vx-col sm:w-1/2 w-full">
-                    Asignatura
+                    <label class="pq-label">Asignatura</label>
                     <v-select :options="asignaturas" :reduce="asignaturas => asignaturas" label="label"
                       placeholder="--Seleccione--" class="mb-2" v-model="asignaturaSelected"
                       @input="filtrarPreguntas()" />
                   </div>
                   <div class="vx-col sm:w-1/2 w-full">
-                    Unidad
+                    <label class="pq-label">Unidad</label>
                     <v-select :options="unidades" :reduce="unidades => unidades" label="label"
                       placeholder="--Seleccione--" class="mb-2" v-model="unidadSelected" @input="filtrarPreguntas()" />
                   </div>
                   <div class="vx-col w-full">
-                    {{ tema_ambito }}
+                    <label class="pq-label">{{ tema_ambito }}</label>
                     <vx-input-group class="mb-2">
                       <v-select :options="temas" :reduce="temas => temas" label="label" placeholder="Seleccionar tema"
                         clearable v-model="pregunta.tema" @input="verpreguntasxtema()" />
@@ -55,31 +54,19 @@
                 </div>
                 <div class="vx-row mb-5">
                   <div class="vx-col w-full">
-                    <div class="upload-area-pregunta"
-                      style="border: 2px dashed #a8b3cf; border-radius: 12px; padding: 20px; background: linear-gradient(135deg, #f8f9fb 0%, #eef1f5 100%); transition: all 0.3s ease; cursor: pointer;"
-                      align="center">
-                      <input type="file" name="file1" id="file1" class="inputfile" style="display: none;"
-                        v-on:change="mostrarImg(1, 1)">
-                      <label for="file1"
-                        style="cursor: pointer; color: #6b7280; width: 100%; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;"
-                        class="font-bold">
-                        <i class="fa-solid fa-upload" style="font-size: 24px; color: #a8b3cf;"></i>
-                        <span>Click aquí para subir imagen de la pregunta</span>
-                        <div style="font-size: 10px; color: #666;">
-                          <strong>Solo formatos PNG, JPG - Máximo 1MB</strong>
-                        </div>
-                      </label>
-                      <div
-                        v-if="src_imagen_pregunta === '' || src_imagen_pregunta === null || src_imagen_pregunta === 'null'">
+                    <vx-card class="pq-subida">
+                      <input type="file" name="file1" id="file1" ref="file1" class="inputfile" hidden v-on:change="mostrarImg(1, 1)">
+                      <div class="pq-subida-cuerpo">
+                        <feather-icon icon="UploadCloudIcon" svgClasses="w-6 h-6" />
+                        <vs-button color="primary" type="border" icon-pack="feather" icon="icon-upload" @click="$refs.file1.click()">Subir imagen de la pregunta</vs-button>
+                        <small>Solo formatos PNG, JPG - Máximo 1MB</small>
+                        <template v-if="!(src_imagen_pregunta === '' || src_imagen_pregunta === null || src_imagen_pregunta === 'null')">
+                          <img id="img1" class="pq-subida-img" v-bind:src="src_imagen_pregunta">
+                          <!--button para quitar-->
+                          <vs-button @click="quitarImagen()" color="danger" icon-pack="feather" icon="icon-x">Quitar</vs-button>
+                        </template>
                       </div>
-                      <div v-else>
-                        <img id="img1" class="img-responsive mb-2" v-bind:src="src_imagen_pregunta"
-                          style="border-radius: 5px;">
-                        <!--button para quitar-->
-                        <vs-button @click="quitarImagen()" class="mt-5" color="danger" icon-pack="feather"
-                          icon="icon-x">Quitar</vs-button>
-                      </div>
-                    </div>
+                    </vx-card>
                     <!--<div align="center">
                         <vs-button color="danger" type="line" icon-pack="feather" icon="icon-trash" size="small" @click="src_imagen_pregunta = ''"></vs-button>
                     </div>-->
@@ -95,7 +82,7 @@
                     />
                   </div>
                   <div class="vx-col sm:w-full w-full">
-                    <ul class="leftx">
+                    <ul class="leftx pq-estado">
                       <li>
                         <vs-radio v-model="pregunta.estado" vs-name="radios1estado" vs-value="1">Activo</vs-radio>
                       </li>
@@ -116,7 +103,7 @@
                     </div>
 
                     <div v-else>
-                      <vs-button class="w-full mt-6" v-if="guardadoActivo === false" color="success" type="filled"
+                      <vs-button class="w-full mt-6" v-if="guardadoActivo === false" color="primary" type="filled"
                         @click="agregar()">Guardar pregunta</vs-button>
                     </div>
                   </div>
@@ -124,31 +111,21 @@
               </vs-tab>
               <!-------INICIO TAB OPCIONES PREG TIPO 1, 5----->
               <vs-tab label="Opciones" v-if="pregTipo === 1 || pregTipo === 5">
-                <div class="vx-col w-full mb-2" style="padding: 10px;">
-                  <vs-divider position="left" color="success">Crear opciones</vs-divider>
+                <div class="vx-col w-full mb-2 p-3">
+                  <vs-divider position="left" color="primary">Crear opciones</vs-divider>
                   <div class="vx-row mb-2" id="editar">
                     <div class="vx-col w-full mb-1">
-                      <div class="upload-area-opcion"
-                        style="border: 2px dashed #a8b3cf; border-radius: 12px; padding: 20px; background: linear-gradient(135deg, #f8f9fb 0%, #eef1f5 100%); transition: all 0.3s ease; cursor: pointer;"
-                        align="center">
-                        <input type="file" name="file2" id="file2" class="inputfile" style="display: none;"
-                          v-on:change="mostrarImg(2, 2)">
-                        <label for="file2"
-                          style="cursor: pointer; color: #6b7280; width: 100%; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;"
-                          class="font-bold">
-                          <i class="fa-solid fa-upload" style="font-size: 24px; color: #a8b3cf;"></i>
-                          <span>Click aquí para subir imagen</span>
-                          <div style="font-size: 10px; color: #666;">
-                            <strong>Solo formatos PNG, JPG - Máximo 1MB</strong>
-                          </div>
-                        </label>
-                        <div
-                          v-if="!src_imagen_opcion || src_imagen_opcion === '' || src_imagen_opcion === 'null' || src_imagen_opcion === 'undefined' || src_imagen_opcion.trim() === ''">
+                      <vx-card class="pq-subida">
+                        <input type="file" name="file2" id="file2" ref="file2" class="inputfile" hidden v-on:change="mostrarImg(2, 2)">
+                        <div class="pq-subida-cuerpo">
+                          <feather-icon icon="UploadCloudIcon" svgClasses="w-6 h-6" />
+                          <vs-button color="primary" type="border" icon-pack="feather" icon="icon-upload" @click="$refs.file2.click()">Subir imagen de la opción</vs-button>
+                          <small>Solo formatos PNG, JPG - Máximo 1MB</small>
+                          <img id="img2" class="pq-subida-img"
+                            v-if="!(!src_imagen_opcion || src_imagen_opcion === '' || src_imagen_opcion === 'null' || src_imagen_opcion === 'undefined' || src_imagen_opcion.trim() === '')"
+                            v-bind:src="src_imagen_opcion">
                         </div>
-                        <img id="img2" style="border-radius: 5px;" class="img-responsive mb-2"
-                          v-bind:src="src_imagen_opcion"
-                          v-else>
-                      </div>
+                      </vx-card>
 
                       <MathLiveEditor 
                         ref="opcionEditor"
@@ -177,12 +154,12 @@
                         </vs-switch>
                       </div>
                       <div class="vx-col sm:w-1/2 w-full mb-1" align="center">
-                        <vs-button v-if="editarOpcionActiva === false" color="success" type="flat" icon-pack="feather"
+                        <vs-button v-if="editarOpcionActiva === false" color="primary" type="border" icon-pack="feather"
                           icon="icon-plus" @click="cargarOpcion()">Agregar</vs-button>
 
                         <div v-else class="vx-row">
                           <div class="vx-col w-1/2">
-                            <vs-button color="success" class="w-full" type="flat" icon-pack="feather"
+                            <vs-button color="primary" class="w-full" type="filled" icon-pack="feather"
                               icon="icon-check" @click="confirmEditarOpcion(opcion)">Guardar</vs-button>
                           </div>
                           <div class="vx-col w-1/2">
@@ -201,14 +178,14 @@
                   <div class="vx-row mb-3" :key="indexitem" v-for="(item, indexitem) in opciones">
 
                     <div class="vx-col sm:w-1/5 w-full" align="center">
-                      <img v-if="item.img_opcion && item.img_opcion.trim() !== '' && item.img_opcion !== 'null' && item.img_opcion !== 'undefined'" style="border-radius: 5px;"
+                      <img v-if="item.img_opcion && item.img_opcion.trim() !== '' && item.img_opcion !== 'null' && item.img_opcion !== 'undefined'"
                         v-bind:src="$data_url + 'archivos/img/img_preguntas/' + item.img_opcion" width="100%">
                       <vs-button v-if="item.img_opcion && item.img_opcion.trim() !== '' && item.img_opcion !== 'null' && item.img_opcion !== 'undefined'" @click="quitarImagenOpcion(item)" class="mt-2" color="danger"
-                        icon-pack="feather" icon="icon-x" size="small">Quitar imagen</vs-button>
+                        icon-pack="feather" icon="icon-x">Quitar imagen</vs-button>
                     </div>
                     <div class="vx-col sm:w-4/5 w-full">
                       <!-- Mostrar opción con fórmulas renderizadas -->
-                      <div class="opcion-display" v-html="renderLatex(item.opcion)" style="padding: 10px; border: 1px solid #e0e0e0; border-radius: 5px; min-height: 40px; background: #f9f9f9;"></div>
+                      <vx-card class="pq-opcion"><div v-html="renderLatex(item.opcion)"></div></vx-card>
 
                       <div class="vx-row" align="center">
                         <div class="vx-col sm:w-1/3 w-full">
@@ -219,11 +196,11 @@
                           </vs-switch>
                         </div>
                         <div class="vx-col sm:w-1/3 w-full">
-                          <vs-button color="primary" type="line" icon-pack="feather" icon="icon-edit-1" size="small"
+                          <vs-button color="primary" type="border" icon-pack="feather" icon="icon-edit-1"
                             @click="src_imagen_opcion = ''; editarOpcionActiva = true; editarOpcion(item)">Editar</vs-button>
                         </div>
                         <div class="vx-col sm:w-1/3 w-full">
-                          <vs-button color="danger" type="line" icon-pack="feather" icon="icon-trash" size="small"
+                          <vs-button color="danger" type="border" icon-pack="feather" icon="icon-trash"
                             @click="quitarOpcion(item)">Eliminar</vs-button>
                         </div>
                       </div>
@@ -235,93 +212,38 @@
               <!-------INICIO TAB OPCIONES PREG TIPO 3, 4----->
               <vs-tab label="Respuesta" v-if="pregTipo === 3 || pregTipo === 4">
                 <div v-if="pregTipo === 3" class="mt-6">
-
-                  <div v-if="opciones.length > 0">
-                    <div class="mb-3" :key="indexitem" v-for="(item, indexitem) in opciones">
-                      <label class="radio-option-card">
-                        <input 
-                          type="radio" 
-                          :value="item.opcion" 
-                          v-model="opcion.opcion"
-                          name="respuesta_vf"
-                        />
-                        <span class="radio-label">{{ item.opcion }}</span>
-                      </label>
-                    </div>
-                  </div>
-                  <div v-else>
-                    <div class="mb-4 mt-6">
-                      <label class="radio-option-card">
-                        <input 
-                          type="radio" 
-                          value="Verdadero" 
-                          v-model="opcion.opcion"
-                          name="respuesta_vf"
-                        />
-                        <span class="radio-label">Verdadero</span>
-                      </label>
-                    </div>
-
-                    <div class="mb-4">
-                      <label class="radio-option-card">
-                        <input 
-                          type="radio" 
-                          value="Falso" 
-                          v-model="opcion.opcion"
-                          name="respuesta_vf"
-                        />
-                        <span class="radio-label">Falso</span>
-                      </label>
-                    </div>
-                  </div>
+                  <ul class="pq-radios">
+                    <template v-if="opciones.length > 0">
+                      <li :key="indexitem" v-for="(item, indexitem) in opciones">
+                        <vs-radio v-model="opcion.opcion" :vs-value="item.opcion" vs-name="respuesta_vf" color="success">{{ item.opcion }}</vs-radio>
+                      </li>
+                    </template>
+                    <template v-else>
+                      <li><vs-radio v-model="opcion.opcion" vs-value="Verdadero" vs-name="respuesta_vf" color="success">Verdadero</vs-radio></li>
+                      <li><vs-radio v-model="opcion.opcion" vs-value="Falso" vs-name="respuesta_vf" color="success">Falso</vs-radio></li>
+                    </template>
+                  </ul>
                 </div>
 
                 <div v-if="pregTipo === 4" class="mt-6">
-                  <div v-if="opciones.length > 0">
-                    <div class="mb-3" :key="indexitem" v-for="(item, indexitem) in opciones">
-                      <label class="radio-option-card">
-                        <input 
-                          type="radio" 
-                          :value="item.opcion" 
-                          v-model="opcion.opcion"
-                          name="respuesta_sino"
-                        />
-                        <span class="radio-label">{{ item.opcion }}</span>
-                      </label>
-                    </div>
-                  </div>
-                  <div v-else>
-                    <div class="mb-4 mt-6">
-                      <label class="radio-option-card">
-                        <input 
-                          type="radio" 
-                          value="Si" 
-                          v-model="opcion.opcion"
-                          name="respuesta_sino"
-                        />
-                        <span class="radio-label">Si</span>
-                      </label>
-                    </div>
-
-                    <div class="mb-4">
-                      <label class="radio-option-card">
-                        <input 
-                          type="radio" 
-                          value="No" 
-                          v-model="opcion.opcion"
-                          name="respuesta_sino"
-                        />
-                        <span class="radio-label">No</span>
-                      </label>
-                    </div>
-                  </div>
+                  <ul class="pq-radios">
+                    <template v-if="opciones.length > 0">
+                      <li :key="indexitem" v-for="(item, indexitem) in opciones">
+                        <vs-radio v-model="opcion.opcion" :vs-value="item.opcion" vs-name="respuesta_sino" color="success">{{ item.opcion }}</vs-radio>
+                      </li>
+                    </template>
+                    <template v-else>
+                      <li><vs-radio v-model="opcion.opcion" vs-value="Si" vs-name="respuesta_sino" color="success">Si</vs-radio></li>
+                      <li><vs-radio v-model="opcion.opcion" vs-value="No" vs-name="respuesta_sino" color="success">No</vs-radio></li>
+                    </template>
+                  </ul>
                 </div>
 
                 <div class="vx-col w-full mt-6" align="right">
                   <vs-button v-if="editarActivo === true" color="primary" type="filled" icon-pack="feather"
                     icon="icon-edit-1" @click="editarOpcionesDico()">Editar</vs-button>
 
-                  <vs-button v-else color="success" type="filled" @click="cargarOpcionesDico()">Guardar</vs-button>
+                  <vs-button v-else color="primary" type="filled" @click="cargarOpcionesDico()">Guardar</vs-button>
                 </div>
               </vs-tab>
               <!-------FIN TAB OPCIONES PREG TIPO 3, 4----->
@@ -330,11 +252,11 @@
                 <div class="vx-row mt-6">
                   <div class="vx-col w-full">
                     <vs-alert :active.sync="active1" closable icon-pack="feather" close-icon="icon-x" class="mb-3">
-                      Ejemplo: Forma correcta: <span style="color: green;">24, mayo, 1822</span> - Forma Incorrecta:
-                      <span style="color: red;">24 de mayo, 1822 </span>
+                      Ejemplo: Forma correcta: <b class="text-success">24, mayo, 1822</b> - Forma Incorrecta:
+                      <b class="text-danger">24 de mayo, 1822 </b>
                     </vs-alert>
 
-                    <div style="color: #1A76FA;" class="mb-4 w-full">Evite usar caracteres especiales como: punto,
+                    <div class="text-primary mb-4 w-full">Evite usar caracteres especiales como: punto,
                       signos de expresión
                       etc...</div>
 
@@ -353,7 +275,7 @@
                     <vs-button class="w-full" v-if="editarActivo === true" @click="editarPalabrasclave"
                       type="filled">Editar</vs-button>
 
-                    <vs-button class="w-full" v-else @click="cargarOpcionAbierta" color="success"
+                    <vs-button class="w-full" v-else @click="cargarOpcionAbierta" color="primary"
                       type="filled">Guardar</vs-button>
                   </div>
                 </div>
@@ -373,18 +295,15 @@
       </div>
     </section>
     <!-- Confirmación -->
-    <div v-if="confirmacion" class="pq-fondo pq-fondo-alto">
-      <div class="pq-modal pq-modal-confirma" role="alertdialog" aria-modal="true" aria-labelledby="pq-confirma-titulo">
-        <div class="pq-cab"><h3 id="pq-confirma-titulo" class="pq-titulo">{{ confirmacion.titulo }}</h3></div>
-        <div class="pq-cuerpo">
-          <p class="pq-confirma-texto">{{ confirmacion.texto }}</p>
-          <div class="pq-acciones">
-            <button type="button" class="pq-btn pq-btn-sec" @click="resolverConfirmacion(false)">Cancelar</button>
-            <button type="button" class="pq-btn" :class="confirmacion.peligro ? 'pq-btn-peligro' : 'pq-btn-pri'" @click="resolverConfirmacion(true)">{{ confirmacion.aceptarTexto || 'Aceptar' }}</button>
-          </div>
+    <vs-popup class="pq-popup pq-popup-confirma" :title="confirmacion ? confirmacion.titulo : ''" :active.sync="confirmaActiva">
+      <div v-if="confirmacion">
+        <p class="pq-confirma-texto">{{ confirmacion.texto }}</p>
+        <div class="pq-acciones">
+          <vs-button color="primary" type="border" @click="resolverConfirmacion(false)">Cancelar</vs-button>
+          <vs-button :color="confirmacion.peligro ? 'danger' : 'primary'" @click="resolverConfirmacion(true)">{{ confirmacion.aceptarTexto || 'Aceptar' }}</vs-button>
         </div>
       </div>
-    </div>
+    </vs-popup>
     <!------FIN ELEGIR TIPO PREGUNTA--------->
     <!--LISTADO DE Pregunta-->
     <vx-card v-if="!modoEvaluacion" v-show="!popupTipoPreg">
@@ -394,8 +313,11 @@
           <h5 class="banco-titulo">Banco de preguntas</h5>
           <small class="banco-sub">Elija asignatura, unidad y tema para ver y crear preguntas.</small>
         </div>
-        <vs-button color="dark" :disabled="!pregunta.tema || !pregunta.tema.id" @click="abrirCrearPregunta()">Crear
+        <div class="banco-barra-btns">
+          <vs-button v-if="usuario.id_group === 1 || usuario.id_group === 5 || asignaturaSelected.id > 619" type="border" color="primary" icon-pack="feather" icon="icon-plus" @click="$router.push('/temas')">Crear {{ tema_ambito }}</vs-button>
+          <vs-button color="primary" :disabled="!pregunta.tema || !pregunta.tema.id" @click="abrirCrearPregunta()">Crear
           pregunta</vs-button>
+        </div>
       </div>
 
       <!-- Filtros -->
@@ -431,12 +353,7 @@
               v-model="unidadSelected" @input="filtrarPreguntas()" />
           </div>
           <div class="banco-campo">
-            <div class="banco-label-fila">
-              <label class="banco-label">{{ tema_ambito }}</label>
-              <a href="#" class="banco-enlace" @click.prevent="$router.push('/temas')"
-                v-if="usuario.id_group === 1 || usuario.id_group === 5 || asignaturaSelected.id > 619">+ Crear
-                {{ tema_ambito }}</a>
-            </div>
+            <label class="banco-label">{{ tema_ambito }}</label>
             <v-select :options="temas" :reduce="temas => temas" label="label" placeholder="Seleccionar tema" clearable
               v-model="pregunta.tema" @input="verpreguntasxtema()" />
           </div>
@@ -458,7 +375,7 @@
         Seleccione un {{ tema_ambito.toLowerCase() }} para ver sus preguntas.
       </div>
       <div v-else>
-        <vs-table stripe v-model="pregSelected" pagination max-items="25" search :data="preguntas.items">
+        <vs-table stripe v-model="pregSelected" pagination max-items="25" search no-data-text="No hay preguntas para mostrar" :data="preguntas.items">
           <template slot="header">
             <small>Cantidad: {{ preguntas.items.length }}</small>
           </template>
@@ -480,26 +397,23 @@
                 <p>{{ tr.created_at }}</p>
                 <b>Fechas modificación:</b>
                 <p>{{ tr.updated_at }}</p>
-                <p><span class="badge-estado badge-activo" v-if="tr.estado == '1'">Activo</span></p>
-                <p><span class="badge-estado badge-inactivo" v-if="tr.estado == '0'">Desactivado</span></p>
+                <p><vs-chip v-if="tr.estado == '1'" color="success">Activo</vs-chip></p>
+                <p><vs-chip v-if="tr.estado == '0'" color="danger">Desactivado</vs-chip></p>
               </vs-td>
               <vs-td :data="data[indextr].descripcion">
                 <div v-html="renderLatex(data[indextr].descripcion)"></div>
                 <img
                   v-if="data[indextr].img_pregunta != '' && data[indextr].img_pregunta != 'null' && data[indextr].img_pregunta != null"
                   v-bind:src="$data_url + 'archivos/img/img_preguntas/' + data[indextr].img_pregunta"
-                  class="img-responsive" width="100px" style="border-radius: 5px;">
+                  class="img-responsive" width="100px">
                 <vs-divider>Opciones</vs-divider>
                 <div class="mb-5" :key="indexitem" v-for="(item, indexitem) in data[indextr].opciones">
-                  <div style="width: 100%; font-size: 12px; color: #0DCD88;" v-if="item.tipo === 1">Respuesta
-                    correcta<br>
-                  </div>
-                  <div style="width: 100%; font-size: 12px; color: #FD5858;" v-else>Respuesta incorrecta<br></div>
-                  <div style="width: 100%" v-html="renderLatex(item.opcion)"></div>
-                  <div style="width: 100%"><img
+                  <div class="pq-resp text-success" v-if="item.tipo === 1">Respuesta correcta</div>
+                  <div class="pq-resp text-danger" v-else>Respuesta incorrecta</div>
+                  <div class="w-full" v-html="renderLatex(item.opcion)"></div>
+                  <div class="w-full"><img
                       v-if="item.img_opcion && item.img_opcion.trim() !== '' && item.img_opcion !== 'null' && item.img_opcion !== 'undefined'"
-                      v-bind:src="$data_url + 'archivos/img/img_preguntas/' + item.img_opcion" class="img-responsive"
-                      style="border-radius: 5px;" width="100px"></div>
+                      v-bind:src="$data_url + 'archivos/img/img_preguntas/' + item.img_opcion" class="img-responsive" width="100px"></div>
                 </div>
                 <div v-if="data[indextr].opciones.length == 0">
                   <p class="text-center text-danger">No hay opciones para esta pregunta</p>
@@ -514,16 +428,13 @@
                 <vs-button
                   v-if="usuario.idusuario === data[indextr].idusuario || usuario.id_group === 1 || usuario.id_group === 5"
                   @click="src_imagen_opcion = ''; src_imagen_pregunta = ''; pregunta.puntaje = 1; popupTipoPreg = true; editarFormulario(data[indextr]);"
-                  size="small" style="padding: 7px; width: 80px; font-size: 12px;" color="primary" type="filled"
-                  class="m-1">editar</vs-button>
+                  color="primary" type="filled" icon-pack="feather" icon="icon-edit" class="m-1">Editar</vs-button>
 
-                <vs-button v-if="userRoot" @click="datosEliminar = tr; confirmarEliminarPreg()" size="small"
-                  style="padding: 7px; width: 80px; font-size: 12px;" color="danger" type="filled"
-                  class="m-1">eliminar</vs-button>
+                <vs-button v-if="userRoot" @click="datosEliminar = tr; confirmarEliminarPreg()"
+                  color="danger" type="filled" icon-pack="feather" icon="icon-trash" class="m-1">Eliminar</vs-button>
 
-                <vs-button v-if="usuario.id_group === 6" @click="cargarPreguntaEval(data[indextr])" size="small"
-                  style="padding: 7px; width: 150px; font-size: 12px;" color="success" type="filled" class="m-1">cargar
-                  a evaluación</vs-button>
+                <vs-button v-if="usuario.id_group === 6" @click="cargarPreguntaEval(data[indextr])"
+                  color="primary" type="filled" icon-pack="feather" icon="icon-plus-circle" class="m-1">Cargar a evaluación</vs-button>
               </vs-td>
 
             </vs-tr>
@@ -684,8 +595,17 @@ export default {
       me.popupTipoPreg = true
     }
   },
+  // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto sobre la siguiente
+  beforeDestroy() {
+    this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
+  },
   computed: {
     ...mapState(['userRoot']),
+    // la ventana de confirmación está abierta mientras haya una confirmación pendiente; al cerrarla con la X cuenta como «Cancelar»
+    confirmaActiva: {
+      get() { return !!this.confirmacion },
+      set(v) { if (!v && this.confirmacion) this.resolverConfirmacion(false) },
+    },
     listaTodas() {
       return this.preguntas && this.preguntas.items ? this.preguntas.items : []
     },
@@ -1273,7 +1193,7 @@ export default {
     confirmarEliminarPreg() {
       this.pedirConfirmacion({
         titulo: 'Eliminar pregunta',
-        texto: '¿Está seguro de eliminar esta pregunta? Esta acción no se puede deshacer.',
+        texto: '¿Seguro que quieres eliminar esta pregunta? Esta acción no se puede deshacer.',
         aceptarTexto: 'Sí, eliminar',
         peligro: true,
         aceptar: () => this.eliminarPregunta(),
@@ -1309,6 +1229,16 @@ export default {
         })
     },
     quitarOpcion(item) {
+      let me = this;
+      me.pedirConfirmacion({
+        titulo: 'Eliminar opción',
+        texto: '¿Seguro que quieres eliminar esta opción? Esta acción no se puede deshacer.',
+        aceptarTexto: 'Sí, eliminar',
+        peligro: true,
+        aceptar: () => me.confirmarQuitarOpcion(item),
+      })
+    },
+    confirmarQuitarOpcion(item) {
       let me = this;
       me.$vs.loading()
       this.$http.get(this.$server_url + 'quitarOpcion/' + item.id_opcion_pregunta)
@@ -1860,277 +1790,57 @@ export default {
   }
 }
 </script>
-<style>
-/* Controles vue-select del listado de preguntas */
-.pl .v-select .vs__dropdown-toggle { min-height: 40px; padding: 0 4px 2px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
-.pl .v-select.vs--open .vs__dropdown-toggle { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-.pl .v-select .vs__search, .pl .v-select .vs__selected { font-size: 0.9rem; color: #0f172a; }
-.pl .v-select .vs__selected { margin: 4px 4px 0; }
-.pl .v-select .vs__dropdown-menu { border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
-.pl .v-select .vs__dropdown-option--highlight { background: #0284c7; }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .pl .v-select .vs__dropdown-toggle { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .pl .v-select .vs__search,
-body.theme-dark .pl .v-select .vs__selected { color: #ebeefd; }
-body.theme-dark .pl .v-select .vs__dropdown-menu { border: 1px solid #414561; }
-/* ==== fin modo oscuro ==== */
-</style>
-
 <style scoped>
-.radio-option-card {
-  display: flex;
-  align-items: center;
-  padding: 15px 20px;
-  background: white;
-  border: 2px solid #e5e8ed;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  margin-bottom: 10px;
-}
+/* Solo acomodo (flex/grid/espaciado); el aspecto lo ponen los componentes Vuexy */
+.pq-inline { display: flex; flex-direction: column; gap: 4px; }
+.pq-volver { align-self: flex-start; margin-bottom: 8px; }
+.pq-aviso { margin-bottom: 8px; }
+.pq-cab-inline { display: block; margin-bottom: 12px; }
+.pq-titulo { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.pq-sub { margin: 4px 0 0; font-size: 0.85rem; line-height: 1.4; opacity: 0.75; }
+.pq-cuerpo-inline { padding: 0; overflow: visible; }
+.pq-tipos { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid rgba(128, 128, 128, 0.2); }
+.pq-tipo-tema { margin-left: auto; }
+/* el buscador interno del selector no debe saltar de línea cuando el texto elegido es largo */
+.pq-inline >>> .vs--single:not(.vs--open) .vs__selected + .vs__search, .banco-campo >>> .vs--single:not(.vs--open) .vs__selected + .vs__search { position: absolute; opacity: 0; }
+.pq-estado { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 4px 0 16px; padding: 0; list-style: none; }
+.banco-campo >>> .vs--disabled .vs__search, .banco-campo >>> .vs--disabled .vs__clear, .banco-campo >>> .vs--disabled .vs__open-indicator, .banco-campo >>> .vs--disabled .vs__dropdown-toggle { background: transparent; }
+.pq-label { display: block; margin-bottom: 4px; padding-left: 5px; font-size: 0.85rem; opacity: 0.7; }
 
-.radio-option-card:hover {
-  border-color: #4CAF50;
-  background: #f8fdf9;
-}
+/* Subida de imágenes (input file oculto + botón) */
+.pq-subida { margin: 0; border: 2px dashed rgba(128, 128, 128, 0.4); }
+.pq-subida-cuerpo { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.pq-subida-cuerpo small { font-size: 0.7rem; opacity: 0.7; }
+.pq-subida-img { max-width: 100%; height: auto; border-radius: 5px; }
+.pq-opcion { margin: 0 0 8px; min-height: 40px; }
+.pq-resp { font-size: 12px; }
 
-.radio-option-card input[type="radio"] {
-  width: 20px;
-  height: 20px;
-  margin-right: 12px;
-  cursor: pointer;
-  accent-color: #4CAF50;
-}
+/* Respuesta de verdadero / falso y sí / no */
+.pq-radios { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
 
-.radio-option-card input[type="radio"]:checked + .radio-label {
-  color: #4CAF50;
-  font-weight: 600;
-}
+/* Confirmación */
+.pq-popup { z-index: 60400 !important; }
+.pq-popup-confirma >>> .vs-popup { width: 440px; max-width: calc(100vw - 16px); }
+.pq-confirma-texto { margin: 0 0 20px; font-size: 0.95rem; line-height: 1.5; opacity: 0.85; }
+.pq-acciones { display: flex; justify-content: flex-end; gap: 8px; }
 
-.radio-label {
-  font-size: 16px;
-  color: #374151;
-  cursor: pointer;
-  user-select: none;
-}
-
-.banco-barra {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.banco-titulo {
-  margin: 0;
-  font-weight: 600;
-}
-
-.banco-sub {
-  color: #6b7280;
-}
-
-.banco-panel {
-  border: 1px solid #e5e8ed;
-  border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 20px;
-}
-
-.banco-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  align-items: end;
-}
-
-.banco-grid + .banco-grid {
-  margin-top: 0;
-}
-
-.banco-campo {
-  min-width: 0;
-}
-
-.banco-campo-accion {
-  display: flex;
-  align-items: flex-end;
-}
-
-.banco-label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  color: #6b7280;
-}
-
-.banco-label-fila {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.banco-enlace {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.banco-divisor {
-  margin: 14px 0;
-}
-
-.banco-vacio {
-  padding: 40px 0;
-  text-align: center;
-  color: #6b7280;
-}
-
-.badge-estado {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 4px;
-  font-size: 12px;
-  color: #fff;
-}
-
-.badge-activo {
-  background: #28c76f;
-}
-
-.badge-inactivo {
-  background: #ea5455;
-}
+/* Banco de preguntas */
+.banco-barra { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.banco-barra-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.banco-titulo { margin: 0; font-weight: 600; }
+.banco-sub { opacity: 0.7; }
+.banco-panel { border: 1px solid rgba(128, 128, 128, 0.25); border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+.banco-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.banco-campo { min-width: 0; }
+.banco-campo-accion { display: flex; align-items: flex-end; }
+.banco-label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; opacity: 0.7; }
+.banco-label-fila { display: flex; align-items: baseline; justify-content: space-between; }
+.banco-label-fila .banco-label { margin-bottom: 0; }
+.banco-divisor { margin: 14px 0; }
+.banco-vacio { padding: 40px 0; text-align: center; opacity: 0.7; }
 
 @media (max-width: 900px) {
-  .banco-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .banco-barra {
-    flex-direction: column;
-    align-items: stretch;
-  }
+  .banco-grid { grid-template-columns: minmax(0, 1fr); }
+  .banco-barra { flex-direction: column; align-items: stretch; }
 }
-
-/* ---- Modal: crear pregunta ---- */
-.pq-fondo { position: fixed; inset: 0; z-index: 60200; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.5); }
-.pq-modal { display: flex; flex-direction: column; width: 100%; max-width: 900px; max-height: calc(100vh - 64px); background: #fff; border-radius: 16px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); }
-.pq-cab { display: flex; flex-shrink: 0; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 24px 8px; }
-.pq-cab-texto { min-width: 0; }
-.pq-titulo { margin: 0; font-size: 1.15rem; font-weight: 600; color: #0f172a; }
-.pq-sub { margin: 4px 0 0; font-size: 0.85rem; line-height: 1.4; color: #64748b; }
-.pq-x { flex-shrink: 0; display: grid; place-items: center; width: 32px; height: 32px; color: #64748b; background: none; border: 0; border-radius: 8px; cursor: pointer; }
-.pq-x:hover { color: #0f172a; background: #f1f5f9; }
-.pq-cuerpo { padding: 8px 24px 24px; overflow-y: auto; }
-.pq-tipos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #eef2f7; }
-.pq-tipo { padding: 7px 14px; font-family: inherit; font-size: 0.85rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; cursor: pointer; transition: all 0.15s ease; }
-.pq-tipo:hover { color: #0369a1; border-color: #7dd3fc; background: #f0f9ff; }
-.pq-tipo-activo { color: #fff; background: #0284c7; border-color: #0284c7; }
-.pq-tipo-activo:hover { color: #fff; background: #0369a1; border-color: #0369a1; }
-.pq-inline { display: flex; flex-direction: column; gap: 4px; }
-.pq-aviso { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 8px 12px; font-size: 0.85rem; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; }
-.pq-aviso-ok { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
-.pq-volver { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 6px 14px 6px 10px; font-family: inherit; font-size: 0.85rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }
-.pq-volver:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
-.pq-cab-inline { display: block; padding: 0; margin-bottom: 12px; }
-.pq-cuerpo-inline { padding: 0; overflow: visible; }
-.pq-fondo-alto { z-index: 60300; }
-.pq-modal-confirma { max-width: 440px; }
-.pq-confirma-texto { margin: 0 0 20px; font-size: 0.95rem; line-height: 1.5; color: #475569; }
-.pq-acciones { display: flex; justify-content: flex-end; gap: 8px; }
-.pq-btn { padding: 9px 18px; font-family: inherit; font-size: 0.875rem; font-weight: 500; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
-.pq-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
-.pq-btn-sec:hover { background: #f8fafc; }
-.pq-btn-pri { color: #fff; background: #0284c7; }
-.pq-btn-pri:hover { background: #0369a1; }
-.pq-btn-peligro { color: #fff; background: #dc2626; }
-.pq-btn-peligro:hover { background: #b91c1c; }
-.pq-tipo-tema { margin-left: auto; color: #0369a1; border-style: dashed; }
-
-/* ---- Listado del banco de preguntas ---- */
-.pl-admin { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: end; margin-bottom: 16px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; }
-.pl-filtros { display: grid; grid-template-columns: 1fr; gap: 14px 16px; margin-bottom: 16px; }
-.pl-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.pl-campo-ancho { grid-column: 1 / -1; }
-.pl-label { font-size: 0.8rem; font-weight: 600; color: #475569; }
-.pl-tema { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
-.pl-tema-select { flex: 1; min-width: 12rem; }
-.pl-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 14px; padding-top: 14px; border-top: 1px solid #eef2f7; }
-.pl-cantidad { font-size: 0.85rem; font-weight: 600; color: #475569; }
-.pl-espacio { flex: 1; }
-.pl-buscar { position: relative; }
-.pl-buscar .pl-buscar-icono { position: absolute !important; left: 12px; top: 50%; transform: translateY(-50%); display: flex; color: #94a3b8; pointer-events: none; }
-.pl-buscar-input { width: 230px; max-width: 100%; height: 38px; padding: 8px 12px 8px 34px; font-family: inherit; font-size: 0.875rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; }
-.pl-buscar-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-.pl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; font-family: inherit; font-size: 0.875rem; font-weight: 500; border: 1px solid transparent; border-radius: 10px; cursor: pointer; transition: background 0.15s ease; }
-.pl-btn-peq { padding: 6px 12px; font-size: 0.8rem; }
-.pl-btn-pri { color: #fff; background: #0284c7; }
-.pl-btn-pri:hover { background: #0369a1; }
-.pl-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
-.pl-btn-sec:hover { background: #f8fafc; }
-.pl-btn-peligro { color: #dc2626; background: #fff; border-color: #fecaca; }
-.pl-btn-peligro:hover { background: #fef2f2; }
-.pl-btn-ok { color: #fff; background: #059669; }
-.pl-btn-ok:hover { background: #047857; }
-.pl-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.9rem; color: #64748b; background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; }
-.pl-lista { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.pl-meta { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; font-size: 0.75rem; color: #64748b; }
-.pl-estado { padding: 1px 9px; font-weight: 600; border-radius: 999px; }
-.pl-estado-ok { color: #047857; background: #ecfdf5; }
-.pl-estado-mal { color: #b91c1c; background: #fef2f2; }
-.pl-paginas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 16px; }
-.pl-pag { min-width: 34px; height: 34px; padding: 0 8px; display: inline-grid; place-items: center; font-size: 0.85rem; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; }
-.pl-pag:hover:not(:disabled) { background: #f0f9ff; border-color: #bae6fd; }
-.pl-pag:disabled { opacity: 0.4; cursor: not-allowed; }
-.pl-pag-activa { color: #fff; background: #0284c7; border-color: #0284c7; }
-@media (min-width: 640px) {
-  .pl-filtros { grid-template-columns: repeat(2, 1fr); }
-  .pl-admin { grid-template-columns: 1fr 1fr auto; }
-}
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .radio-option-card { background: #171e49; border: 2px solid #414561; }
-body.theme-dark .radio-option-card:hover { background: hsla(132,56%,60%,.16); }
-body.theme-dark .radio-option-card input[type="radio"]:checked + .radio-label { color: hsl(122,75%,74%); }
-body.theme-dark .radio-label { color: #ebeefd; }
-body.theme-dark .banco-sub { color: #c2c6dc; }
-body.theme-dark .banco-panel { border: 1px solid #414561; }
-body.theme-dark .banco-label { color: #c2c6dc; }
-body.theme-dark .banco-vacio { color: #c2c6dc; }
-body.theme-dark .pq-modal { background: #171e49; }
-body.theme-dark .pq-titulo { color: #ebeefd; }
-body.theme-dark .pq-sub { color: #c2c6dc; }
-body.theme-dark .pq-x { color: #c2c6dc; }
-body.theme-dark .pq-x:hover { color: #ebeefd; background: #222a5c; }
-body.theme-dark .pq-tipos { border-bottom: 1px solid #414561; }
-body.theme-dark .pq-tipo { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .pq-tipo:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); background: hsla(204,100%,60%,.16); }
-body.theme-dark .pq-aviso { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border: 1px solid hsla(201,70%,60%,.45); }
-body.theme-dark .pq-aviso-ok { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); border-color: hsla(152,70%,60%,.45); }
-body.theme-dark .pq-volver { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .pq-volver:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
-body.theme-dark .pq-confirma-texto { color: #c2c6dc; }
-body.theme-dark .pq-btn-sec { color: #ebeefd; background: #171e49; border-color: #414561; }
-body.theme-dark .pq-btn-sec:hover { background: #1b2252; }
-body.theme-dark .pq-tipo-tema { color: hsl(201,75%,74%); }
-body.theme-dark .pl-admin { background: #1b2252; border: 1px solid #414561; }
-body.theme-dark .pl-label { color: #c2c6dc; }
-body.theme-dark .pl-barra { border-top: 1px solid #414561; }
-body.theme-dark .pl-cantidad { color: #c2c6dc; }
-body.theme-dark .pl-buscar .pl-buscar-icono { color: #9aa3c7; }
-body.theme-dark .pl-buscar-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .pl-btn-sec { color: #ebeefd; background: #171e49; border-color: #414561; }
-body.theme-dark .pl-btn-sec:hover { background: #1b2252; }
-body.theme-dark .pl-btn-peligro { color: hsl(0,75%,74%); background: #171e49; border-color: hsla(0,70%,60%,.45); }
-body.theme-dark .pl-btn-peligro:hover { background: hsla(0,86%,60%,.16); }
-body.theme-dark .pl-vacio { color: #c2c6dc; background: #171e49; border: 1px dashed #414561; }
-body.theme-dark .pl-meta { color: #c2c6dc; }
-body.theme-dark .pl-estado-ok { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
-body.theme-dark .pl-estado-mal { color: hsl(0,75%,74%); background: hsla(0,86%,60%,.16); }
-body.theme-dark .pl-pag { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .pl-pag:hover:not(:disabled) { background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
-/* ==== fin modo oscuro ==== */
 </style>

@@ -1,38 +1,36 @@
 <template>
 <div>
-    <div>
-        <vs-sidebar  click-not-close position-right parent="body"  default-index="1" color="primary" class="add-new-data-sidebar items-no-padding" spacer v-model="isSidebarActiveLocal">
-            <div  class="mt-6 flex items-center justify-between px-6"  >
-                <!-- <h4>{{ Object.entries(this.data).length === 0 ? "ADD NEW" : "UPDATE" }} ITEM</h4> -->
-                <h4>Actualización de información del estudiante</h4>
+    <vs-sidebar click-not-close position-right parent="body" default-index="1" color="primary" class="add-new-data-sidebar items-no-padding ie" spacer v-model="isSidebarActiveLocal">
+        <div class="ie-cab">
+            <vs-avatar color="primary" icon-pack="feather" icon="icon-map-pin" size="large" />
+            <div>
+                <h4 class="ie-titulo">Actualiza tu información</h4>
+                <p class="ie-sub">Solo te tomará un minuto.</p>
             </div>
-            <vs-divider class="mb-0"></vs-divider>
-            <component  :is="scrollbarTag" class="scroll-area--data-list-add-new" :key="$vs.rtl">
-                <div class="p-6 text-center">
-                    <p>
-                        <img src="@/assets/images/pages/lock-screen.png" alt="login" class="mx-auto">
-                    </p>
-                    <br>
-                    <div style="min-height: 600px">
-                        <div style="border-radius: 10px;box-shadow: 0px 10px 30px #ccc;background-color: #5B93EA;">
-                            <p class="mb-6 text-white py-5 px-2">
-                                ! Estimado estudiante seleccione la ciudad y la institución en la que se encuentra <span class="font-bold">Actualmente</span>.
-                            </p>
-                        </div>
-                        <br>
-                        Seleccione la ciudad:
-                        <v-select class="w-full mb-6" :options="ciudades" v-model="info.ciudad" @input="verInstCiudad2()" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
-                    Seleccione una Institución:
-                        <v-select class="w-full mb-6" :options="instituciones" v-model="info.institucion" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
-                        <vs-button class="w-full mt-4 mb-1" @click="actualizarInfoStudent()" icon="save" color="success" type="filled">Actualizar información</vs-button>
-                    </div>
+        </div>
+        <component :is="scrollbarTag" class="scroll-area--data-list-add-new" :key="$vs.rtl">
+            <div class="ie-cuerpo">
+                <vs-alert color="primary" icon-pack="feather" icon="icon-info" class="ie-aviso">
+                    Estimado estudiante, selecciona la ciudad y la institución en la que te encuentras <strong>actualmente</strong>.
+                </vs-alert>
+
+                <div class="ie-campo">
+                    <label class="ie-etiqueta">Ciudad</label>
+                    <v-select class="w-full" :class="{ 'ie-select-error': errores.ciudad }" :options="ciudades" placeholder="Selecciona tu ciudad" v-model="info.ciudad" @input="alElegirCiudad" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
+                    <small v-if="errores.ciudad" class="ie-error text-danger" role="alert">{{ errores.ciudad }}</small>
                 </div>
-            </component>
-            <div  class="p-2 text-center" slot="footer">
-                <vs-button color="danger" type="border" class="mb-2" @click="salir()">Salir</vs-button>
+                <div class="ie-campo">
+                    <label class="ie-etiqueta">Institución</label>
+                    <v-select class="w-full" :class="{ 'ie-select-error': errores.institucion }" :options="instituciones" :disabled="!info.ciudad" :placeholder="info.ciudad ? 'Selecciona tu institución' : 'Primero elige una ciudad'" v-model="info.institucion" @input="errores.institucion = ''" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
+                    <small v-if="errores.institucion" class="ie-error text-danger" role="alert">{{ errores.institucion }}</small>
+                </div>
             </div>
-        </vs-sidebar>    
-    </div>
+        </component>
+        <div class="ie-pie" slot="footer">
+            <vs-button type="border" color="dark" icon-pack="feather" icon="icon-log-out" :disabled="guardando" @click="salir()">Salir</vs-button>
+            <vs-button type="filled" color="primary" icon-pack="feather" icon="icon-save" :disabled="guardando" @click="actualizarInfoStudent()">{{ guardando ? 'Guardando…' : 'Guardar información' }}</vs-button>
+        </div>
+    </vs-sidebar>
 </div>
 </template>
 <script>
@@ -61,6 +59,8 @@ export default {
                 ciudad:'',
                 institucion:'',
             },
+            errores:{ ciudad:'', institucion:'' },
+            guardando:false,
             ciudades:[],
             instituciones:[],
         }
@@ -72,6 +72,12 @@ export default {
     mounted() {
         let me = this;
         // me.getCiudad()
+    },
+    watch: {
+        // las ciudades se cargan la primera vez que se abre el panel
+        isSidebarActive(val) {
+            if (val && !this.ciudades.length) this.getCiudad()
+        },
     },
     computed: {
         isSidebarActiveLocal: {
@@ -101,14 +107,20 @@ export default {
             // location.reload();
             // return await this.$router.push('/');
         },
-        // getCiudad() {
-        //     let me = this;
-        //     this.$http.get(this.$server_url + 'ciudades')
-        //         .then(function (response) {
-        //             me.ciudades = response.data;
-        //         })
-        //         .catch(function (error) {})
-        // }, 
+        getCiudad() {
+            let me = this;
+            this.$http.get(this.$server_url + 'ciudades')
+                .then(function (response) {
+                    me.ciudades = response.data;
+                })
+                .catch(function (error) {})
+        },
+        alElegirCiudad() {
+            this.errores.ciudad = ''
+            this.info.institucion = ''
+            this.instituciones = []
+            if (this.info.ciudad) this.verInstCiudad2()
+        },
          verInstCiudad2() {
             let me = this;
             this.$http.get(this.$server_url + 'verInstitucionCiudad/' + me.info.ciudad.id)
@@ -126,7 +138,7 @@ export default {
             this.$http.get(this.$server_url+'informationStudent?institucion_id='+institucion+'&periodo_id='+periodo+'&idusuario='+estudiante)
             .then(function (res) { 
                 if(res.data.status == 1){
-                    me.isSidebarActive = false
+                    me.$emit('closeInfoEstudiante')
                 }else{
                     me.isSidebarActive = true
                     me.$vs.notify({
@@ -146,32 +158,23 @@ export default {
         },
         actualizarInfoStudent(){
             let me = this; 
-            me.isSidebarActiveLocal = false
+            me.errores = { ciudad: '', institucion: '' }
             if(me.info.ciudad == null || me.info.ciudad == undefined || me.info.ciudad == ""){
-                me.$vs.notify({
-                  text:'Debe seleccionar una ciudad para poder actualizar',
-                  color:'success',
-                  iconPack: 'feather',
-                  icon:'icon-check'
-                })
-                return 
+                me.errores.ciudad = 'Selecciona tu ciudad para continuar.'
             }
             if(me.info.institucion == null || me.info.institucion == undefined || me.info.institucion == ""){
-                me.$vs.notify({
-                  text:'Debe seleccionar una ciudad para poder actualizar',
-                  color:'success',
-                  iconPack: 'feather',
-                  icon:'icon-check'
-                })
-                return 
+                me.errores.institucion = 'Selecciona tu institución para continuar.'
             }
+            if (me.errores.ciudad || me.errores.institucion) return
             let institucion_actual  = me.info.institucion.id
             let institucion         = me.usuario.institucion_idInstitucion
             let ciudad              = me.info.ciudad.id
             let periodo             = localStorage.periodo_id
             let estudiante          = me.usuario.idusuario 
+            me.guardando = true
             this.$http.get(this.$server_url+'informationStudent?institucion_id='+institucion+'&periodo_id='+periodo+'&ciudad_id='+ciudad+'&idusuario='+estudiante+'&institucion_actual='+institucion_actual+'&guardarInfo=yes')
                 .then(function (res) { 
+                    me.guardando = false
                     me.$vs.notify({
                     text:res.data.message,
                     color:'success',
@@ -181,6 +184,8 @@ export default {
                     me.validateInformationStudent() 
                 })
                 .catch(function (error) {
+                    me.guardando = false
+                    me.$vs.notify({ text:'No se pudo guardar tu información. Inténtalo de nuevo.', color:'danger', iconPack:'feather', icon:'icon-alert-triangle' })
                     console.log(error + ' error');
                 })
         },
@@ -222,4 +227,23 @@ export default {
         overflow-y: auto;
     }
 }
+
+/* Solo acomodo: botones, avisos, avatar y selects son componentes de Vuexy */
+.ie-cab { display: flex; align-items: center; gap: 12px; padding: 20px 24px 14px; }
+.ie-titulo { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.ie-sub { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.7; }
+.ie-cuerpo { max-width: 520px; margin: 0 auto; padding: 8px 24px 24px; }
+.ie-aviso { margin-bottom: 20px; }
+.ie-campo { margin-bottom: 18px; }
+.ie-etiqueta { display: block; margin-bottom: 6px; font-size: 0.82rem; font-weight: 600; }
+.ie-error { display: block; margin-top: 6px; }
+.ie-select-error ::v-deep .vs__dropdown-toggle { border-color: #ea5455; }
+.ie-pie { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 14px 24px; border-top: 1px solid rgba(0, 0, 0, 0.1); }
+@media (max-width: 520px) {
+    .ie-cab { padding: 16px 16px 10px; }
+    .ie-cuerpo { padding: 8px 16px 20px; }
+    .ie-pie { padding: 12px 16px; }
+    .ie-pie .vs-button { flex: 1; }
+}
+body.theme-dark .ie-pie { border-top-color: #414561; }
 </style>

@@ -3,7 +3,7 @@
     <vx-card>
       <div>
         <div>
-          <vs-button type="gradient" color="primary" icon="add" @click="ficha={};popupAdd = true;">Agregar</vs-button>
+          <vs-button color="primary" type="filled" icon-pack="feather" icon="icon-plus" @click="ficha={};popupAdd = true;">Agregar</vs-button>
         </div>
         <ul class="flex mt-5">
           <li>
@@ -95,6 +95,10 @@
         let resultado   = datos.length
         return resultado
       },
+    },
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto sobre la siguiente
+    beforeDestroy(){
+      this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
     },
     mounted() {
       let me = this;

@@ -1,38 +1,34 @@
 <template>
     <div class='vx-col w-full mt-4'>
         <!-- institucionSelected {{ institucionSelected }} -->
-        <vs-alert>Hay {{ listaDocentes.length }} docentes con asignaturas activas en periodo {{
+        <vs-alert active="true">Hay {{ listaDocentes.length }} docentes con asignaturas activas en periodo {{
           institucionSelected.periodo }}
         </vs-alert>
 
-        <vs-button color="success" @click="exportarDocentes" icon class="mt-3">
-        <i class="fa-solid fa-file-excel mr-1"></i> Exportar Excel
-        </vs-button>
+        <vs-button color="primary" icon-pack="feather" icon="icon-download" class="mt-3" @click="exportarDocentes">Exportar Excel</vs-button>
         <div class="mt-4 docentes-container">
-            <div v-for="(docente, indextr) in listaDocentes" :key="indextr" class="docente-item">
+            <vx-card v-for="(docente, indextr) in listaDocentes" :key="indextr" class="docente-item">
                 <!-- Cabecera del docente -->
                 <div class="docente-header">
-                    <p><small>{{ docente.idusuario }}</small></p>
-                    <p>{{ docente.docente }}</p>
-                    <p>{{ docente.cedula }}</p>
-                    <p>
-                        <b>Asignaturas: {{ docente.asignaturas.length }}</b>
-                    </p>
+                    <vs-chip color="primary" transparent>{{ docente.idusuario }}</vs-chip>
+                    <span class="docente-nombre">{{ docente.docente }}</span>
+                    <span>{{ docente.cedula }}</span>
+                    <vs-chip color="success" transparent>Asignaturas: {{ docente.asignaturas.length }}</vs-chip>
                 </div>
 
                 <!-- Listado de asignaturas -->
                 <div class="auto-grid">
-                    <div v-for="(asignatura, indexAsig) in docente.asignaturas" :key="indexAsig"
-                        class="d-inline align-center m-2 p-2 border-2 asig-select text-dark width-libro-select">
+                    <vx-card v-for="(asignatura, indexAsig) in docente.asignaturas" :key="indexAsig" class="asig-select">
                         {{ asignatura.nombre }} <br><b>{{ institucionSelected.periodo }}</b>
                         <small>Actualizada:</small>
                         <small>({{ asignatura.updated_at }})</small>
-                    </div>
+                    </vx-card>
                 </div>
-            </div>
+            </vx-card>
         </div>
     </div>
 </template>
+
 
 <script>
 import Vue from 'vue'
@@ -115,44 +111,11 @@ export default {
 </script>
 
 <style scoped>
-.width-libro-select {
-    display: flex;
-    flex-flow: column nowrap;
-    padding: 1rem;
-    background-image: linear-gradient(to top, rgba(236, 239, 245, 0.5), rgba(223, 228, 236, 0.7));
-    border: 1px solid #999;
-    border-radius: 5px;
-}
-
-.auto-grid {
-    display: -ms-grid;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-    grid-gap: 1rem;
-    /* background-image: linear-gradient(135deg, #D4FFCC 25%, #F2F2F2 25%, #F2F2F2 50%, #D4FFCC 50%, #D4FFCC 75%, #F2F2F2 75%, #F2F2F2 100%); */
-    background-size: 50px 50px;
-}
-
-.docentes-container {
-    width: 100%;
-    margin-bottom: 30px;
-}
-
-.docente-item {
-    margin-bottom: 30px;
-    border: 1px solid #c5c3c3;
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-.docente-header {
-    padding: 15px;
-    background-color: #f5f5f5;
-    border-bottom: 1px solid #ddd;
-}
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .width-libro-select { border: 1px solid #555b82; }
-body.theme-dark .docente-item { border: 1px solid #555b82; }
-body.theme-dark .docente-header { background-color: #222a5c; border-bottom: 1px solid #414561; }
-/* ==== fin modo oscuro ==== */
+/* Solo acomodo (flex/grid/espaciado); el aspecto lo ponen los componentes Vuexy */
+.docentes-container { width: 100%; margin-bottom: 30px; }
+.docente-item { margin-bottom: 20px; }
+.docente-header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(128, 128, 128, 0.2); }
+.docente-nombre { font-weight: 600; }
+.auto-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); grid-gap: 1rem; }
+.asig-select { margin: 0; }
 </style>

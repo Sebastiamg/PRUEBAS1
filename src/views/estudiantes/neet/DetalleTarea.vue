@@ -3,9 +3,9 @@
     <!--INFORMACION DE LA TAREA-->
     <div>
         <div>
-            <h4 class="title-informacion"><ion-icon style="position:relative;top:2px;" name="bookmarks-outline"></ion-icon> Información de la tarea</h4>
+            <h4 class="title-informacion"><feather-icon icon="BookmarkIcon" svgClasses="w-5 h-5" /> Información de la tarea</h4>
         </div>
-        <div class="container-informacion">
+        <vx-card class="container-informacion">
             <p class="font-bold">Fecha de envio:</p>
             <span>{{ tarea.fecha_inicio }}</span>
             <br> <br>
@@ -18,27 +18,27 @@
             <div v-if="tarea.actividad1 || tarea.actividad2 || tarea.actividad3 || tarea.actividad4 || tarea.actividad">
               <div v-if="tarea.actividad1">
                 <b>Actividad 1:</b>
-                <p class="link" @click="verActividad(tarea.actividad1)">{{ tarea.actividad1 }}</p>
+                <vs-button class="ne-enlace" type="flat" color="primary" size="small" icon-pack="feather" icon="icon-external-link" @click="verActividad(tarea.actividad1)">{{ tarea.actividad1 }}</vs-button>
                 <br>
               </div>
               <div v-if="tarea.actividad2">
                 <b>Actividad 2:</b>
-                <p class="link" @click="verActividad(tarea.actividad2)">{{ tarea.actividad2 }}</p>
+                <vs-button class="ne-enlace" type="flat" color="primary" size="small" icon-pack="feather" icon="icon-external-link" @click="verActividad(tarea.actividad2)">{{ tarea.actividad2 }}</vs-button>
                 <br>
               </div>
               <div v-if="tarea.actividad3">
                 <b>Actividad 3:</b>
-                <p class="link" @click="verActividad(tarea.actividad3)">{{ tarea.actividad3 }}</p>
+                <vs-button class="ne-enlace" type="flat" color="primary" size="small" icon-pack="feather" icon="icon-external-link" @click="verActividad(tarea.actividad3)">{{ tarea.actividad3 }}</vs-button>
                 <br>
               </div>
               <div v-if="tarea.actividad4">
                 <b>Actividad 4:</b>
-                <p class="link" @click="verActividad(tarea.actividad4)">{{ tarea.actividad4 }}</p>
+                <vs-button class="ne-enlace" type="flat" color="primary" size="small" icon-pack="feather" icon="icon-external-link" @click="verActividad(tarea.actividad4)">{{ tarea.actividad4 }}</vs-button>
                 <br>
               </div>
               <div v-if="tarea.actividad5">
                 <b>Actividad 5:</b>
-                <p class="link" @click="verActividad(tarea.actividad5)">{{ tarea.actividad5 }}</p>
+                <vs-button class="ne-enlace" type="flat" color="primary" size="small" icon-pack="feather" icon="icon-external-link" @click="verActividad(tarea.actividad5)">{{ tarea.actividad5 }}</vs-button>
               </div>
             </div>
             <div v-else>
@@ -55,8 +55,8 @@
                       <img id="img1" v-if="tr.tipo == 'img'" width="100" class="img-responsive mb-2 ml-1" :src="$data_book+'archivos/neetFiles/tareas/'+tr.url" style="border-radius: 5px;max-height: 60px;">
                       <img v-if="tr.tipo == 'other'" style="max-height: 60px;width: 50px;" src="@/assets/images/file-icons/doc.png" />
                       <div class="flex" style="flex-direction: column;">
-                          <p class="letra2 mt-4 font-semibold">{{ tr.name.substring(0,20) }}</p>
-                          <p class="letra2 download" @click="descargar_archivo(tr)" style="opacity:0.6">Descargar</p>
+                          <p class="text-xs mt-4 font-semibold">{{ tr.name.substring(0,20) }}</p>
+                          <vs-button class="ne-enlace" type="flat" color="primary" size="small" icon-pack="feather" icon="icon-download" @click="descargar_archivo(tr)">Descargar</vs-button>
                       </div>
                     </div>
                   </div>
@@ -66,14 +66,14 @@
             <div v-else>
                 <span>Esta tarea no tiene archivos adjuntos</span>
             </div>
-        </div>
+        </vx-card>
     </div>
     <!--TAREAS ENVIADA-->
     <div class="mt-5" v-if="userEstudiante">
         <div>
-            <h4 class="title-informacion">Tarea enviada</h4>
+            <h4 class="title-informacion"><feather-icon icon="CheckCircleIcon" svgClasses="w-5 h-5" /> Tu entrega</h4>
         </div>
-        <div class="container-informacion">
+        <vx-card class="container-informacion">
             <!--MOSTRAR CALIFICACION-->
           <div v-if="tarea.tarea.length > 0">
             <p class="font-bold">Calificación:</p>
@@ -89,25 +89,31 @@
           </div>
           <DetalleTareasEnviadasVue v-if="arregloRespuestas.length  > 0" :arregloRespuestas="arregloRespuestas" @recharge="recharge"/>
           <span v-else>Esta tarea aun no ha sido enviada</span>
-        </div>
+        </vx-card>
     </div>
     <!--ENVIAR TAREA-->
     <div class="mt-5" v-if="sendTarea.estado == 0 && userEstudiante">
         <div>
-            <h4 class="title-informacion">Envio de la tarea</h4>
+            <h4 class="title-informacion"><feather-icon icon="SendIcon" svgClasses="w-5 h-5" /> Entregar la tarea</h4>
         </div>
-        <div class="container-informacion">
+        <vx-card class="container-informacion">
             <p class="font-bold">Mensaje:</p>
-            <quill-editor class="w-full h-25 alto mt-4" v-model="sendTarea.mensaje" :options="editorOptions"></quill-editor>
+            <quill-editor class="w-full h-25 alto mt-4" v-model="sendTarea.mensaje" :options="editorOptions" @input="errorMensaje = ''"></quill-editor>
+            <vs-alert v-if="errorMensaje" :active="true" color="danger" icon-pack="feather" icon="icon-alert-triangle" class="mt-3" role="alert">{{ errorMensaje }}</vs-alert>
             <!--SUBIR ARCHIVOS-->
             <div class="mt-5">
-                <p class="font-bold letra">Subir Archivos: <small style="font-size:10px;">(max 5MB)</small></p>
-                <p class="mt-2">
-                    <input type="file" name="file1Recurso" color="primary" id="file1Recurso" multiple class="inputfile" style="display: none;" v-on:change="mostrarImg">
-                    <label for="file1Recurso" class="farchivo">
-                        <feather-icon icon="UploadCloudIcon" svgClasses="h-4 w-4" class="ml-2" style="position: inherit;top:3px" /> <span class="ml-1" style="font-size: 12px;">Buscar Archivo</span>
-                    </label>
-                </p>
+                <p class="font-bold text-sm">Subir Archivos: <small style="font-size:11px;">(máximo 5 MB por archivo)</small></p>
+                <div class="mt-2">
+                    <input type="file" name="file1Recurso" id="file1Recurso" multiple class="hidden" v-on:change="mostrarImg">
+                    <div class="farchivo-zona" @dragover.prevent="arrastrando = true" @dragenter.prevent="arrastrando = true" @dragleave.prevent="arrastrando = false" @drop.prevent="soltarArchivos">
+                        <vx-card card-border no-shadow class="farchivo" :class="{ 'farchivo-activa': arrastrando }">
+                            <feather-icon icon="UploadCloudIcon" svgClasses="h-6 w-6" />
+                            <p class="farchivo-titulo">Arrastra tus archivos aquí</p>
+                            <p class="farchivo-sub">o búscalos en tu equipo</p>
+                            <vs-button color="primary" type="border" size="small" icon-pack="feather" icon="icon-folder" class="mt-2" @click="abrirSelectorArchivos">Buscar archivos</vs-button>
+                        </vx-card>
+                    </div>
+                </div>
             </div>
             <br>
             <div class="row mt-1">
@@ -119,8 +125,8 @@
                                 <img id="img1" v-if="tr.tipo == 'img'" width="100" class="img-responsive mb-2 ml-1" :src="$data_book+'archivos/tareas/'+tr.url" style="border-radius: 5px;max-height: 60px;">
                                 <img v-if="tr.tipo == 'other'" style="max-height: 60px;width: 50px;" src="@/assets/images/file-icons/doc.png" />
                                 <div class="flex ml-5" style="flex-direction: column;">
-                                    <p class="letra2 mt-4 font-semibold">{{ tr.name.substring(0,20) }}</p>
-                                    <p class="letra2 download" @click="descargar_archivo(tr)" style="opacity:0.6">Descargar</p>
+                                    <p class="text-xs mt-4 font-semibold">{{ tr.name.substring(0,20) }}</p>
+                                    <vs-button class="ne-enlace" type="flat" color="primary" size="small" icon-pack="feather" icon="icon-download" @click="descargar_archivo(tr)">Descargar</vs-button>
                                 </div>
                             </div>
                             <!--LOCAL-->
@@ -134,28 +140,23 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </vx-card>
         <div class="flex justify-center mt-5">
-            <button class="boton" @click="guardarTarea()">
-                <feather-icon icon="SendIcon" svgClasses="h-4 w-4" class="ml-1" style="position: relative;top: 3px;" />
-                <span class="ml-1" >Enviar Tarea</span>
-            </button>
+            <vs-button color="primary" icon-pack="feather" icon="icon-send" :disabled="enviando" @click="confirmarEnvio()">{{ enviando ? 'Entregando…' : 'Entregar tarea' }}</vs-button>
         </div>
     </div>
     <!--REVISAR TAREAS-->
     <div class="mt-5" v-if="userDocente">
         <div>
-            <h4 class="title-informacion">Calificaciones</h4>
+            <h4 class="title-informacion"><feather-icon icon="AwardIcon" svgClasses="w-5 h-5" /> Calificaciones</h4>
         </div>
-        <div class="container-informacion">
+        <vx-card class="container-informacion">
             <CalificacionesRecursosVue :codigoCurso="codigoCurso" :recurso="tarea" :userDocente="userDocente"/>
-        </div>
+        </vx-card>
     </div>
-    <div class="mt-5 letra4" v-if="sendTarea.estado == 1">
-        <p>!Esta Tarea está FINALIZADA,
-            y por lo tanto no se admite respuestas.
-        </p>
-    </div>
+    <vs-alert class="mt-5" v-if="sendTarea.estado == 1" :active="true" color="primary" icon-pack="feather" icon="icon-info">
+        ¡Esta tarea está FINALIZADA, y por lo tanto no se admiten respuestas!
+    </vs-alert>
   </div>
 </template>
 <script>
@@ -181,6 +182,9 @@ export default{
           attachmentArray2:[],
           arregloRespuestas:[],
           userEstudiante:false,
+          arrastrando:false,
+          enviando:false,
+          errorMensaje:'',
           userDocente:false,
           editorOptions: {
             placeholder: 'Escriba su mensaje...',
@@ -348,6 +352,38 @@ export default{
     //   }
     //   return me.attachmentArray2
     // },
+    // archivos soltados sobre la zona
+    // abre el selector de archivos nativo (oculto) desde el botón Vuexy
+    abrirSelectorArchivos() {
+      const el = document.getElementById('file1Recurso')
+      if (el) el.click()
+    },
+    soltarArchivos(e) {
+      this.arrastrando = false
+      const files = e.dataTransfer && e.dataTransfer.files
+      if (!files) return
+      for (let i = 0; i < files.length; i++) this.setFile(files[i])
+    },
+    // valida el mensaje y pide confirmación antes de entregar
+    confirmarEnvio() {
+      let me = this
+      const texto = String(me.sendTarea.mensaje || '').replace(/<[^>]*>/g, '').trim()
+      if (texto.length < 5) {
+        me.errorMensaje = 'Escribe un mensaje de al menos 5 caracteres para tu docente.'
+        return
+      }
+      me.$vs.dialog({
+        type: 'confirm',
+        color: 'success',
+        title: 'Entregar tarea',
+        text: me.attachmentArray2.length
+          ? '¿Entregar tu tarea con ' + me.attachmentArray2.length + (me.attachmentArray2.length === 1 ? ' archivo' : ' archivos') + '?'
+          : 'No has adjuntado archivos. ¿Entregar la tarea solo con tu mensaje?',
+        acceptText: 'Entregar tarea',
+        cancelText: 'Revisar',
+        accept: me.guardarTarea
+      })
+    },
     guardarTarea() {
       let me = this;
 
@@ -395,10 +431,12 @@ export default{
       };
 
       me.$vs.loading();
+      me.enviando = true
 
       axios.post(this.$data_url + 'api/guardarTareaNeet', formData, config)
         .then(function (res) {
           me.$vs.loading.close();
+          me.enviando = false
           if(res.data.status == 0){
             me.$vs.notify({
               text: res.data.message,
@@ -422,6 +460,7 @@ export default{
         })
         .catch(function (error) {
           me.$vs.loading.close();
+          me.enviando = false
 
           // Captura y muestra el mensaje del backend si está disponible
           if (error.response && error.response.data) {
@@ -458,6 +497,23 @@ export default{
     },
     removeItemFromArr(arr, item) {
       let me = this;
+      if (item.local == 1) {
+        // archivo ya guardado en el servidor: pedir confirmación
+        me.$vs.dialog({
+          type: 'confirm',
+          color: 'danger',
+          title: 'Eliminar archivo',
+          text: '¿Seguro que quieres eliminar «' + (item.name || 'este archivo') + '»? Esta acción no se puede deshacer.',
+          acceptText: 'Eliminar',
+          cancelText: 'Cancelar',
+          accept: () => me.confirmarRemoveItemFromArr(arr, item)
+        })
+        return
+      }
+      me.confirmarRemoveItemFromArr(arr, item)
+    },
+    confirmarRemoveItemFromArr(arr, item) {
+      let me = this;
       const i = arr.indexOf(item)
       arr.splice(i, 1)
       if (item.local == 1) {
@@ -488,101 +544,32 @@ export default{
 <style lang="scss">
 @import '@/assets/scss/general/general.scss';
 .title-informacion{
-  background-color: #BEB147;
-  padding: 10px;
-  color:white
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
 }
 .container-informacion{
-  border: 1px solid var(--border);
-  padding: 20px;
+  margin-bottom: 4px;
 }
-.link{
-  font-weight: 400;
-  text-decoration: underline;
-  cursor: pointer;
-  transition: 1s ease;
-}
-.link:hover{
-  color: cornflowerblue;
-}
-.letra2 {
-  font-size: 11px;
-}
-.letra4{
-  font-size: 12px;
-  color: #3EA0EA;
-  text-align: center;
-}
-.download {
-  cursor: pointer;
-}
-.download:hover {
-  text-decoration: underline;
-  opacity: 1;
+.ne-enlace{
+  max-width: 100%;
+  text-align: left;
 }
 .alto {
   height: 150px;
   display: inline-block;
 }
-.boton{
-  background-color: #1c84c6;
-  color: white;
-  padding: 10px;
-  border-color: #fff!important;
-  width: 200px;
-  cursor: pointer;
-  transition: 0.5s ease-in;
-  border: none;
-  border-radius: 5px;
+.farchivo .vx-card__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 20px 12px;
+  text-align: center;
 }
-.boton:hover{
-  background-color: #095280;
-}
-.farchivo {
-  margin-bottom: -10px;
-  cursor: pointer;
-  color: gray;
-  width: 100%;
-  font-size: 11px;
-  line-height: 80%;
-  transition: 1s ease all;
-  padding: 10px 10px;
-}
-
-.farchivo:hover {
-  background-color: #7C7B89;
-  color: white;
-  border-radius: 5px;
-  transform: scaleY(2px);
-}
-/*estilos actividad*/
-.enlace {
-  cursor: pointer;
-  border-bottom: 3px solid #ff8cbc;
-  transition: all 0.25s linear;
-  position: relative;
-}
-
-.enlace:before {
-  content: "";
-  display: block;
-  width: 100%;
-  height: 3px;
-  background-color: #61a3ff;
-  position: absolute;
-  left: 0;
-  bottom: -3px; /* this is to match where the border is */
-  transform-origin: left;
-  transform: scale(0);
-  transition: 0.25s linear;
-/*   will-change: transform; */
-}
-
-.enlace:hover:before {
-  transform: scale(1);
-}
-.enlace:hover{
-  opacity: 0.8;
-  transform: translateY(-1px);
-}
+.farchivo { border-style: dashed !important; border-width: 2px !important; }
+.farchivo-activa { border-color: #28c76f !important; }
+.farchivo-titulo { margin: 4px 0 0; font-weight: 600; }
+.farchivo-sub { margin: 0; font-size: 0.8rem; opacity: 0.7; }
 </style>

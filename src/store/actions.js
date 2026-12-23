@@ -83,7 +83,7 @@ const actions = {
 
     getTareas({ commit }) {
         var usuario = JSON.parse(localStorage.getItem('usuario'))
-        axios.get(server + 'estudianteCurso?idusuario=' + usuario.idusuario)
+        return axios.get(server + 'estudianteCurso?idusuario=' + usuario.idusuario)
             .then(function (response) {
                 commit('SET_TAREAS', response.data.items)
             })

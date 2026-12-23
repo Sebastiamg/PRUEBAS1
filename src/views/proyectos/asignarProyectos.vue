@@ -44,10 +44,10 @@
                                     </vs-td>
                                     <vs-td>
                                         <vx-tooltip style="display: inline-block;" text="Ver respuestas" position="top" color="success">
-                                            <vs-button class="m-1" color="success" type="gradient" icon-pack="feather" icon="icon-eye" @click="verRespuestas(tr)"></vs-button>
+                                            <vs-button class="m-1" color="primary" type="border" icon-pack="feather" icon="icon-eye" @click="verRespuestas(tr)"></vs-button>
                                         </vx-tooltip>
                                         <vx-tooltip style="display: inline-block;" text="Eliminar asignación" position="top" color="danger">
-                                            <vs-button class="m-1" color="danger" type="gradient" icon-pack="feather" icon="icon-trash" @click="openConfirmEliminar(tr)"></vs-button>
+                                            <vs-button class="m-1" color="danger" type="border" icon-pack="feather" icon="icon-trash" @click="openConfirmEliminar(tr)"></vs-button>
                                         </vx-tooltip>
                                     </vs-td>
 

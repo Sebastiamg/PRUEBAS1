@@ -165,26 +165,12 @@
 
               <!-- Botones de reunión -->
               <div v-if="cap.link_reunion" style="margin-bottom: 20px;">
-                <div
-                  style="display: flex; gap: 12px; align-items: center; justify-content: center; padding: 16px; background: #f0f9ff; border-radius: 8px; border: 1px solid #0ea5e9;">
-                  <a :href="cap.link_reunion" target="_blank" rel="noopener noreferrer"
-                    style="display: inline-flex; align-items: center; padding: 12px 24px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 8px; font-weight: 500; transition: all 0.2s;">
-                    <svg style="width: 18px; height: 18px; margin-right: 8px;" fill="none" viewBox="0 0 24 24"
-                      stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                    </svg>
+                <div class="flex items-center justify-center p-4" style="gap: 12px;">
+                  <vs-button :href="cap.link_reunion" target="_blank" color="primary" icon-pack="feather" icon="icon-video">
                     Unirse a la reunión
-                  </a>
-                  <button @click="copiarLink(cap.link_reunion)"
-                    style="padding: 12px; background: #e5e7eb; border: none; border-radius: 8px; cursor: pointer; transition: all 0.2s;"
-                    :title="copiado ? 'Copiado!' : 'Copiar enlace'">
-                    <svg style="width: 18px; height: 18px; color: #6b7280;" fill="none" viewBox="0 0 24 24"
-                      stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                    </svg>
-                  </button>
+                  </vs-button>
+                  <vs-button type="border" color="primary" icon-pack="feather" icon="icon-copy" :title="copiado ? 'Copiado!' : 'Copiar enlace'"
+                    aria-label="Copiar enlace de la reunión" @click="copiarLink(cap.link_reunion)"></vs-button>
                 </div>
               </div>
 
@@ -201,10 +187,7 @@
                       </svg>
                       <span style="font-weight: 600; font-size: 15px;">Observación</span>
                     </div>
-                    <span
-                      style="background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 500;">
-                      Importante
-                    </span>
+                    <vs-chip color="white" transparent>Importante</vs-chip>
                   </div>
                   <div
                     style="padding: 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; max-height: 200px; overflow-y: auto;">

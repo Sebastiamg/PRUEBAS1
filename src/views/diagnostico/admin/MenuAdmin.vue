@@ -1,6 +1,11 @@
 <template lang="">
     <div>
-        <vs-tabs alignment="fixed">
+        <vx-card v-if="!haySecciones" class="text-center">
+            <vs-avatar square size="48px" color="primary" icon-pack="feather" icon="icon-lock" />
+            <h5 class="mt-3">Sin opciones disponibles</h5>
+            <p class="mt-1">Tu perfil no tiene herramientas de diagnóstico en esta sección.</p>
+        </vx-card>
+        <vs-tabs v-else alignment="fixed">
             <vs-tab v-if="usuario.id_group == 1 || usuario.id_group == 11 " label="Banco de preguntas">
                 <PreguntasComponent/>
             </vs-tab>
@@ -49,6 +54,10 @@ export default{
         }
     },
     computed:{
+        haySecciones(){
+            let g = this.usuario && this.usuario.id_group
+            return [1, 11].includes(Number(g)) || this.puedeCargaMasiva
+        },
         // Administradores (1, Salle 12, contenido 29), asesores (11) o root
         puedeCargaMasiva(){
             let g = this.usuario && this.usuario.id_group

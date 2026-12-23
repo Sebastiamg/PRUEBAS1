@@ -1,43 +1,35 @@
 <template>
 <div class="dc" id="knowledge-base-category-page">
-    <!-- Volver -->
-    <button type="button" class="dc-volver" title="Regresar a la pantalla anterior" aria-label="Regresar a la pantalla anterior" @click="volver">
-        <feather-icon icon="ArrowLeftIcon" svgClasses="w-5 h-5" /> Regresar
-    </button>
-
     <!-- Encabezado -->
-    <div class="dc-cab">
-        <span class="dc-cab-icono"><feather-icon icon="UsersIcon" svgClasses="w-6 h-6" /></span>
-        <div class="dc-cab-texto">
-            <h1 class="dc-titulo">{{ nombre_curso }}</h1>
-            <p class="dc-sub">Elige qué quieres trabajar con este curso.</p>
-        </div>
-    </div>
+    <EncabezadoCurso :titulo="nombre_curso" subtitulo="Elige qué quieres trabajar con este curso." icono="UsersIcon" color="verde" regresarA="/docente/libro/desgloselibro" />
 
     <!-- Perfil director: docente que se está revisando -->
-    <div v-if="grupo_usuario == 10" class="dc-docente">
+    <vx-card v-if="grupo_usuario == 10" class="dc-docente">
         <span><b>Docente:</b> {{ datoU.nombres }} {{ datoU.apellidos }}</span>
         <span><b>Email:</b> {{ datoU.email }}</span>
         <span><b>Cédula:</b> {{ datoU.cedula }}</span>
-    </div>
+    </vx-card>
 
     <!-- Secciones del curso -->
     <ul class="dc-grid">
-        <li v-for="item in items" :key="item.vista">
-            <a href="#" class="dc-tarjeta" @click.prevent="irSeleccion(item.vista)">
-                <span class="dc-imagen-caja">
+        <li v-for="item in items" :key="item.vista" class="dc-item">
+            <vx-card class="dc-tarjeta" role="button" tabindex="0" :aria-label="'Abrir ' + item.titulo" @click="irSeleccion(item.vista)" @keyup.enter.self="irSeleccion(item.vista)">
+                <div class="dc-tarjeta-int">
                     <img class="dc-imagen" :src="imagenDe(item)" :alt="item.titulo">
-                </span>
-                <span class="dc-tarjeta-texto">
-                    <span class="dc-tarjeta-titulo">{{ item.titulo }}</span>
-                    <span class="dc-tarjeta-desc">{{ descripcionDe(item) }}</span>
-                </span>
-                <feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" class="dc-flecha" />
-            </a>
+                    <div class="dc-tarjeta-texto">
+                        <span class="dc-tarjeta-titulo">{{ item.titulo }}</span>
+                        <span class="dc-tarjeta-desc">{{ descripcionDe(item) }}</span>
+                        <span v-if="cargandoCantidad(item)" class="dc-cantidad dc-esqueleto" role="status" aria-label="Cargando cantidad"></span>
+                        <vs-chip v-else-if="cantidadDe(item) !== null" class="dc-cantidad" :color="cantidadDe(item) > 0 ? 'primary' : ''">{{ textoCantidad(item) }}</vs-chip>
+                    </div>
+                    <feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" class="dc-flecha" />
+                </div>
+            </vx-card>
         </li>
     </ul>
 </div>
 </template>
+
 
 
 <script>
@@ -46,6 +38,7 @@ import Vue from 'vue'
 import axios from 'axios'
 import vSelect from 'vue-select'
 import NeetRepository from '@/repositories/NeetRepository'
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
 Vue.use(axios)
 
 export default {
@@ -131,6 +124,9 @@ export default {
             //variables para necesidades educativas
             arregloAsignados:[],
             tieneNecesidad: false,
+            // cuántos recursos tiene el curso en cada sección (se llena al cargar; mientras tanto no se muestra)
+            cantidades: {},
+            necesidadCargada: false,
             //fin variables para necesidades educativas
         }
     },
@@ -152,6 +148,7 @@ export default {
     mounted() {
       let me = this;
       me.getNecesidadesEducativas()
+      if (me.grupo_usuario != 10) me.cargarCantidades()
     },
     computed: {
         // Director ve las secciones de su perfil; el resto, las del docente
@@ -161,18 +158,13 @@ export default {
         },
     },
     methods: {
-        // Flecha: vuelve a la pantalla en la que estaba
-        volver() {
-            if (window.history.length > 1) this.$router.back()
-            else this.$router.push('/docente/libro/desgloselibro')
-        },
         imagenDe(item) {
-            if (item.titulo == 'Necesidad Educativas') return imgAsset1
+            if (item.titulo == 'Necesidades educativas') return imgAsset1
             return this.$data_url + 'archivos/upload/iconos/docente-curso/' + item.imagen
         },
         descripcionDe(item) {
             const textos = {
-                'Necesidad Educativas': 'Material para estudiantes con necesidades educativas.',
+                'Necesidades educativas': 'Material para estudiantes con necesidades educativas.',
                 'Tareas': 'Crea tareas, recibe las entregas y califica.',
                 'Foros': 'Abre debates y revisa las respuestas.',
                 'Actividades': 'Asigna las actividades interactivas del libro.',
@@ -180,6 +172,56 @@ export default {
                 'Evaluaciones': 'Crea evaluaciones y revisa las calificaciones.',
             }
             return textos[item.titulo] || ''
+        },
+        // true mientras llega el número de la tarjeta (el director no muestra conteos)
+        cargandoCantidad(item) {
+            if (this.grupo_usuario == 10) return false
+            if (item.titulo == 'Necesidades educativas') return !this.necesidadCargada
+            return this.cantidades[item.titulo] === undefined
+        },
+        cantidadDe(item) {
+            if (item.titulo == 'Necesidades educativas') return this.necesidadCargada && this.tieneNecesidad ? this.arregloAsignados.length : null
+            if (this.cantidades[item.titulo] === -1) return null
+            const n = this.cantidades[item.titulo]
+            return n === undefined ? null : n
+        },
+        textoCantidad(item) {
+            const n = this.cantidadDe(item)
+            const nombres = {
+                'Necesidades educativas': ['documento', 'documentos'],
+                'Tareas': ['tarea', 'tareas'],
+                'Foros': ['foro', 'foros'],
+                'Actividades': ['actividad', 'actividades'],
+                'Proyectos integradores': ['proyecto', 'proyectos'],
+                'Evaluaciones': ['evaluación', 'evaluaciones'],
+            }
+            const [uno, varios] = nombres[item.titulo] || ['recurso', 'recursos']
+            if (n === 0) return 'Sin ' + varios
+            return n + ' ' + (n === 1 ? uno : varios)
+        },
+        // Pide en paralelo cuántos recursos tiene el curso; lo que falle simplemente no muestra número
+        cargarCantidades() {
+            const me = this
+            const guardar = (titulo, n) => me.$set(me.cantidades, titulo, n)
+            const lista = r => (Array.isArray(r.data) ? r.data : [])
+            const codigo = localStorage.codigo
+            const idcurso = localStorage.idcurso
+            const url = me.$server_url
+            me.$http.get(url + 'getTareasDocentes?idcurso=' + idcurso)
+                .then(r => guardar('Tareas', Array.isArray(r.data && r.data.items) ? r.data.items.length : 0)).catch(() => guardar('Tareas', -1))
+            me.$http.get(url + 'foros_curso/' + codigo)
+                .then(r => guardar('Foros', lista(r).length)).catch(() => guardar('Foros', -1))
+            const f = new FormData()
+            f.append('docente', me.idusuario)
+            f.append('codigo', codigo)
+            me.$http.post(url + 'evaluacionesDocente', f)
+                .then(r => guardar('Evaluaciones', lista(r).length)).catch(() => guardar('Evaluaciones', -1))
+            me.$http.get(url + 'proyectos?curso=' + codigo)
+                .then(r => guardar('Proyectos integradores', lista(r).length)).catch(() => guardar('Proyectos integradores', -1))
+            // actividades: las del libro, sumadas por unidad
+            me.$http.get(url + 'unidades_asignatura/' + localStorage.idasignatura)
+                .then(r => Promise.all(lista(r).map(u => me.$http.get(url + 'actividades_libros_unidad/' + u.id_unidad_libro).then(a => lista(a).length).catch(() => 0))))
+                .then(conteos => guardar('Actividades', conteos.reduce((a, b) => a + b, 0))).catch(() => guardar('Actividades', -1))
         },
         irSeleccion(vista) {
           this.$router.push(vista);
@@ -189,6 +231,7 @@ export default {
           const { idusuario,institucion_idInstitucion } = me.usuario
           NeetRepository.getNecesidadesEducativasxUsuario(idusuario,institucion_idInstitucion).then( r => {
             me.arregloAsignados = r.data
+            me.necesidadCargada = true
             me.tieneNecesidad = Array.isArray(r.data) && r.data.length > 0
             try { localStorage.setItem(me.claveNecesidad(), me.tieneNecesidad ? '1' : '0') } catch (e) { /* sin espacio */ }
           })
@@ -198,54 +241,40 @@ export default {
         },
         objetoNecesidad(){
           return {
-            titulo: 'Necesidad Educativas',
+            titulo: 'Necesidades educativas',
             vista: '/docente/curso/necesidad/educativas',
             imagen: '@/assets/images/home/docenteHome/neet.png'
           }
         }
     },
     components: {
-        'v-select': vSelect
+        'v-select': vSelect,
+        EncabezadoCurso,
     },
 }
 </script>
 
 <style scoped>
-.dc-volver { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; padding: 7px 14px 7px 10px; font-size: 0.875rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
-.dc-volver:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
-.dc-cab { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-.dc-cab-icono { flex-shrink: 0; display: grid; place-items: center; width: 46px; height: 46px; color: #047857; background: #ecfdf5; border-radius: 12px; }
-.dc-cab-texto { min-width: 0; }
-.dc-titulo { margin: 0; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.01em; color: #0f172a; }
-.dc-sub { margin: 2px 0 0; font-size: 0.875rem; color: #64748b; }
-.dc-docente { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-bottom: 18px; padding: 10px 14px; font-size: 0.85rem; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
-
+/* Solo acomodo (flex/grid/espaciado); el aspecto lo ponen los componentes Vuexy */
+.dc-docente { margin-bottom: 18px; }
+.dc-docente >>> .vx-card__body { display: flex; flex-wrap: wrap; gap: 6px 24px; padding: 10px 14px; font-size: 0.85rem; }
 .dc-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.dc-tarjeta { display: flex; align-items: center; gap: 14px; height: 100%; padding: 14px; color: inherit; text-decoration: none; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
-.dc-tarjeta:hover { transform: translateY(-2px); border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1); }
-.dc-imagen-caja { flex-shrink: 0; display: grid; place-items: center; width: 84px; height: 84px; background: #f8fafc; border-radius: 12px; }
-.dc-imagen { width: 68px; height: 68px; object-fit: contain; }
+.dc-item { display: flex; }
+.dc-tarjeta { width: 100%; margin-bottom: 0; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.dc-tarjeta:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14); }
+.dc-tarjeta:focus-visible { outline: 2px solid rgba(var(--vs-primary), 1); outline-offset: 2px; }
+.dc-tarjeta-int { display: flex; align-items: center; gap: 14px; }
+.dc-imagen { flex-shrink: 0; width: 68px; height: 68px; object-fit: contain; }
 .dc-tarjeta-texto { flex: 1; min-width: 0; }
-.dc-tarjeta-titulo { display: block; font-size: 1rem; font-weight: 600; color: #0f172a; }
-.dc-tarjeta-desc { display: block; margin-top: 3px; font-size: 0.82rem; line-height: 1.35; color: #64748b; }
-.dc-flecha { flex-shrink: 0; color: #cbd5e1; transition: transform 0.2s ease; }
-.dc-tarjeta:hover .dc-flecha { color: #0284c7; transform: translateX(2px); }
+.dc-tarjeta-titulo { display: block; font-size: 1rem; font-weight: 600; }
+.dc-cantidad { margin: 8px 0 0; white-space: nowrap; }
+.dc-esqueleto { display: block; width: 110px; height: 26px; border-radius: 13px; background: rgba(128, 128, 128, 0.18); animation: dc-pulso 1.2s ease-in-out infinite; }
+@keyframes dc-pulso { 50% { opacity: 0.45; } }
+.dc-tarjeta-desc { display: block; margin-top: 3px; font-size: 0.82rem; line-height: 1.35; opacity: 0.7; }
+.dc-flecha { flex-shrink: 0; opacity: 0.5; transition: transform 0.2s ease; }
+.dc-tarjeta:hover .dc-flecha { transform: translateX(2px); }
 
 @media (min-width: 640px) { .dc-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1280px) { .dc-grid { grid-template-columns: repeat(3, 1fr); } }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .dc-volver { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .dc-volver:hover { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); border-color: hsla(201,70%,60%,.45); }
-body.theme-dark .dc-cab-icono { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
-body.theme-dark .dc-titulo { color: #ebeefd; }
-body.theme-dark .dc-sub { color: #c2c6dc; }
-body.theme-dark .dc-docente { color: #ebeefd; background: #1b2252; border: 1px solid #414561; }
-body.theme-dark .dc-tarjeta { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .dc-tarjeta:hover { border-color: hsla(199,70%,60%,.45); }
-body.theme-dark .dc-imagen-caja { background: #1b2252; }
-body.theme-dark .dc-tarjeta-titulo { color: #ebeefd; }
-body.theme-dark .dc-tarjeta-desc { color: #c2c6dc; }
-body.theme-dark .dc-flecha { color: #9aa3c7; }
-body.theme-dark .dc-tarjeta:hover .dc-flecha { color: hsl(200,75%,74%); }
-/* ==== fin modo oscuro ==== */
+@media (prefers-reduced-motion: reduce) { .dc-tarjeta, .dc-flecha, .dc-esqueleto { transition: none; animation: none; } .dc-tarjeta:hover { transform: none; } }
 </style>

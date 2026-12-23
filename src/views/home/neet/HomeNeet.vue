@@ -2,7 +2,7 @@
   <div>
     <div v-if="arregloAsignados.length > 0">
       <vx-card style="background-color:#fff;border:none;box-shadow:none;" v-if="tmparregloAsignados.length > 0">
-        <vs-tabs :color="colorx">
+        <vs-tabs>
           <vs-tab                                 :label="'Todos '+'('+sumaTotal+')'" icon-pack="feather" icon="icon-bookmark"                        @click="subnivel = 0;fSolucionario=100;filtroDocumentos()">
           </vs-tab>
           <vs-tab v-if="SumaElemental > 0"        :label="'Elemental '+'('+SumaElemental+')'" icon-pack="feather"  icon="icon-disc"                   @click="subnivel = 1;fSolucionario=100;filtroDocumentos()">
@@ -49,7 +49,7 @@
        </div>
        <div v-else>
         <br>
-        <vs-alert title="Mensaje" color="rgb(231, 154, 23)" active="true">
+        <vs-alert title="Mensaje" color="primary" icon-pack="feather" icon="icon-info" active="true">
           No hay documentos cargados
         </vs-alert>
        </div>
@@ -62,7 +62,6 @@ export default{
   data(){
     return{
       usuario:[],
-      colorx:"#56979B",
       arregloAsignados:[],
       tmparregloAsignados:[],
       arregloTempSolucionario:[],

@@ -1,20 +1,24 @@
 <template>
   <div class="mt-3">
     <div v-if="arregloAsignados.length > 0">
-      <!--FILTRO SUBNIVEL-->
-      <div class="nd-tabs" role="tablist">
-        <button v-for="n in niveles" :key="n.id" type="button" role="tab" class="nd-tab" :class="{ 'nd-tab-activa': subnivel == n.id }" :aria-selected="String(subnivel == n.id)"
-          @click="subnivel = n.id;fSolucionario=100;filtroDocumentos()">
-          {{ n.nombre }} <span class="nd-cuenta">{{ n.cantidad }}</span>
-        </button>
-      </div>
-      <!--FILTRO SOLUCIONARIO-->
-      <div class="nd-filtro" role="group" aria-label="Filtrar por solucionario">
-        <span class="nd-filtro-etiqueta">Solucionario:</span>
-        <button type="button" class="nd-chip" :class="{ 'nd-chip-activo': fSolucionario == 100 }" @click="fSolucionario = 100;filtroDocumentos()">Todos <b>{{ sumaTotalSolucionario }}</b></button>
-        <button type="button" class="nd-chip" :class="{ 'nd-chip-activo': fSolucionario == 0 }" @click="fSolucionario = 0;filtroDocumentos()">Sin solucionario <b>{{ SumaSinSolucionario }}</b></button>
-        <button type="button" class="nd-chip" :class="{ 'nd-chip-activo': fSolucionario == 1 }" @click="fSolucionario = 1;filtroDocumentos()">Con solucionario <b>{{ SumaConSolucionario }}</b></button>
-      </div>
+      <!--FILTROS: nivel y solucionario-->
+      <vx-card class="nd-filtros">
+        <div class="nd-fila">
+          <span class="nd-etiqueta">Nivel</span>
+          <fila-desplazable class="nd-botones">
+            <vs-button v-for="n in niveles" :key="n.id" color="primary" :type="subnivel == n.id ? 'filled' : 'border'"
+              @click="subnivel = n.id;fSolucionario=100;filtroDocumentos()">{{ n.nombre }} ({{ n.cantidad }})</vs-button>
+          </fila-desplazable>
+        </div>
+        <div class="nd-fila">
+          <span class="nd-etiqueta">Solucionario</span>
+          <fila-desplazable class="nd-botones">
+            <vs-button color="primary" :type="fSolucionario == 100 ? 'filled' : 'border'" @click="fSolucionario = 100;filtroDocumentos()">Todos ({{ sumaTotalSolucionario }})</vs-button>
+            <vs-button color="primary" :type="fSolucionario == 0 ? 'filled' : 'border'" @click="fSolucionario = 0;filtroDocumentos()">Sin solucionario ({{ SumaSinSolucionario }})</vs-button>
+            <vs-button color="primary" :type="fSolucionario == 1 ? 'filled' : 'border'" @click="fSolucionario = 1;filtroDocumentos()">Con solucionario ({{ SumaConSolucionario }})</vs-button>
+          </fila-desplazable>
+        </div>
+      </vx-card>
       <listadoDocumentosVue
       :modoTarjetas="true"
       :arregloTemas="arregloTemas"
@@ -75,6 +79,11 @@ export default{
     },
   },
   computed:{
+    // posición de la pestaña activa (vs-tabs trabaja por índice)
+    tabActiva(){
+      const i = this.niveles.findIndex(n => n.id == this.subnivel)
+      return i < 0 ? 0 : i
+    },
     // Pestañas de nivel: solo las que tienen documentos (Todos siempre)
     niveles(){
       const lista = [
@@ -176,20 +185,11 @@ export default{
 </script>
 
 <style scoped>
-.nd-tabs { display: flex; gap: 4px; margin-bottom: 16px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; }
-/* sin barra de desplazamiento visible (se sigue pudiendo deslizar) */
-.nd-tabs { scrollbar-width: none; -ms-overflow-style: none; }
-.nd-tabs::-webkit-scrollbar { display: none; }
-.nd-tab { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 9px 14px; font-size: 0.875rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
-.nd-tab:hover { color: #0f172a; }
-.nd-tab-activa { color: #6d28d9; border-bottom-color: #7c3aed; font-weight: 600; }
-.nd-cuenta { padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.4rem; color: #475569; background: #f1f5f9; border-radius: 999px; }
-.nd-tab-activa .nd-cuenta { color: #6d28d9; background: #ede9fe; }
-.nd-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
-.nd-filtro-etiqueta { margin-right: 2px; font-size: 0.8rem; font-weight: 600; color: #64748b; }
-.nd-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: 0.82rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
-.nd-chip:hover { border-color: #cbd5e1; }
-.nd-chip b { font-weight: 700; color: #0f172a; }
-.nd-chip-activo, .nd-chip-activo:hover { color: #fff; background: #7c3aed; border-color: #7c3aed; }
-.nd-chip-activo b { color: #fff; }
+/* Solo acomodo: la tarjeta y los botones son de Vuexy */
+.nd-filtros { margin-bottom: 16px; }
+.nd-filtros >>> .vx-card__body { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px; }
+.nd-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.nd-etiqueta { flex: 0 0 96px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.6; }
+.nd-botones { flex: 1; min-width: 0; }
+@media (max-width: 600px) { .nd-etiqueta { flex-basis: 100%; } }
 </style>

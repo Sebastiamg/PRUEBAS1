@@ -5,98 +5,77 @@
     <!-- Buscador -->
     <div class="pl-barra">
         <span class="pl-cantidad">{{ filtradas.length }} {{ filtradas.length === 1 ? 'respuesta' : 'respuestas' }}</span>
-        <div class="pl-buscar">
-            <feather-icon icon="SearchIcon" svgClasses="w-4 h-4" class="pl-buscar-icono" />
-            <input v-model="busqueda" type="search" class="pl-buscar-input" placeholder="Buscar estudiante…" aria-label="Buscar estudiante">
-        </div>
+        <vs-input v-model="busqueda" class="pl-buscar" icon-pack="feather" icon="icon-search" placeholder="Buscar estudiante…" />
     </div>
 
-    <p v-if="!estudiantesProyectosRespuestas.length" class="pl-vacio">Todavía no hay estudiantes que hayan enviado este proyecto.</p>
-    <p v-else-if="!filtradas.length" class="pl-vacio">No hay estudiantes que coincidan con la búsqueda.</p>
-    <ul v-else class="pl-lista">
-        <li v-for="item in visibles" :key="item.id" class="pl-tarjeta">
-            <div class="pl-cab">
-                <span class="pl-avatar">{{ inicial(item.estudiante) }}</span>
-                <div class="pl-texto">
-                    <h3 class="pl-nombre">{{ item.estudiante }}</h3>
-                    <p class="pl-fecha">Última actualización: {{ fechaLarga(item.updated_at) }}</p>
+    <vx-card v-if="!estudiantesProyectosRespuestas.length">
+        <p class="pl-vacio">Todavía no hay estudiantes que hayan enviado este proyecto.</p>
+    </vx-card>
+    <vx-card v-else-if="!filtradas.length">
+        <p class="pl-vacio">No hay estudiantes que coincidan con la búsqueda.</p>
+    </vx-card>
+    <div v-else class="pl-lista">
+        <vx-card v-for="item in visibles" :key="item.id" class="pl-tarjeta">
+            <div class="pl-tarjeta-in">
+                <div class="pl-cab">
+                    <vs-avatar color="primary" :text="item.estudiante" size="44px" class="flex-shrink-0" />
+                    <div class="pl-texto">
+                        <h5 class="pl-nombre">{{ item.estudiante }}</h5>
+                        <p class="pl-fecha">Última actualización: {{ fechaLarga(item.updated_at) }}</p>
+                    </div>
+                </div>
+                <div class="pl-nota-fila">
+                    <span class="pl-etiqueta">Calificación</span>
+                    <vs-chip v-if="item.calificacion !== null && item.calificacion !== '' && item.calificacion !== undefined" color="success">{{ item.calificacion }}</vs-chip>
+                    <vs-chip v-else>Sin calificar</vs-chip>
+                </div>
+                <div class="pl-acciones">
+                    <vs-button color="primary" type="border" icon-pack="feather" icon="icon-eye" title="Ver proyecto enviado" @click="respuesta(item)">Ver proyecto</vs-button>
+                    <vs-button color="primary" type="filled" icon-pack="feather" icon="icon-edit" title="Calificar proyecto" @click="abrirModalcalificar(item)">Calificar</vs-button>
                 </div>
             </div>
-            <div class="pl-nota-fila">
-                <span class="pl-etiqueta">Calificación</span>
-                <span v-if="item.calificacion !== null && item.calificacion !== '' && item.calificacion !== undefined" class="pl-nota">{{ item.calificacion }}</span>
-                <span v-else class="pl-nota pl-nota-sin">Sin calificar</span>
-            </div>
-            <div class="pl-acciones">
-                <button type="button" class="pl-btn pl-btn-sec" title="Ver proyecto enviado" @click="respuesta(item)"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Ver proyecto</button>
-                <button type="button" class="pl-btn pl-btn-pri" title="Calificar proyecto" @click="abrirModalcalificar(item)"><feather-icon icon="EditIcon" svgClasses="w-4 h-4" /> Calificar</button>
-            </div>
-        </li>
-    </ul>
+        </vx-card>
+    </div>
 
     <!-- Paginación -->
-    <div v-if="totalPaginas > 1" class="pl-paginas">
-        <button type="button" class="pl-pag" :disabled="pagina === 1" aria-label="Página anterior" @click="pagina--"><feather-icon icon="ChevronLeftIcon" svgClasses="w-4 h-4" /></button>
-        <button v-for="p in totalPaginas" :key="p" type="button" class="pl-pag" :class="{ 'pl-pag-activa': p === pagina }" @click="pagina = p">{{ p }}</button>
-        <button type="button" class="pl-pag" :disabled="pagina === totalPaginas" aria-label="Página siguiente" @click="pagina++"><feather-icon icon="ChevronRightIcon" svgClasses="w-4 h-4" /></button>
-    </div>
+    <vs-pagination v-if="totalPaginas > 1" class="pl-paginas" :total="totalPaginas" v-model="pagina" />
 
     <!-- Modal: proyecto resuelto -->
-    <div v-if="modalRespuesta" class="pl-modal-fondo" @mousedown.self="modalRespuesta = false">
-        <div class="pl-modal pl-modal-grande" role="dialog" aria-modal="true" aria-labelledby="pl-resp-titulo">
-            <div class="pl-modal-cab">
-                <div class="pl-modal-cab-texto">
-                    <h3 id="pl-resp-titulo" class="pl-modal-titulo">Proyecto resuelto de {{ est_nombre }} {{ est_apellido }}</h3>
-                    <p class="pl-modal-sub">{{ est_email }}</p>
-                </div>
-                <button type="button" class="pl-modal-x" aria-label="Cerrar" @click="modalRespuesta = false"><feather-icon icon="XIcon" svgClasses="w-5 h-5" /></button>
-            </div>
-            <div class="pl-tabs" role="tablist">
-                <button v-for="t in pestanasResp" :key="t.valor" type="button" role="tab" class="pl-tab" :class="{ 'pl-tab-activa': valor === t.valor }" :aria-selected="String(valor === t.valor)" @click="valor = t.valor">{{ t.nombre }}</button>
-            </div>
+    <vs-popup class="pl-popup pl-popup-grande" :title="'Proyecto resuelto de ' + est_nombre + ' ' + est_apellido" :active.sync="modalRespuesta">
+        <div v-if="modalRespuesta">
+            <p class="pl-modal-sub">{{ est_email }}</p>
+            <vs-tabs v-model="tabResp" color="primary" class="pl-tabs" alignment="left">
+                <vs-tab v-for="t in pestanasResp" :key="t.valor" :label="t.nombre"></vs-tab>
+            </vs-tabs>
             <div class="pl-modal-cuerpo">
                 <div v-if="archivoResp" class="pl-archivo">
-                    <span class="pl-archivo-ico"><feather-icon icon="PaperclipIcon" svgClasses="w-4 h-4" /></span>
+                    <feather-icon icon="PaperclipIcon" svgClasses="w-4 h-4" class="flex-shrink-0" />
                     <span class="pl-archivo-nom">{{ nombreCorto(archivoResp) }}</span>
-                    <button type="button" class="pl-icono-btn" title="Visualizar" aria-label="Visualizar" @click="visualizar(archivoResp)"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /></button>
-                    <button type="button" class="pl-icono-btn" title="Descargar" aria-label="Descargar" @click="descargaArchivo(archivoResp)"><feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /></button>
+                    <vs-button color="primary" type="border" icon-pack="feather" icon="icon-eye" title="Visualizar" aria-label="Visualizar" @click="visualizar(archivoResp)" />
+                    <vs-button color="primary" type="border" icon-pack="feather" icon="icon-download" title="Descargar" aria-label="Descargar" @click="descargaArchivo(archivoResp)" />
                 </div>
                 <div class="pl-contenido" v-html="contenidoResp"></div>
                 <p v-if="!contenidoResp && !archivoResp" class="pl-vacio">El estudiante no escribió nada en esta sección.</p>
             </div>
-            <div class="pl-modal-acciones">
-                <button type="button" class="pl-btn pl-btn-sec" @click="modalRespuesta = false">Cerrar</button>
-            </div>
         </div>
-    </div>
+        <div class="pl-modal-acciones">
+            <vs-button color="primary" type="border" @click="modalRespuesta = false">Cerrar</vs-button>
+        </div>
+    </vs-popup>
 
     <!-- Modal: calificar -->
-    <div v-if="modalCalificacion" class="pl-modal-fondo" @mousedown.self="modalCalificacion = false">
-        <div class="pl-modal" role="dialog" aria-modal="true" aria-labelledby="pl-cal-titulo">
-            <div class="pl-modal-cab">
-                <div class="pl-modal-cab-texto">
-                    <h3 id="pl-cal-titulo" class="pl-modal-titulo">Calificar a {{ est_nombre }} {{ est_apellido }}</h3>
-                    <p class="pl-modal-sub">{{ est_email }}</p>
-                </div>
-                <button type="button" class="pl-modal-x" aria-label="Cerrar" @click="modalCalificacion = false"><feather-icon icon="XIcon" svgClasses="w-5 h-5" /></button>
-            </div>
-            <form class="pl-form" novalidate @submit.prevent="guardarCalificacion()">
-                <div v-if="msj != ''" class="pl-form-error" role="alert">{{ msj }}</div>
-                <div class="pl-campo">
-                    <label class="pl-label" for="pl-nota">Puntaje del proyecto (0 a 100)</label>
-                    <input id="pl-nota" class="pl-input" :class="{ 'pl-input-error': msj != '' }" type="number" min="0" max="100" v-model="calificacion" placeholder="Calificación">
-                </div>
-                <div class="pl-campo">
-                    <label class="pl-label" for="pl-comentario">Comentario o sugerencia</label>
-                    <textarea id="pl-comentario" class="pl-input pl-textarea" rows="4" v-model="comentario_profesor" placeholder="¿Desea agregar un comentario?"></textarea>
-                </div>
-                <div class="pl-modal-acciones">
-                    <button type="button" class="pl-btn pl-btn-sec" @click="modalCalificacion = false">Cancelar</button>
-                    <button type="submit" class="pl-btn pl-btn-pri">Guardar calificación</button>
-                </div>
-            </form>
+    <vs-popup class="pl-popup" :title="'Calificar a ' + est_nombre + ' ' + est_apellido" :active.sync="modalCalificacion">
+        <div v-if="modalCalificacion" class="pl-form">
+            <p class="pl-modal-sub">{{ est_email }}</p>
+            <vs-alert v-if="msj != ''" :active="true" color="danger" icon-pack="feather" icon="icon-alert-triangle">{{ msj }}</vs-alert>
+            <vs-input v-model="calificacion" class="w-full" type="number" min="0" max="100" label="Puntaje del proyecto (0 a 100)" placeholder="Calificación" :danger="msj != ''" @keyup.enter="guardarCalificacion()" />
+            <vs-textarea v-model="comentario_profesor" class="w-full pl-textarea" rows="4" label="Comentario o sugerencia" placeholder="¿Desea agregar un comentario?" />
         </div>
-    </div>
+        <div class="pl-modal-acciones">
+            <vs-button color="primary" type="border" @click="modalCalificacion = false">Cancelar</vs-button>
+            <vs-button color="primary" type="filled" @click="guardarCalificacion()">Guardar calificación</vs-button>
+        </div>
+    </vs-popup>
 </div>
 </template>
 
@@ -180,10 +159,17 @@ export default {
         me.verRespuestas();
         document.addEventListener('keydown', me.teclaEsc)
     },
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto sobre la siguiente
     beforeDestroy() {
         document.removeEventListener('keydown', this.teclaEsc)
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
     },
     computed: {
+        // sección abierta en el modal como número para vs-tabs (valor 1..6)
+        tabResp: {
+            get() { return this.valor - 1 },
+            set(i) { this.valor = i + 1 },
+        },
         filtradas() {
             const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
             const q = norm(this.busqueda).trim()
@@ -224,9 +210,6 @@ export default {
     methods: {
         teclaEsc(e) {
             if (e.key === 'Escape') { this.modalRespuesta = false; this.modalCalificacion = false }
-        },
-        inicial(nombre) {
-            return String(nombre || '?').trim().charAt(0).toUpperCase() || '?'
         },
         // Nombre del archivo recortado si es muy largo
         nombreCorto(f) {
@@ -446,153 +429,59 @@ export default {
 }
 </script>
 
-<style lang="css">
-.caja-texto {
-    border: 1px solid #ccc;
-    padding: 8px;
-    border-radius: 5px;
-}
-
+<style>
+/* la X de las ventanas siempre visible (otras pantallas antiguas la ocultan globalmente) */
 .vs-popup--close {
     display: block;
 }
-
-.borde-unidad {
-    border: 1px dashed #ccc;
-    /* display: inline-block; */
-    padding: 6px;
-    cursor: pointer;
-}
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .caja-texto { border: 1px solid #414561; }
-body.theme-dark .borde-unidad { border: 1px dashed #414561; }
-/* ==== fin modo oscuro ==== */
 </style>
 
 <style scoped>
-.pl { color: #0f172a; }
+/* Solo acomodo; los controles son Vuexy */
 .pl-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.pl-cantidad { font-size: 0.85rem; font-weight: 600; color: #64748b; }
-.pl-buscar { position: relative; }
-.pl-buscar .pl-buscar-icono { position: absolute !important; left: 12px; top: 50%; display: flex; color: #94a3b8; pointer-events: none; transform: translateY(-50%); }
-.pl-buscar-input { width: 280px; max-width: 100%; height: 36px; padding: 6px 12px 6px 34px; font-family: inherit; font-size: 0.875rem; color: #0f172a; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; outline: none; }
-.pl-buscar-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-.pl-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
-.pl-lista { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.pl-tarjeta { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.pl-cantidad { font-size: 0.85rem; font-weight: 600; opacity: 0.7; }
+.pl-buscar { width: 280px; max-width: 100%; }
+.pl-vacio { margin: 0; padding: 20px 8px; text-align: center; font-size: 0.875rem; opacity: 0.7; }
+.pl-lista { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.pl-tarjeta { margin-bottom: 0; }
+.pl-tarjeta-in { display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 4px; }
 .pl-cab { display: flex; align-items: center; gap: 12px; }
-.pl-avatar { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; font-size: 1rem; font-weight: 700; color: #0369a1; background: #f0f9ff; border-radius: 999px; }
 .pl-texto { flex: 1; min-width: 0; }
-.pl-nombre { margin: 0; font-size: 1rem; font-weight: 600; color: #0f172a; word-break: break-word; }
-.pl-fecha { margin: 2px 0 0; font-size: 0.75rem; color: #94a3b8; }
-.pl-nota-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: #f8fafc; border-radius: 10px; }
-.pl-etiqueta { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #94a3b8; }
-.pl-nota { padding: 2px 12px; font-size: 0.9rem; font-weight: 700; color: #047857; background: #ecfdf5; border-radius: 999px; }
-.pl-nota-sin { font-size: 0.75rem; font-weight: 600; color: #64748b; background: #f1f5f9; }
-.pl-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid #f1f5f9; }
-.pl-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-family: inherit; font-size: 0.82rem; font-weight: 500; border: 1px solid transparent; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
-.pl-btn-pri { color: #fff; background: #0284c7; }
-.pl-btn-pri:hover { background: #0369a1; }
-.pl-btn-sec { color: #334155; background: #fff; border-color: #cbd5e1; }
-.pl-btn-sec:hover { color: #0369a1; border-color: #7dd3fc; background: #f0f9ff; }
-.pl-paginas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 18px; }
-.pl-pag { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; font-size: 0.85rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; cursor: pointer; }
-.pl-pag:hover:not(:disabled) { border-color: #7dd3fc; color: #0369a1; }
-.pl-pag:disabled { opacity: 0.4; cursor: not-allowed; }
-.pl-pag-activa, .pl-pag-activa:hover { color: #fff !important; background: #0284c7; border-color: #0284c7 !important; }
+.pl-nombre { margin: 0; line-height: 1.3; word-break: break-word; }
+.pl-fecha { margin: 2px 0 0; font-size: 0.75rem; opacity: 0.7; }
+.pl-nota-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pl-etiqueta { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.6; }
+.pl-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
+.pl-acciones .vs-button { white-space: nowrap; }
+.pl-paginas { margin-top: 18px; }
+.pl { padding-bottom: 72px; }
 /* Modales */
-.pl-modal-fondo { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.5); }
-.pl-modal { display: flex; flex-direction: column; width: 100%; max-width: 480px; max-height: calc(100vh - 32px); background: #fff; border-radius: 16px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); }
-.pl-modal-grande { max-width: 860px; }
-.pl-modal-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 24px 8px; }
-.pl-modal-cab-texto { min-width: 0; }
-.pl-modal-titulo { margin: 0; font-size: 1.1rem; font-weight: 600; color: #0f172a; }
-.pl-modal-sub { margin: 2px 0 0; font-size: 0.8rem; color: #64748b; }
-.pl-modal-x { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; color: #64748b; background: none; border: 0; border-radius: 8px; cursor: pointer; }
-.pl-modal-x:hover { background: #f1f5f9; color: #0f172a; }
-.pl-modal-cuerpo { display: flex; flex-direction: column; gap: 12px; padding: 4px 24px 8px; overflow-y: auto; }
-.pl-modal-acciones { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 24px 20px; }
-.pl-tabs { display: flex; gap: 4px; margin: 0 24px 12px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; }
-/* sin barra de desplazamiento visible (se sigue pudiendo deslizar) */
-.pl-tabs { scrollbar-width: none; -ms-overflow-style: none; }
-.pl-tabs::-webkit-scrollbar { display: none; }
-.pl-tab { flex-shrink: 0; margin-bottom: -1px; padding: 8px 14px; font-size: 0.85rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
-.pl-tab:hover { color: #0f172a; }
-.pl-tab-activa { color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
-.pl-archivo { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
-.pl-archivo-ico { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; color: #0369a1; background: #f0f9ff; border-radius: 8px; }
-.pl-archivo-nom { flex: 1; min-width: 0; font-size: 0.85rem; font-weight: 500; color: #334155; word-break: break-all; }
-.pl-icono-btn { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; }
-.pl-icono-btn:hover { color: #0369a1; border-color: #7dd3fc; background: #f0f9ff; }
-.pl-contenido { padding: 14px 16px; overflow-wrap: anywhere; font-size: 0.95rem; line-height: 1.6; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 12px; }
+.pl-popup >>> .vs-popup { width: 480px; max-width: calc(100vw - 16px); }
+.pl-popup-grande >>> .vs-popup { width: 860px; }
+.pl-modal-sub { margin: 0 0 8px; font-size: 0.8rem; opacity: 0.7; }
+.pl-tabs { margin-bottom: 12px; }
+.pl-modal-cuerpo { display: flex; flex-direction: column; gap: 12px; }
+.pl-modal-acciones { display: flex; justify-content: flex-end; gap: 8px; padding-top: 16px; }
+.pl-archivo { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid rgba(128, 128, 128, 0.25); border-radius: 6px; }
+.pl-archivo-nom { flex: 1; min-width: 0; font-size: 0.85rem; font-weight: 500; word-break: break-all; }
+.pl-contenido { padding: 14px 16px; overflow-wrap: anywhere; font-size: 0.95rem; line-height: 1.6; border: 1px solid rgba(128, 128, 128, 0.25); border-radius: 6px; }
 .pl-contenido:empty { display: none; }
 .pl-contenido img { max-width: 100%; height: auto; }
-.pl-form { display: flex; flex-direction: column; gap: 14px; padding: 8px 24px 0; }
-.pl-form-error { padding: 10px 12px; font-size: 0.85rem; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; }
-.pl-campo { display: flex; flex-direction: column; gap: 6px; }
-.pl-label { font-size: 0.8rem; font-weight: 600; color: #475569; }
-.pl-input { width: 100%; height: 40px; padding: 9px 12px; font-family: inherit; font-size: 0.9rem; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
-.pl-input::placeholder { color: #94a3b8; }
-.pl-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-.pl-input-error { border-color: #ef4444; }
-.pl-textarea { height: auto; min-height: 90px; resize: vertical; line-height: 1.45; }
-.pl-form .pl-modal-acciones { padding: 4px 0 20px; }
+.pl-form { display: flex; flex-direction: column; gap: 14px; }
 @media (min-width: 768px) { .pl-lista { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1536px) { .pl-lista { grid-template-columns: repeat(3, 1fr); } }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .pl { color: #ebeefd; }
-body.theme-dark .pl-cantidad { color: #c2c6dc; }
-body.theme-dark .pl-buscar .pl-buscar-icono { color: #9aa3c7; }
-body.theme-dark .pl-buscar-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .pl-vacio { color: #c2c6dc; border: 1px dashed #414561; }
-body.theme-dark .pl-tarjeta { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .pl-avatar { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
-body.theme-dark .pl-nombre { color: #ebeefd; }
-body.theme-dark .pl-fecha { color: #9aa3c7; }
-body.theme-dark .pl-nota-fila { background: #1b2252; }
-body.theme-dark .pl-etiqueta { color: #9aa3c7; }
-body.theme-dark .pl-nota { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
-body.theme-dark .pl-nota-sin { color: #c2c6dc; background: #222a5c; }
-body.theme-dark .pl-acciones { border-top: 1px solid #414561; }
-body.theme-dark .pl-btn-sec { color: #ebeefd; background: #171e49; border-color: #414561; }
-body.theme-dark .pl-btn-sec:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); background: hsla(204,100%,60%,.16); }
-body.theme-dark .pl-pag { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .pl-pag:hover:not(:disabled) { border-color: hsla(199,70%,60%,.45); color: hsl(201,75%,74%); }
-body.theme-dark .pl-modal { background: #171e49; }
-body.theme-dark .pl-modal-titulo { color: #ebeefd; }
-body.theme-dark .pl-modal-sub { color: #c2c6dc; }
-body.theme-dark .pl-modal-x { color: #c2c6dc; }
-body.theme-dark .pl-modal-x:hover { background: #222a5c; color: #ebeefd; }
-body.theme-dark .pl-tabs { border-bottom: 1px solid #414561; }
-body.theme-dark .pl-tab { color: #c2c6dc; }
-body.theme-dark .pl-tab:hover { color: #ebeefd; }
-body.theme-dark .pl-tab-activa { color: hsl(201,75%,74%); }
-body.theme-dark .pl-archivo { background: #1b2252; border: 1px solid #414561; }
-body.theme-dark .pl-archivo-ico { color: hsl(201,75%,74%); background: hsla(204,100%,60%,.16); }
-body.theme-dark .pl-archivo-nom { color: #ebeefd; }
-body.theme-dark .pl-icono-btn { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .pl-icono-btn:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); background: hsla(204,100%,60%,.16); }
-body.theme-dark .pl-contenido { color: #ebeefd; border: 1px solid #414561; }
-body.theme-dark .pl-form-error { color: hsl(0,75%,74%); background: hsla(0,86%,60%,.16); border: 1px solid hsla(0,70%,60%,.45); }
-body.theme-dark .pl-label { color: #c2c6dc; }
-body.theme-dark .pl-input { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .pl-input::placeholder { color: #9aa3c7; }
-/* ==== fin modo oscuro ==== */
+@media (max-width: 640px) { .pl-buscar { width: 100%; } }
 </style>
 
 <style>
 /* Contenido HTML del editor (viñetas, títulos, enlaces) */
-.pl .pl-contenido ul { margin: 0.5em 0; padding-left: 1.5em; list-style: disc; }
-.pl .pl-contenido ol { margin: 0.5em 0; padding-left: 1.5em; list-style: decimal; }
-.pl .pl-contenido h1, .pl .pl-contenido h2, .pl .pl-contenido h3 { margin: 0.6em 0 0.3em; font-weight: 600; line-height: 1.25; }
-.pl .pl-contenido h1 { font-size: 1.5rem; }
-.pl .pl-contenido h2 { font-size: 1.25rem; }
-.pl .pl-contenido h3 { font-size: 1.1rem; }
-.pl .pl-contenido p { margin: 0.4em 0; }
-.pl .pl-contenido a { color: #0284c7; text-decoration: underline; }
-.pl .pl-contenido blockquote { margin: 0.6em 0; padding-left: 12px; color: #475569; border-left: 3px solid #cbd5e1; }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .pl .pl-contenido a { color: hsl(200,75%,74%); }
-body.theme-dark .pl .pl-contenido blockquote { color: #c2c6dc; border-left: 3px solid #414561; }
-/* ==== fin modo oscuro ==== */
+.pl-contenido ul { margin: 0.5em 0; padding-left: 1.5em; list-style: disc; }
+.pl-contenido ol { margin: 0.5em 0; padding-left: 1.5em; list-style: decimal; }
+.pl-contenido h1, .pl .pl-contenido h2, .pl .pl-contenido h3 { margin: 0.6em 0 0.3em; font-weight: 600; line-height: 1.25; }
+.pl-contenido h1 { font-size: 1.5rem; }
+.pl-contenido h2 { font-size: 1.25rem; }
+.pl-contenido h3 { font-size: 1.1rem; }
+.pl-contenido p { margin: 0.4em 0; }
+.pl-contenido a { color: rgb(var(--vs-primary)); text-decoration: underline; }
+.pl-contenido blockquote { margin: 0.6em 0; padding-left: 12px; opacity: 0.85; border-left: 3px solid rgba(128, 128, 128, 0.4); }
 </style>

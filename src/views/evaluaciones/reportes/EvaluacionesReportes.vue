@@ -2,18 +2,22 @@
   <div class="er">
     <!-- Datos de la institución -->
     <div class="er-datos">
-      <div class="er-dato">
-        <span class="er-dato-icono"><feather-icon icon="HomeIcon" svgClasses="w-5 h-5" /></span>
-        <span class="er-dato-texto"><span class="er-dato-label">Institución</span><span class="er-dato-valor">{{ nombreInstitucion || (cargando ? 'Cargando…' : '—') }}</span></span>
-      </div>
-      <div class="er-dato">
-        <span class="er-dato-icono"><feather-icon icon="CalendarIcon" svgClasses="w-5 h-5" /></span>
-        <span class="er-dato-texto"><span class="er-dato-label">Período</span><span class="er-dato-valor">{{ periodoNombre || (cargando ? 'Cargando…' : '—') }}</span></span>
-      </div>
+      <vx-card class="er-dato-card">
+        <div class="er-dato">
+          <vs-avatar color="primary" icon-pack="feather" icon="icon-home" />
+          <span class="er-dato-texto"><span class="er-dato-label">Institución</span><span class="er-dato-valor">{{ nombreInstitucion || (cargando ? 'Cargando…' : '—') }}</span></span>
+        </div>
+      </vx-card>
+      <vx-card class="er-dato-card">
+        <div class="er-dato">
+          <vs-avatar color="primary" icon-pack="feather" icon="icon-calendar" />
+          <span class="er-dato-texto"><span class="er-dato-label">Período</span><span class="er-dato-valor">{{ periodoNombre || (cargando ? 'Cargando…' : '—') }}</span></span>
+        </div>
+      </vx-card>
     </div>
 
     <!-- Filtros -->
-    <div class="er-tarjeta">
+    <vx-card class="er-tarjeta">
       <div class="er-filtros">
         <div v-if="usuario.id_group == 1" class="er-campo er-campo-ancho">
           <label class="er-label">Período</label>
@@ -21,10 +25,10 @@
         </div>
         <div class="er-campo">
           <label class="er-label">Ver</label>
-          <div class="er-chips" role="group" aria-label="Tipo de filtro">
-            <button type="button" class="er-chip" :class="{ 'er-chip-activo': tipoFiltro == 0 }" @click="elegirTipo(0)">Todos</button>
-            <button type="button" class="er-chip" :class="{ 'er-chip-activo': tipoFiltro == 2 }" @click="elegirTipo(2)">Por asignatura</button>
-          </div>
+          <fila-desplazable class="er-chips" aria-label="Tipo de filtro">
+            <vs-button color="primary" :type="tipoFiltro == 0 ? 'filled' : 'border'" :aria-pressed="String(tipoFiltro == 0)" @click="elegirTipo(0)">Todos</vs-button>
+            <vs-button color="primary" :type="tipoFiltro == 2 ? 'filled' : 'border'" :aria-pressed="String(tipoFiltro == 2)" @click="elegirTipo(2)">Por asignatura</vs-button>
+          </fila-desplazable>
         </div>
         <!--nivel-->
         <div v-if="tipoFiltro == 1" class="er-campo er-campo-ancho">
@@ -37,33 +41,37 @@
           <v-select @input="getEvaluaciones();" :options="arrayAsignaturas" :reduce="arrayAsignaturas => arrayAsignaturas.id_asignatura" label="nombreasignatura" placeholder="--Seleccione--" class="w-full" v-model="id_asignatura" />
         </div>
         <div class="er-acciones">
-          <button type="button" class="er-btn er-btn-pri" @click="getEvaluaciones();"><feather-icon icon="SearchIcon" svgClasses="w-4 h-4" /> Filtrar</button>
-          <button v-if="arrayEstudiantes.length > 0" type="button" class="er-btn er-btn-sec" @click="ExportToExcel();"><feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /> Exportar</button>
+          <vs-button color="primary" icon-pack="feather" icon="icon-search" @click="getEvaluaciones();">Filtrar</vs-button>
+          <vs-button v-if="arrayEstudiantes.length > 0" color="primary" type="border" icon-pack="feather" icon="icon-download" @click="ExportToExcel();">Exportar</vs-button>
         </div>
       </div>
 
       <!--Filtro por nivel-->
       <div v-if="arrayEstudiantes.length > 0" class="er-niveles">
         <span class="er-label">Nivel</span>
-        <div class="er-chips" role="group" aria-label="Filtrar por nivel">
-          <button type="button" class="er-chip" :class="{ 'er-chip-activo': !nivelFiltroTabla }" @click="elegirNivelTabla(null)">Todos <span class="er-cuenta">{{ arrayEstudiantes.length }}</span></button>
-          <button v-for="nivel in nivelesDisponibles" :key="nivel.nombre" type="button" class="er-chip" :class="{ 'er-chip-activo': nivelFiltroTabla === nivel.nombre }" @click="elegirNivelTabla(nivel.nombre)">{{ nivel.nombre }} <span class="er-cuenta">{{ nivel.cantidad }}</span></button>
-        </div>
+        <fila-desplazable class="er-chips" aria-label="Filtrar por nivel">
+          <vs-button color="primary" :type="!nivelFiltroTabla ? 'filled' : 'border'" :aria-pressed="String(!nivelFiltroTabla)" @click="elegirNivelTabla(null)">Todos ({{ arrayEstudiantes.length }})</vs-button>
+          <vs-button v-for="nivel in nivelesDisponibles" :key="nivel.nombre" color="primary" :type="nivelFiltroTabla === nivel.nombre ? 'filled' : 'border'" :aria-pressed="String(nivelFiltroTabla === nivel.nombre)" @click="elegirNivelTabla(nivel.nombre)">{{ nivel.nombre }} ({{ nivel.cantidad }})</vs-button>
+        </fila-desplazable>
       </div>
-    </div>
+    </vx-card>
 
     <!-- Resultados -->
-    <div v-if="cargando && !arrayEstudiantes.length" class="er-cargando" role="status">
-      <span class="er-cargando-rueda" aria-hidden="true"></span>
-      <p class="er-vacio-titulo">Cargando el reporte…</p>
-      <p class="er-vacio-detalle">Estamos reuniendo las notas de tus estudiantes.</p>
-    </div>
-    <div v-else-if="!arrayEstudiantes.length" class="er-vacio">
-      <span class="er-vacio-icono"><feather-icon icon="BarChart2Icon" svgClasses="w-6 h-6" /></span>
-      <p class="er-vacio-titulo">Sin resultados para mostrar</p>
-      <p class="er-vacio-detalle">Cuando tus estudiantes tengan evaluaciones en este período, las notas aparecerán aquí. Prueba con otra asignatura.</p>
-    </div>
-    <div v-else class="er-tarjeta er-tabla">
+    <vx-card v-if="cargando && !arrayEstudiantes.length" aria-busy="true">
+      <div class="er-vacio" role="status">
+        <vs-progress indeterminate color="primary" class="er-progreso" />
+        <p class="er-vacio-titulo">Cargando el reporte…</p>
+        <p class="er-vacio-detalle">Estamos reuniendo las notas de tus estudiantes.</p>
+      </div>
+    </vx-card>
+    <vx-card v-else-if="!arrayEstudiantes.length">
+      <div class="er-vacio">
+        <feather-icon icon="BarChart2Icon" svgClasses="w-8 h-8" class="er-vacio-icono" />
+        <p class="er-vacio-titulo">Sin resultados para mostrar</p>
+        <p class="er-vacio-detalle">Cuando tus estudiantes tengan evaluaciones en este período, las notas aparecerán aquí. Prueba con otra asignatura.</p>
+      </div>
+    </vx-card>
+    <vx-card v-else class="er-tabla">
       <vs-table max-items="10" search pagination :data="estudiantesFiltrados" id="miTabla" stripe>
         <template slot="header">
           <vs-chip color="primary">Cantidad: <b>{{ estudiantesFiltrados.length }}</b></vs-chip>
@@ -87,7 +95,7 @@
           </vs-tr>
         </template>
       </vs-table>
-    </div>
+    </vx-card>
   </div>
 </template>
 
@@ -461,62 +469,26 @@ export default {
 </script>
 
 <style scoped>
-.er-cargando { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 40px 16px; text-align: center; background: #fff; border: 1px dashed #cbd5e1; border-radius: 16px; }
-.er-cargando-rueda { width: 32px; height: 32px; margin-bottom: 6px; border: 3px solid #e0f2fe; border-top-color: #0284c7; border-radius: 999px; animation: er-giro 0.8s linear infinite; }
-@keyframes er-giro { to { transform: rotate(360deg); } }
-.er { color: #0f172a; }
-.er-datos { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 16px; }
-.er-dato { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
-.er-dato-icono { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; color: #0369a1; background: #e0f2fe; border-radius: 12px; }
+/* Solo acomodo: tarjetas, botones, selectores, avatares, progreso y tabla son de Vuexy */
+.er-datos { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
+.er-datos .er-dato-card { margin-bottom: 0; }
+.er-tarjeta { margin-bottom: 16px; }
+.er-dato { display: flex; align-items: center; gap: 12px; }
 .er-dato-texto { min-width: 0; display: flex; flex-direction: column; }
-.er-dato-label { font-size: 0.75rem; color: #64748b; }
-.er-dato-valor { font-size: 0.95rem; font-weight: 600; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.er-tarjeta { margin-bottom: 16px; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.er-dato-label { font-size: 0.75rem; opacity: 0.7; }
+.er-dato-valor { font-size: 0.95rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .er-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
 .er-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .er-campo-ancho { flex: 1 1 260px; }
-.er-label { font-size: 0.8rem; font-weight: 600; color: #64748b; }
-.er-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.er-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-family: inherit; font-size: 0.875rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
-.er-chip:hover { border-color: #cbd5e1; }
-.er-chip-activo, .er-chip-activo:hover { color: #fff; background: #0284c7; border-color: #0284c7; }
-.er-cuenta { padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.3rem; color: #0369a1; background: #e0f2fe; border-radius: 999px; }
-.er-chip-activo .er-cuenta { color: #0369a1; background: #fff; }
+.er-label { padding-left: 5px; font-size: 0.85rem; opacity: 0.7; }
+.er-chips { min-width: 0; }
 .er-acciones { display: flex; gap: 8px; margin-left: auto; }
-.er-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; font-family: inherit; font-size: 0.875rem; font-weight: 600; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
-.er-btn-pri { color: #fff; background: #0284c7; border: 1px solid #0284c7; }
-.er-btn-pri:hover { background: #0369a1; border-color: #0369a1; }
-.er-btn-sec { color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; }
-.er-btn-sec:hover { background: #d1fae5; }
-.er-niveles { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
-.er-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; background: #fff; border: 1px dashed #cbd5e1; border-radius: 16px; }
-.er-vacio-icono { display: grid; place-items: center; width: 48px; height: 48px; color: #94a3b8; background: #f1f5f9; border-radius: 999px; }
-.er-vacio-titulo { margin: 0; font-weight: 600; color: #334155; }
-.er-vacio-detalle { margin: 0; max-width: 420px; font-size: 0.875rem; color: #64748b; }
-.er-tabla { padding: 8px 8px 12px; overflow-x: auto; }
+.er-niveles { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(0, 0, 0, 0.1); }
+.er-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 0; text-align: center; }
+.er-vacio-icono { opacity: 0.5; }
+.er-progreso { width: 160px; margin-bottom: 6px; }
+.er-vacio-titulo { margin: 0; font-weight: 600; }
+.er-vacio-detalle { margin: 0; max-width: 420px; font-size: 0.875rem; opacity: 0.7; }
+.er-tabla { overflow-x: auto; }
 @media (min-width: 640px) { .er-datos { grid-template-columns: 1fr 1fr; } }
-body.theme-dark .er-chip.er-chip-activo { color: #fff; background: #0284c7; border-color: #0284c7; }
-body.theme-dark .er-cargando .er-cargando-rueda { border-top-color: #38bdf8; }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .er-cargando { background: #171e49; border: 1px dashed #414561; }
-body.theme-dark .er-cargando-rueda { border: 3px solid hsla(204,70%,60%,.45); }
-body.theme-dark .er { color: #ebeefd; }
-body.theme-dark .er-dato { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .er-dato-icono { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
-body.theme-dark .er-dato-label { color: #c2c6dc; }
-body.theme-dark .er-dato-valor { color: #ebeefd; }
-body.theme-dark .er-tarjeta { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .er-label { color: #c2c6dc; }
-body.theme-dark .er-chip { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .er-chip:hover { border-color: #414561; }
-body.theme-dark .er-cuenta { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
-body.theme-dark .er-chip-activo .er-cuenta { color: hsl(201,75%,74%); background: #171e49; }
-body.theme-dark .er-btn-sec { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); border: 1px solid hsla(152,70%,60%,.45); }
-body.theme-dark .er-btn-sec:hover { background: hsla(149,80%,60%,.16); }
-body.theme-dark .er-niveles { border-top: 1px solid #414561; }
-body.theme-dark .er-vacio { background: #171e49; border: 1px dashed #414561; }
-body.theme-dark .er-vacio-icono { color: #9aa3c7; background: #222a5c; }
-body.theme-dark .er-vacio-titulo { color: #ebeefd; }
-body.theme-dark .er-vacio-detalle { color: #c2c6dc; }
-/* ==== fin modo oscuro ==== */
 </style>

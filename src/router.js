@@ -3886,6 +3886,12 @@ const router = new Router({
           component: () => import("./views/docentes/libros2.vue"),
         },
         {
+          // todos los cursos del docente, de todos sus libros y asignaturas
+          path: "/docente/mis_cursos",
+          name: "docente_mis_cursos",
+          component: () => import("./views/docentes/mis_cursos.vue"),
+        },
+        {
           path: "/docente/libro/desgloselibro",
           name: "desgloselibro",
           component: () => import("./views/libros/desgloselibro.vue"),

@@ -1,14 +1,14 @@
 <template>
     <div id="knowledge-base-category-page">
         <!------modal cargar asignaturas------->
-        <vs-popup title="Cargar asignaturas" :active.sync="promptCargarAsig">
-            <div class="ev-aviso p-2 mb-2">
-                <span>Estimado docente, con la finalidad de agregar en un futuro, más servicios que dispone la
-                    editorial, le solicitamos actualizar la asignatura en los cursos creados.</span>
-            </div>
+        <vs-popup class="cu-popup" title="Cargar asignaturas" :active.sync="promptCargarAsig">
+          <div v-if="promptCargarAsig">
+            <vs-alert active="true" color="primary" icon-pack="feather" icon="icon-info">
+                Estimado docente, con la finalidad de agregar en un futuro, más servicios que dispone la
+                editorial, le solicitamos actualizar la asignatura en los cursos creados.
+            </vs-alert>
 
-            <div class="w-full mt-3 mb-8">
-                <br>
+            <div class="w-full mt-3 mb-4">
                 <div class="vx-row w-full mt-6" v-if="cursos_sin_asignatura[currentx - 1]">
                     <div class="vx-col sm:w-1/3 w-full mb-2">
                         <b>Curso: </b>
@@ -37,17 +37,13 @@
                     </div>
                 </div>
 
-                <div class="ev-aviso ev-aviso-rojo p-2 mb-2 mt-4" v-if="otraActivo === true" align="justify">
-                    <span>
-                        Antes de crear otra asignatura, verifique nuevamente en el listado asignaturas que se encuentra
-                        en la parte
-                        superior.<br>
-                        Las asignaturas de naturales, sociales, lengua, matemática, computación y eca que ya pertenecen
-                        a prolipa, serán
-                        eliminadas por un administrador.
-                    </span>
-                </div>
-                <span v-if="otraActivo === true">Para mayor información escribanos a soporte@prolipa.com.ec</span>
+                <vs-alert v-if="otraActivo === true" class="mt-4 mb-2" active="true" color="danger" icon-pack="feather" icon="icon-alert-triangle">
+                    Antes de crear otra asignatura, verifique nuevamente en el listado de asignaturas que se encuentra
+                    en la parte superior.<br>
+                    Las asignaturas de Naturales, Sociales, Lengua, Matemática, Computación y ECA que ya pertenecen
+                    a Prolipa serán eliminadas por un administrador.
+                </vs-alert>
+                <span v-if="otraActivo === true">Para mayor información, escríbanos a soporte@prolipa.com.ec</span>
 
                 <div class="vx-row w-full mt-6 mb-8" v-if="otraActivo === true">
                     <div class="vx-col sm:w-2/3 w-full ml-auto">
@@ -57,69 +53,62 @@
 
                             <template slot="append">
                                 <div class="append-text btn-addon">
-                                    <vs-button color="dark" @click="crearOtraAsignatura()">Guardar</vs-button>
+                                    <vs-button color="primary" @click="crearOtraAsignatura()">Guardar</vs-button>
                                 </div>
                             </template>
                         </vx-input-group>
                     </div>
                 </div>
             </div>
-            <br><br><br><br><br>
-            <div class="text-right">Este proceso no le tomará más de 2 minutos</div>
+            <div class="text-right mt-6">Este proceso no le tomará más de 2 minutos.</div>
+          </div>
         </vs-popup>
         <!-------fin modal cargar asignaturas---------->
         <div v-if="listStudents == false">
         <encabezado-curso :titulo="libro_selected || 'Cursos'" subtitulo="Entra a un curso para ver sus evaluaciones. Comparte el código con tus estudiantes para que se unan." icono="UsersIcon" color="verde" regresar-a="/cursosevaluaciones">
-            <button type="button" class="cu-btn-pri" @click="nuevo_editar()">
-                <feather-icon icon="PlusIcon" svgClasses="w-4 h-4" /> Agregar curso
-            </button>
+            <vs-button color="primary" icon-pack="feather" icon="icon-plus" @click="nuevo_editar()">Agregar curso</vs-button>
         </encabezado-curso>
 
-        <div v-if="cursosCargados && !curso.length" class="cu-vacio">
-            <feather-icon icon="UsersIcon" svgClasses="w-8 h-8" class="cu-vacio-icono" />
-            <p class="cu-vacio-titulo">Aún no tienes cursos con este libro</p>
-            <p class="cu-vacio-detalle">Crea uno y comparte el código con tus estudiantes para que se unan.</p>
-        </div>
+        <vx-card v-if="cursosCargados && !curso.length">
+            <div class="cu-vacio">
+                <feather-icon icon="UsersIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="{ background: 'rgba(var(--vs-primary),.15)' }" />
+                <p class="cu-vacio-titulo">Aún no tienes cursos con este libro</p>
+                <p class="cu-vacio-detalle">Crea uno y comparte el código con tus estudiantes para que se unan.</p>
+            </div>
+        </vx-card>
 
         <ul v-else class="cu-grid">
-            <li v-for="section in curso" :key="section.id" class="cu-tarjeta">
-                <div class="cu-tarjeta-cab">
-                    <span class="cu-icono"><feather-icon icon="UsersIcon" svgClasses="w-5 h-5" /></span>
-                    <div class="cu-tarjeta-texto">
-                        <h3 class="cu-nombre">{{ section.nombre }} <span v-if="section.aula" class="cu-paralelo">· {{ section.aula }}</span></h3>
-                        <p class="cu-area" :title="section.nombreasignatura">{{ section.nombreasignatura || 'Sin asignatura' }}</p>
+            <li v-for="section in curso" :key="section.id" class="cu-item">
+                <vx-card class="cu-tarjeta">
+                    <div class="cu-tarjeta-cab">
+                        <feather-icon icon="UsersIcon" svgClasses="w-5 h-5" class="cu-icono p-3 inline-flex rounded-full text-success" :style="{ background: 'rgba(var(--vs-success),.15)' }" />
+                        <div class="cu-tarjeta-texto">
+                            <h3 class="cu-nombre">{{ section.nombre }} <span v-if="section.aula" class="cu-paralelo">· {{ section.aula }}</span></h3>
+                            <p class="cu-area" :title="section.nombreasignatura">{{ section.nombreasignatura || 'Sin asignatura' }}</p>
+                        </div>
                     </div>
-                </div>
-                <div class="cu-chips">
-                    <span v-if="section.periodoescolar" class="cu-chip">{{ section.periodoescolar }}</span>
-                    <span class="cu-chip cu-chip-azul">{{ section.estudiantes }} {{ Number(section.estudiantes) === 1 ? 'estudiante' : 'estudiantes' }}</span>
-                </div>
-                <div class="cu-codigo">
-                    <span class="cu-codigo-etiqueta">Código</span>
-                    <span class="cu-codigo-valor">{{ section.codigo }}</span>
-                    <button type="button" class="cu-copiar" title="Copiar código" aria-label="Copiar código" @click="copiarCodigo(section.codigo)">
-                        <feather-icon icon="CopyIcon" svgClasses="w-4 h-4" />
-                    </button>
-                </div>
-                <div class="cu-acciones">
-                    <button type="button" class="cu-btn-pri cu-btn-ver" @click="verEvaluaciones(section)">
-                        <feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Ver curso
-                    </button>
-                    <button type="button" class="cu-icon-btn" title="Editar curso" aria-label="Editar curso" @click="nuevo_editar(section)">
-                        <feather-icon icon="EditIcon" svgClasses="w-4 h-4" />
-                    </button>
-                    <button type="button" class="cu-icon-btn cu-icon-peligro" title="Eliminar curso" aria-label="Eliminar curso" @click="eliminar(); idcurso = section.idcurso">
-                        <feather-icon icon="TrashIcon" svgClasses="w-4 h-4" />
-                    </button>
-                </div>
+                    <div class="cu-chips">
+                        <vs-chip v-if="section.periodoescolar">{{ section.periodoescolar }}</vs-chip>
+                        <vs-chip color="primary" transparent>{{ section.estudiantes }} {{ Number(section.estudiantes) === 1 ? 'estudiante' : 'estudiantes' }}</vs-chip>
+                    </div>
+                    <div class="cu-codigo">
+                        <span class="cu-codigo-etiqueta">Código</span>
+                        <vs-chip class="cu-codigo-valor" color="dark" transparent>{{ section.codigo }}</vs-chip>
+                        <vs-button color="primary" type="border" icon-pack="feather" icon="icon-copy" title="Copiar código" aria-label="Copiar código" @click="copiarCodigo(section.codigo)" />
+                    </div>
+                    <div class="cu-acciones">
+                        <vs-button class="cu-btn-ver" color="primary" icon-pack="feather" icon="icon-eye" @click="verEvaluaciones(section)">Ver curso</vs-button>
+                        <vs-button color="primary" type="border" icon-pack="feather" icon="icon-edit" title="Editar curso" aria-label="Editar curso" @click="nuevo_editar(section)" />
+                        <vs-button color="danger" type="border" icon-pack="feather" icon="icon-trash" title="Eliminar curso" aria-label="Eliminar curso" @click="eliminar(); idcurso = section.idcurso" />
+                    </div>
+                </vx-card>
             </li>
         </ul>
         </div>
-        <vs-card v-else>
-            <vs-button color="success" size="small" @click="listStudents = false; getCurso();" type="filled"
-                icon="reply">REGRESAR</vs-button>
+        <vx-card v-else>
+            <vs-button color="primary" class="mb-4" @click="listStudents = false; getCurso();" type="border" icon-pack="feather" icon="icon-arrow-left">Regresar</vs-button>
             <estudianteCursoVue :setCurso="setCurso" :setNombreAsignatura="setNombreAsignatura" :setAula="setAula" />
-        </vs-card>
+        </vx-card>
         <!-- CREAR NUEVO CURSO -->
         <vs-popup :title="titulo_modal_curso" :active.sync="modalNuevoCurso" v-if="modalNuevoCurso">
             <NuevoCursoVue :libros="libros" :docente="usuario" @cursoCreadoOk="f_cursoCreadoOk"
@@ -127,6 +116,8 @@
         </vs-popup>
     </div>
 </template>
+
+
 
 <script>
 import Vue from 'vue'
@@ -174,6 +165,10 @@ export default {
         console.log(this.libros);
     },
     computed: {},
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto sobre la siguiente
+    beforeDestroy() {
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
+    },
     methods: {
         getAsignaturas() {
             let me = this
@@ -239,7 +234,7 @@ export default {
                 this.$router.push(`/evaluaciones`);
             } else {
                 this.$vs.notify({
-                    text: 'Para poder crear una evaluación el curso debe tener una asignatura. Puede cargar la asignatura de este curso dando click en "Editar"',
+                    text: 'Para poder crear una evaluación el curso debe tener una asignatura. Puede cargar la asignatura de este curso haciendo clic en «Editar»',
                     color: 'warning',
                     iconPack: 'feather',
                     icon: 'icon-alert-triangle'
@@ -273,8 +268,10 @@ export default {
         eliminar() {
             this.$vs.dialog({
                 color: 'danger',
-                title: `Eliminar Curso`,
-                text: 'Seguro desea eliminar?',
+                title: `Eliminar curso`,
+                acceptText: 'Eliminar',
+                cancelText: 'Cancelar',
+                text: '¿Seguro que quieres eliminar este curso? Esta acción no se puede deshacer.',
                 accept: this.acceptAlert,
             })
         },
@@ -379,67 +376,28 @@ export default {
 </script>
 
 <style scoped>
-.ev-aviso { color: #1666f1; background: #e5f0fc; border-radius: 8px; }
-.ev-aviso-rojo { color: #d50430; background: #ffc8d4; }
-.cu-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.cu-desc { flex: 1; min-width: 220px; margin: 0; font-size: 0.875rem; color: #64748b; }
-.cu-btn-pri { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; font-size: 0.875rem; font-weight: 500; color: #fff; background: #0284c7; border: 0; border-radius: 10px; cursor: pointer; transition: background 0.15s ease; }
-.cu-btn-pri:hover { background: #0369a1; }
-.cu-btn-sec { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; font-size: 0.85rem; font-weight: 500; color: #334155; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; }
-.cu-btn-sec:hover { color: #0369a1; border-color: #7dd3fc; background: #f0f9ff; }
-.cu-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 40px 16px; text-align: center; background: #fff; border: 1px dashed #cbd5e1; border-radius: 12px; }
-.cu-vacio-icono { color: #94a3b8; }
-.cu-vacio-titulo { margin: 0; font-weight: 600; color: #0f172a; }
-.cu-vacio-detalle { margin: 0; font-size: 0.875rem; color: #64748b; }
+/* Solo acomodo (flex/grid/espaciado); el aspecto lo ponen los componentes Vuexy */
+.cu-vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 16px; text-align: center; }
+.cu-vacio-titulo { margin: 0; font-weight: 600; }
+.cu-vacio-detalle { margin: 0; font-size: 0.875rem; opacity: 0.7; }
 .cu-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.cu-tarjeta { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-.cu-tarjeta:hover { border-color: #7dd3fc; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08); }
+.cu-item { display: flex; }
+.cu-tarjeta { width: 100%; margin-bottom: 0; }
+.cu-tarjeta >>> .vx-card__body { display: flex; flex-direction: column; gap: 12px; height: 100%; }
 .cu-tarjeta-cab { display: flex; align-items: center; gap: 12px; }
-.cu-icono { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; color: #047857; background: #ecfdf5; border-radius: 12px; }
+.cu-icono { flex-shrink: 0; }
 .cu-tarjeta-texto { flex: 1; min-width: 0; }
-.cu-nombre { margin: 0; font-size: 1rem; font-weight: 600; color: #0f172a; }
-.cu-paralelo { font-weight: 500; color: #64748b; }
-.cu-area { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: #64748b; }
+.cu-nombre { margin: 0; font-size: 1rem; font-weight: 600; }
+.cu-paralelo { font-weight: 500; opacity: 0.7; }
+.cu-area { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; opacity: 0.7; }
 .cu-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.cu-chip { padding: 2px 10px; font-size: 0.75rem; font-weight: 500; color: #475569; background: #f1f5f9; border-radius: 999px; }
-.cu-chip-azul { color: #0369a1; background: #e0f2fe; }
-.cu-codigo { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
-.cu-codigo-etiqueta { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #64748b; }
-.cu-codigo-valor { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.04em; color: #0f172a; }
-.cu-copiar { display: grid; place-items: center; width: 30px; height: 30px; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; }
-.cu-copiar:hover { color: #0369a1; border-color: #7dd3fc; }
+.cu-codigo { display: flex; align-items: center; gap: 8px; }
+.cu-codigo-etiqueta { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.7; }
+.cu-codigo-valor { flex: 1; justify-content: flex-start; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; letter-spacing: 0.04em; }
+.cu-codigo-valor >>> .vs-chip--text { font-family: inherit; font-weight: inherit; letter-spacing: inherit; }
 .cu-acciones { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
 .cu-btn-ver { flex: 1; }
-.cu-icon-btn { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; color: #475569; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease; }
-.cu-icon-btn:hover { color: #0369a1; border-color: #7dd3fc; background: #f0f9ff; }
-.cu-icon-peligro:hover { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+.cu-popup >>> .vs-popup { width: 640px; max-width: calc(100vw - 16px); }
 @media (min-width: 640px) { .cu-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1280px) { .cu-grid { grid-template-columns: repeat(3, 1fr); } }
-/* ==== modo oscuro (generado) ==== */
-body.theme-dark .ev-aviso { color: hsl(218,75%,74%); background: hsla(211,79%,60%,.16); }
-body.theme-dark .ev-aviso-rojo { color: hsl(347,75%,74%); background: hsla(347,100%,60%,.16); }
-body.theme-dark .cu-desc { color: #c2c6dc; }
-body.theme-dark .cu-btn-sec { color: #ebeefd; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .cu-btn-sec:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); background: hsla(204,100%,60%,.16); }
-body.theme-dark .cu-vacio { background: #171e49; border: 1px dashed #414561; }
-body.theme-dark .cu-vacio-icono { color: #9aa3c7; }
-body.theme-dark .cu-vacio-titulo { color: #ebeefd; }
-body.theme-dark .cu-vacio-detalle { color: #c2c6dc; }
-body.theme-dark .cu-tarjeta { background: #171e49; border: 1px solid #414561; }
-body.theme-dark .cu-tarjeta:hover { border-color: hsla(199,70%,60%,.45); }
-body.theme-dark .cu-icono { color: hsl(163,75%,74%); background: hsla(152,81%,60%,.16); }
-body.theme-dark .cu-nombre { color: #ebeefd; }
-body.theme-dark .cu-paralelo { color: #c2c6dc; }
-body.theme-dark .cu-area { color: #c2c6dc; }
-body.theme-dark .cu-chip { color: #c2c6dc; background: #222a5c; }
-body.theme-dark .cu-chip-azul { color: hsl(201,75%,74%); background: hsla(204,94%,60%,.16); }
-body.theme-dark .cu-codigo { background: #1b2252; border: 1px solid #414561; }
-body.theme-dark .cu-codigo-etiqueta { color: #c2c6dc; }
-body.theme-dark .cu-codigo-valor { color: #ebeefd; }
-body.theme-dark .cu-copiar { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .cu-copiar:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); }
-body.theme-dark .cu-icon-btn { color: #c2c6dc; background: #171e49; border: 1px solid #414561; }
-body.theme-dark .cu-icon-btn:hover { color: hsl(201,75%,74%); border-color: hsla(199,70%,60%,.45); background: hsla(204,100%,60%,.16); }
-body.theme-dark .cu-icon-peligro:hover { color: hsl(0,75%,74%); border-color: hsla(0,70%,60%,.45); background: hsla(0,86%,60%,.16); }
-/* ==== fin modo oscuro ==== */
 </style>

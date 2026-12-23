@@ -39,23 +39,14 @@
                     <span></span>
 
                     <div v-if="itemP.tipo_pregunta == 1 || itemP.tipo_pregunta == 2" class="mb-base w-full" style="font-size: 15px;" align="center">
-                        <!-- <vs-slider :min="1" :max="5" color="rgb(45, 208, 129)" v-model="resp_tipo_range[itemP.id_pregunta]"/> -->
-                        <!-- <vs-radio v-for="(itemO, indexO) in 5" :key="indexO" v-model="resp_tipo_radio[itemP.id_pregunta]" :vs-value="indexO+1" class="m-6"> {{indexO+1}} </vs-radio> -->
 
-                        <div v-for="(itemO, indexO) in 5" :key="indexO" style="width: 80px; display: inline-block;">
-                            <input type="radio" :id="itemP.id_pregunta+'_'+indexO" :name="'preg_'+itemP.id_pregunta" v-model="resp_tipo_radio[itemP.id_pregunta]" :value="indexO+1" style="width: 20px; height: 20px;">
-                            <label :for="itemP.id_pregunta+'_'+indexO" style="font-size: 18px;"> {{indexO+1}} </label>
-                        </div>
+                        <vs-radio v-for="(itemO, indexO) in 5" :key="indexO" v-model="resp_tipo_radio[itemP.id_pregunta]" :vs-value="indexO+1" class="enc-opcion">{{indexO+1}}</vs-radio>
                     </div>
 
                     <div v-if="itemP.tipo_pregunta == 4" class="mb-base w-full" style="font-size: 15px;" align="center">
 
-                        <!-- <vs-radio v-for="(itemO, indexO) in opciones_sn" :key="indexO" v-model="resp_tipo_radio[itemP.id_pregunta]" :vs-value="opciones_sn[indexO]" class="m-6"> {{opciones_sn[indexO]}} </vs-radio> -->
 
-                        <div v-for="(itemO, indexO) in opciones_sn" :key="indexO" style="width: 80px; display: inline-block;">
-                            <input type="radio" :id="itemP.id_pregunta+'_'+indexO" :name="'preg_'+itemP.id_pregunta" v-model="resp_tipo_radio[itemP.id_pregunta]" :value="opciones_sn[indexO]" style="width: 20px; height: 20px;">
-                            <label :for="itemP.id_pregunta+'_'+indexO" style="font-size: 18px;"> {{opciones_sn[indexO]}} </label>
-                        </div>
+                        <vs-radio v-for="(itemO, indexO) in opciones_sn" :key="indexO" v-model="resp_tipo_radio[itemP.id_pregunta]" :vs-value="opciones_sn[indexO]" class="enc-opcion">{{opciones_sn[indexO]}}</vs-radio>
 
                     </div>
 
@@ -89,11 +80,11 @@
             
             <img src="https://plataforma.prolipadigital.com.ec/img/prolipa.a3e6ff1b.png" style="max-width: 200px; border-radius: 5px;" class="mb-base"><br>
 
-            <vs-button color="dark" type="gradient" class="mb-base" style="width: 180px;" @click="openConfirmEnviar">Enviar encuesta</vs-button><br>
+            <vs-button color="primary" type="filled" class="mb-base" style="width: 180px;" @click="openConfirmEnviar">Enviar encuesta</vs-button><br>
 
-            <vs-button color="warning" type="border" class="mb-base" style="width: 180px;" @click="todasPreguntas()">Ver todo</vs-button> <br>
+            <vs-button color="primary" type="border" class="mb-base" style="width: 180px;" @click="todasPreguntas()">Ver todo</vs-button> <br>
 
-            <vs-button color="success" type="border" class="mb-base" style="width: 180px;" @click="$router.go(-1)">Volver</vs-button>
+            <vs-button color="primary" type="border" class="mb-base" style="width: 180px;" @click="$router.go(-1)">Volver</vs-button>
 
         </div>
     </vx-card>
@@ -180,7 +171,7 @@ export default {
                     text: 'Por favor responda todas las preguntas antes de finalizar la encuesta.',
                     color: 'warning',
                     iconPack: 'feather',
-                    icon: 'icon-warning'
+                    icon: 'icon-alert-triangle'
                 })
 
             }else{
@@ -236,5 +227,7 @@ export default {
 </script>
 
 
-<style>
+<style scoped>
+/* Solo acomodo: las opciones 1-5 / Sí-No son vs-radio de Vuexy */
+.enc-opcion { display: inline-flex; margin: 0 14px; }
 </style>

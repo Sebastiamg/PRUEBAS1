@@ -1,38 +1,34 @@
 <template>
 <div>
 
-  <vs-prompt @cancel="modal_juego=false;" @accept="guardarJuego()" @close="modal_juego=false;" :active.sync="modal_juego" color="primary" title="Juego" acceptText="Aceptar" cancelText="Cancelar">
+  <vs-prompt @cancel="modal_juego=false;" @accept="guardarJuego()" @close="modal_juego=false;" :active.sync="modal_juego" color="primary" title="Imagen del rompecabezas" acceptText="Aceptar" cancelText="Cancelar">
       <div class="w-full">
-        <div style="border: 1px solid #d5d5d5; border-radius: 10px; padding: 5px 5px 5px 5px;" align="center" class="mb-2">
-            <input type="file" name="file1" id="file1" class="inputfile" style="display: none;" v-on:change="mostrarImg(1,1)" accept="image/*">
-            <label for="file1" style="margin-bottom: -10px; cursor: pointer; color: gray; width: 100%; font-size: 11px; line-height: 80%;">
-                Click aquí para subir una imagen <b>600x600</b>
-            </label>
+        <vx-card card-border no-shadow class="mb-2 text-center">
+            <input type="file" name="file1" id="file1" class="hidden" v-on:change="mostrarImg(1,1)" accept="image/*">
+            <vs-button type="border" color="primary" icon-pack="feather" icon="icon-image" class="mb-2" @click="abrirArchivo">Subir una imagen <small>(600x600)</small></vs-button>
             <img v-if="src_imagen_juego != ''" id="img1" class="mb-2" v-bind:src="$data_url + 'archivos/images/imagenes_juegos/rompecabezas/' + src_imagen_juego" style="border-radius: 5px; width: 100%;">
-        </div>
+        </vx-card>
 
-        <vs-input label="Título juego" v-model="titulo" class="w-full" />
+        <vs-input label="Título del juego" v-model="titulo" class="w-full" />
 
       </div>
   </vs-prompt>
 
 
   <div class="w-full mb-2" align="left">
-    <vs-button size="small" class="px-4 py-3 text-sm" color="black" @click="id_rompecabezas=''; src_imagen_juego=''; titulo=''; img_old=''; modal_juego=true;">Agregar imagen</vs-button>
+    <vs-button color="primary" type="filled" icon-pack="feather" icon="icon-plus" @click="id_rompecabezas=''; src_imagen_juego=''; titulo=''; img_old=''; modal_juego=true;">Agregar imagen</vs-button>
   </div>
 
-  <div class="vx-row">
-      <div class="vx-col w-1/2 md:w-1/3 sm:1/2 xl:w-1/4 mt-3" v-for="(item,$index) in juegos" :key="$index">
-          <vx-card class="text-center">
-              <div slot="no-body">
-                  <img class="responsive card-img-top" v-bind:src="$data_url + 'archivos/images/imagenes_juegos/rompecabezas/' + item.imagen">
-              </div>
-              <p class="font-bold"> {{item.descripcion}} </p>
-              <div class="w-3/3 ml-auto mt-3">
-                  <vs-button color="primary" class="p-2 m-1" type="border" icon-pack="feather" @click="ver_form_juego(item)" icon="icon-edit" style="display: inline-block; width: 100px;"></vs-button>
-                  <vs-button color="danger" class="p-2 m-1" type="border" icon-pack="feather" @click="id_rompecabezas=item.id_contenido_juego;  openConfirm()" icon="icon-trash" style="display: inline-block; width: 100px;"></vs-button>
-              </div>
-          </vx-card>
+  <p v-if="!juegos || !juegos.length" class="fr-vacio">Aún no has agregado imágenes. Pulsa «Agregar imagen» para empezar.</p>
+
+  <div class="fr-grid">
+      <div class="fr-item" v-for="(item,$index) in juegos" :key="$index">
+          <img class="fr-img" v-bind:src="$data_url + 'archivos/images/imagenes_juegos/rompecabezas/' + item.imagen" :alt="item.descripcion">
+          <p class="font-bold fr-titulo"> {{item.descripcion}} </p>
+          <div class="fr-acciones">
+              <vs-button color="primary" type="border" icon-pack="feather" @click="ver_form_juego(item)" icon="icon-edit">Editar</vs-button>
+              <vs-button color="danger" type="border" icon-pack="feather" @click="id_rompecabezas=item.id_contenido_juego;  openConfirm()" icon="icon-trash">Eliminar</vs-button>
+          </div>
       </div>
   </div>
 
@@ -73,7 +69,15 @@
         mounted() {
           this.get_img_rompecabezas()
         },
+        beforeDestroy() {
+          // vs-prompt / vs-popup se mueven a <body>: los retiramos al cerrar el asistente
+          this.$children.forEach(c => { if ((c.$options.name === 'VsPopup' || c.$options.name === 'VsPrompt') && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
+        },
         methods: {
+            // abre el selector de archivo nativo (oculto) desde el botón Vuexy
+            abrirArchivo(){
+                document.getElementById('file1').click()
+            },
             get_img_rompecabezas(){
                 let me = this
                 axios.get(me.$server_url+'get_img_rompecabezas/'+me.id_juego)
@@ -87,7 +91,7 @@
                 me.src_imagen_juego = ' ';
                 var archivo = document.getElementById("file"+file).files[0];
                 if( archivo.type != 'image/png' && archivo.type != 'image/jpeg' ){
-                   me.$vs.notify({ text:'Formato no permitido', color:'warning', iconPack: 'feather', icon:'icon-alert-triangle'})
+                   me.$vs.notify({ text:'Formato no permitido. Usa una imagen PNG o JPG.', color:'warning', iconPack: 'feather', icon:'icon-alert-triangle'})
                    me.modal_juego = false
                    window.$("#file"+file).val('')
                    return
@@ -104,7 +108,7 @@
                         if (height != 600 || width != 600) {
                             me.src_imagen_juego = ''
                             window.$("#file"+file).val('')
-                            me.$vs.notify({ text:'Tamaño de imagen no permitido, la medida recomendada es 600x600', color:'warning', iconPack: 'feather', icon:'icon-alert-triangle'})
+                            me.$vs.notify({ text:'Tamaño de imagen no permitido. La medida recomendada es 600 x 600 píxeles.', color:'warning', iconPack: 'feather', icon:'icon-alert-triangle'})
                             return
                         }
                     };
@@ -123,7 +127,7 @@
                 let me = this;
 
                 if( me.titulo == '' || me.src_imagen_juego == '' ){
-                    me.$vs.notify({ text:'Debe completar todos los campos antes de continuar', color:'warning', iconPack: 'feather', icon:'icon-alert-triangle'})
+                    me.$vs.notify({ text:'Debe completar todos los campos antes de continuar.', color:'warning', iconPack: 'feather', icon:'icon-alert-triangle'})
                     return
                 }
 
@@ -170,7 +174,7 @@
                 type: 'confirm',
                 color: 'danger',
                 title: `Confirmar`,
-                text: '¿Está seguro de eliminar este rompecabezas?',
+                text: '¿Seguro que quieres eliminar este rompecabezas?',
                 accept: this.acceptEliminar
               })
             },
@@ -187,3 +191,13 @@
         },
     }
 </script>
+
+<style scoped>
+/* Solo acomodo: cuadrícula de imágenes y sus acciones */
+.fr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; margin-top: 8px; }
+.fr-item { display: flex; flex-direction: column; overflow: hidden; text-align: center; border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 12px; }
+.fr-img { display: block; width: 100%; height: 150px; object-fit: cover; }
+.fr-vacio { margin: 12px 0; font-size: 0.875rem; opacity: 0.75; }
+.fr-titulo { margin: 10px 8px 0; word-break: break-word; }
+.fr-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 8px 12px; margin-top: auto; }
+</style>

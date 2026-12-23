@@ -1,19 +1,12 @@
 <template>
 <div class="vx-row">
     <div class="vx-col mt-4 w-full">
-        <vx-card he title-color="primary" v-bind:title="asignatura">
-            <vs-table max-items="10" search pagination :data="listaContenido">
+        <vx-card title-color="primary" v-bind:title="asignatura">
+            <vs-table max-items="10" search pagination no-data-text="No hay archivos para mostrar" :data="listaContenido">
                 <template slot="header">
-                    <div class="radio-group  grupo-unidades">
-                        <input type="radio" id="option-one" name="selector" @input="getContenido()" @click="unidad=1" v-bind:value="'1'"><label for="option-one">1</label>
-                        <input type="radio" id="option-two" name="selector" @input="getContenido()" @click="unidad=2" v-bind:value="'2'"><label for="option-two">2</label>
-                        <input type="radio" id="option-three" name="selector" @input="getContenido()" @click="unidad=3" v-bind:value="'3'"><label for="option-three">3</label>
-                        <input type="radio" id="option-4" name="selector" @input="getContenido()" @click="unidad=4" v-bind:value="'4'"><label for="option-4">4</label>
-                        <input type="radio" id="option-5" name="selector" @input="getContenido()" @click="unidad=5" v-bind:value="'5'"><label for="option-5">5</label>
-                        <input type="radio" id="option-6" name="selector" @input="getContenido()" @click="unidad=6" v-bind:value="'6'"><label for="option-6">6</label>
-                        <input type="radio" id="option-7" name="selector" @input="getContenido()" @click="unidad=7" v-bind:value="'7'"><label for="option-7">7</label>
-                        <input type="radio" id="option-8" name="selector" @input="getContenido()" @click="unidad=8" v-bind:value="'8'"><label for="option-8">8</label>
-                    </div>
+                    <ul class="tt-unidades" role="radiogroup" aria-label="Unidad">
+                        <li v-for="n in 8" :key="n"><vs-radio v-model="unidad" :vs-value="String(n)" @input="getContenido()">{{ n }}</vs-radio></li>
+                    </ul>
                 </template>
                 <template slot="thead">
                     <vs-th>Archivo</vs-th>
@@ -121,41 +114,7 @@ export default {
 }
 </script>
 
-
-<style lang="scss">
-$bg: #004bd6;
-$fg: lighten($bg, 20%);
-$borderWidth: 2px;
-
-.grupo-unidades >input[type=radio] {
-    position: absolute;
-    visibility: hidden;
-    display: none;
-}
-
-.grupo-unidades >label {
-    // color: lighten($bg, 40%);
-    color: rgb(0, 0, 0);
-    display: inline-block;
-    cursor: pointer;
-    font-weight: 500;
-    padding: 5px 20px;
-    background: #cddcfc;
-}
-
-.grupo-unidades >input[type=radio]:checked+label {
-    color: lighten($bg, 60%);
-    background: $fg;
-}
-
-.radio-group {
-    // border: solid $borderWidth $fg;
-    display: inline-block;
-    margin: 5px;
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-@import url('https://fonts.googleapis.com/css?family=Roboto');
+<style scoped>
+/* Solo acomodo: las opciones de unidad son vs-radio de Vuexy */
+.tt-unidades { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 6px 0 0; padding: 0; list-style: none; }
 </style>
-

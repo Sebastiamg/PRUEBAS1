@@ -1,49 +1,31 @@
 <template>
     <div>
         <!--DATOS DE LAS RESPUESTAS Y FILES-->
-        <div v-for="(tr,key) in arregloRespuestas" :key="key">
-            <vs-divider class="mt-4"></vs-divider>
-            <div class="mt-5">
-                <div class="flex">
-                    <vs-avatar class="letra2" style="margin-top: -1px;" icon-pack="feather" icon="icon-user" />
-                    <div class="flex ml-4" style="flex-direction: column;">
-                        <p class="letra2 font-bold">{{ tr.mensajero.toUpperCase() }}</p>
-                        <small class="letra2" style="opacity: 0.7;">{{   elapsedTime(tr.created_at) }}</small>
-                    </div>
+        <vx-card v-for="(tr,key) in arregloRespuestas" :key="key" card-border no-shadow class="ne-resp">
+            <div class="ne-resp-cab">
+                <vs-avatar color="primary" icon-pack="feather" icon="icon-user" size="34px" class="flex-shrink-0" />
+                <div class="ne-resp-quien">
+                    <p class="ne-resp-nombre">{{ tr.mensajero.toUpperCase() }}</p>
+                    <small class="ne-resp-hora">{{ elapsedTime(tr.created_at) }}</small>
+                </div>
+                <vs-button v-if="usuario.id_group == 4" color="danger" type="border" size="small" icon-pack="feather" icon="icon-trash" @click="ObjectSelected=tr;f_confirmarDelete();">Eliminar respuesta</vs-button>
+            </div>
+            <div class="ne-resp-bloque">
+                <span class="ne-resp-et">Mensaje</span>
+                <div class="ne-resp-texto" v-html="tr.mensaje"></div>
+            </div>
+            <div v-if="tr.files.length > 0" class="ne-resp-bloque">
+                <span class="ne-resp-et">Archivos adjuntos</span>
+                <div class="ne-archivos">
+                    <vs-button v-for="(item,key) in tr.files" :key="key" type="border" color="primary" size="small" icon-pack="feather" icon="icon-download" :title="'Descargar ' + item.nombre" @click="descargar_archivo(item)">{{ item.nombre.substring(0,28) }}</vs-button>
                 </div>
             </div>
-            <div>
-              <vs-button type="line" v-if="usuario.id_group == 4" size="small" color="danger" class="m-2" @click="ObjectSelected=tr;f_confirmarDelete();">
-                <feather-icon icon="TrashIcon" svgClasses="h-4 w-4" class="ml-2" style="position: inherit;top:3px" />
-                <span class="ml-2">Eliminar respuesta</span>
-              </vs-button>
-            </div>
-            <div class="mt-5">
-              <b class="letra2 ml-5">Mensaje:</b>
-              <p class="letra2 ml-5 mt-1" v-html="tr.mensaje">
-              </p>
-            </div>
-            <div class="mt-5 ml-5" v-if="tr.files.length > 0">
-              <p class="letra2 font-captive">Archivos adjuntos:</p>
-            </div>
-            <div class="mt-1 flex" style="flex-wrap: wrap;" v-if="tr.files.length > 0">
-                <div class="flex m-2" style="background-color: #EBF3F8;color:#3E4448;border-radius: 5px;padding: 10px;" v-for="(item,key) in tr.files" :key="key">
-                    <feather-icon icon="FileIcon" style="color:gray;" class="ml-2"/>
-                    <div class="flex ml-5" style="flex-direction: column;">
-                        <p class="letra2 mt-4 font-semibold">{{ item.nombre.substring(0,20) }}</p>
-                        <p class="letra2 download" @click="descargar_archivo(item)" style="opacity:0.6">Descargar</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+        </vx-card>
         <!--CALIFICAR-->
-        <div v-if="userDocente" class="mt-3 ml-3 flex justify-center">
-            <button class="btnV">
-                <feather-icon icon="FileIcon" svgClasses="h-4 w-4" class="ml-2" style="position: inherit;top:3px" />
-                <span class="ml-2">Calificación</span>
-                <vs-input-number color="success" v-model="calificacion"/>
-                <vs-button color="primary" @click="guardarCalificacion()" class="p-2 ml-3 mt-5" icon="check" type="filled">Calificar</vs-button>
-            </button>
+        <div v-if="userDocente" class="ne-calificar">
+            <span class="ne-resp-et"><feather-icon icon="FileIcon" svgClasses="h-4 w-4" class="mr-1" /> Calificación</span>
+            <vs-input-number color="success" v-model="calificacion"/>
+            <vs-button color="primary" icon-pack="feather" icon="icon-check" @click="guardarCalificacion()">Calificar</vs-button>
         </div>
     </div>
 </template>
@@ -171,10 +153,10 @@ export default{
            this.$vs.dialog({
             type: 'confirm',
             color: 'danger',
-            title: `Confirmacion`,
-            text: 'Estas seguro de eliminar la respuesta de la tarea?.',
+            title: 'Eliminar respuesta',
+            text: '¿Seguro que quieres eliminar tu respuesta? Esta acción no se puede deshacer.',
             accept: this.f_eliminarRespuesta,
-            acceptText: 'Si, deseo eliminar',
+            acceptText: 'Eliminar respuesta',
             cancelText: 'Cancelar',
           })
         },
@@ -232,135 +214,15 @@ export default{
 }
 </script>
 <style scoped>
-*{
-    font-family: 'Arial';
-}
-div.scroll {
-    margin:4px, 4px;
-    padding:4px;
-    width: 100%;
-    height: 88%;
-    overflow-x: hidden;
-    overflow-y: auto;
-    text-align:justify;
-}
-.letra{
-    font-size: 12px;
-}
-.letra2{
-    font-size: 11px;
-}
-.letra3{
-    font-weight: 100!important;
-}
-.letra4{
-    font-size: 12px;
-    color: #3EA0EA;
-    text-align: center;
-}
-.btnV{
-    color:#3E4448;
-    background-color:#EBF3F8;
-    border: none;
-    padding: 5px 10px;
-    border-radius: 5px;
-    font-weight: 100;
-    font-size: 11px;
-    transition: 0.5s ease;
-    cursor: pointer;
-}
-
-.btnV2{
-    color:red;
-    background-color:#EBF3F8;
-    border: none;
-    padding: 5px 10px;
-    border-radius: 5px;
-    font-weight: 100;
-    font-size: 11px;
-    transition: 0.5s ease;
-    cursor: pointer;
-}
-
-.btnV:hover{
-    color: #3EA0EA;
-}
-.boton{
-    background-color: #1c84c6;
-    color: white;
-    padding: 10px;
-    border-color: #fff!important;
-    width: 200px;
-    cursor: pointer;
-    transition: 0.5s ease-in;
-    border: none;
-    border-radius: 5px;
-}
-.farchivo{
-    margin-bottom: -10px;
-    cursor: pointer; color: gray; width: 100%;
-    font-size: 11px;
-    line-height: 80%;
-    transition: 0.5s ease all;
-    padding: 10px 10px;
-}
-.farchivo:hover{
-    background-color: #7C7B89;
-    color:white;
-    border-radius: 5px;
-}
-.adjunto{
-    margin: 5px 10px;
-    color:#3E4448;
-    background-color:#EBF3F8;
-    /* width: 30%; */
-    height: 53px;
-    cursor: pointer;
-    transition: 0.5s ease-in-out;
-    border-radius: 5px;
-}
-.adjunto:hover{
-    opacity: 0.8;
-}
-.download:hover{
-    text-decoration: underline;
-    opacity: 1;
-}
-/*RESPONSIVE*/
-@media (max-width: 1280px) {
-    .adjunto {
-        width: 30%;
-    }
-}
-@media (max-width: 1024px) {
-    .adjunto {
-        width: 30%;
-    }
-}
-@media (max-width: 912px) {
-    .adjunto {
-        width: 40%;
-    }
-}
-@media (max-width: 820px) {
-    .adjunto {
-        width: 40%;
-    }
-}
-
-@media (max-width: 412px) {
-    .adjunto {
-        width: 100%;
-    }
-}
-@media (max-width: 393px) {
-    .adjunto {
-        width: 100%;
-    }
-}
-@media (max-width: 375px) {
-    .adjunto {
-        width: 100%;
-    }
-}
+/* solo acomodo */
+.ne-resp { margin-top: 14px; }
+.ne-resp-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.ne-resp-quien { flex: 1; min-width: 0; }
+.ne-resp-nombre { margin: 0; font-size: 0.85rem; font-weight: 700; }
+.ne-resp-hora { font-size: 0.75rem; opacity: 0.6; }
+.ne-resp-bloque { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.ne-resp-et { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.7; }
+.ne-resp-texto { font-size: 0.9rem; line-height: 1.55; overflow-wrap: anywhere; }
+.ne-archivos { display: flex; flex-wrap: wrap; gap: 8px; }
+.ne-calificar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
 </style>

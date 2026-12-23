@@ -37,11 +37,11 @@
                             <p><b>Archivo actual:</b></p>
                             <p>{{proyectos.fileDocentes[0].archivo}}</p>
                             <p>
-                                <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileDocentes[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
+                                <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="primary">
+                                <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileDocentes[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="primary" type="border"></vs-button>
                                 </vx-tooltip>
-                                <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                    <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileDocentes[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
+                                <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="primary">
+                                    <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileDocentes[0])" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border"></vs-button>
                                 </vx-tooltip>
                                 <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
                                     <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileDocentes[0],1)"></vs-button>
@@ -50,7 +50,11 @@
                         </div>
                         </div>
                         <div v-if="proyectos.fileDocentes == '' || proyectos.fileDocentes == null">
-                            <input v-if="porcentaje1 == 0" type="file" id="file1" ref="file1" v-on:change="docenteFileUpload()" />
+                            <template v-if="porcentaje1 == 0">
+                                <input type="file" id="file1" ref="file1" class="cw-file-oculto" v-on:change="docenteFileUpload()" />
+                                <vs-button color="primary" type="border" icon-pack="feather" icon="icon-upload" @click="elegirArchivo('file1')">Elegir archivo</vs-button>
+                                <small v-if="file1 && file1.name" class="ml-2">{{ file1.name }}</small>
+                            </template>
                             <div class="v-row text-left" v-if="porcentaje1>0">
                                 <vs-progress style="height:25px" :percent="porcentaje1" color="success"> {{porcentaje1}}% </vs-progress>
                             </div><br>
@@ -78,11 +82,11 @@
                                     </label>
                                 </p>
                                 <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileEstudiante[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
+                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileEstudiante[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileEstudiante[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
+                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileEstudiante[0])" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
                                         <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileEstudiante[0],2)"></vs-button>
@@ -91,7 +95,11 @@
                             </div>
                         </div>
                         <div v-if="proyectos.fileEstudiante == '' || proyectos.fileEstudiante == null">
-                            <input v-if="porcentaje == 0" type="file" id="file" ref="file" v-on:change="handleFileUpload()" />
+                            <template v-if="porcentaje == 0">
+                                <input type="file" id="file" ref="file" class="cw-file-oculto" v-on:change="handleFileUpload()" />
+                                <vs-button color="primary" type="border" icon-pack="feather" icon="icon-upload" @click="elegirArchivo('file')">Elegir archivo</vs-button>
+                                <small v-if="file && file.name" class="ml-2">{{ file.name }}</small>
+                            </template>
                             <div class="v-row text-left" v-if="porcentaje>0">
                                 <vs-progress style="height:25px" :percent="porcentaje" color="success"> {{porcentaje}}% </vs-progress>
                             </div><br>
@@ -112,7 +120,7 @@
                         <vs-list>
                             <vs-list-item class="ml-6" icon-pack="feather" icon="icon-check" v-for="(item,index) in proyectos.asignaturas" :key="index" :subtitle="item.nombreasignatura">
                                 <vx-tooltip style="display: inline-block;" text="Quitar proyecto de esta asignatura" position="top" color="danger">
-                                    <vs-button class="mr-6" size="small" color="danger" icon-pack="feather" icon="icon-trash" @click="quitarAignaturaAsignada(item)"></vs-button>
+                                    <vs-button class="mr-6" color="danger" icon-pack="feather" icon="icon-trash" @click="quitarAignaturaAsignada(item)"></vs-button>
                                 </vx-tooltip>
                             </vs-list-item>
                         </vs-list>
@@ -143,11 +151,11 @@
                                     </label>
                                 </p>
                                 <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileIntroduccion[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
+                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileIntroduccion[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileIntroduccion[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
+                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileIntroduccion[0])" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
                                         <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileIntroduccion[0],3)"></vs-button>
@@ -156,7 +164,11 @@
                             </div>
                         </div>
                         <div v-else>
-                            <input v-if="porcentajeI == 0" type="file" id="fileI" ref="fileI" v-on:change="introduccionUpload()" />
+                            <template v-if="porcentajeI == 0">
+                                <input type="file" id="fileI" ref="fileI" class="cw-file-oculto" v-on:change="introduccionUpload()" />
+                                <vs-button color="primary" type="border" icon-pack="feather" icon="icon-upload" @click="elegirArchivo('fileI')">Elegir archivo</vs-button>
+                                <small v-if="fileI && fileI.name" class="ml-2">{{ fileI.name }}</small>
+                            </template>
                             <div class="v-row text-left" v-if="porcentajeI>0">
                                 <vs-progress style="height:25px" :percent="porcentajeI" color="success"> {{porcentajeI}}% </vs-progress>
                             </div><br>
@@ -192,11 +204,11 @@
                                     </label>
                                 </p>
                                 <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileTarea[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
+                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileTarea[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileTarea[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
+                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileTarea[0])" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
                                         <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileTarea[0],4)"></vs-button>
@@ -205,7 +217,11 @@
                             </div>
                         </div>
                         <div v-else>
-                            <input v-if="porcentajeT == 0" type="file" id="fileT" ref="fileT" v-on:change="tareaUpload()" />
+                            <template v-if="porcentajeT == 0">
+                                <input type="file" id="fileT" ref="fileT" class="cw-file-oculto" v-on:change="tareaUpload()" />
+                                <vs-button color="primary" type="border" icon-pack="feather" icon="icon-upload" @click="elegirArchivo('fileT')">Elegir archivo</vs-button>
+                                <small v-if="fileT && fileT.name" class="ml-2">{{ fileT.name }}</small>
+                            </template>
                             <div class="v-row text-left" v-if="porcentajeT>0">
                                 <vs-progress style="height:25px" :percent="porcentajeT" color="success"> {{porcentajeT}}% </vs-progress>
                             </div><br>
@@ -242,11 +258,11 @@
                                     </label>
                                 </p>
                                 <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileProceso[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
+                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileProceso[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileProceso[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
+                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileProceso[0])" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
                                         <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileProceso[0],5)"></vs-button>
@@ -255,7 +271,11 @@
                             </div>
                         </div>
                         <div v-else>
-                            <input v-if="porcentajeP == 0" type="file" id="fileP" ref="fileP" v-on:change="procesoUpload()" />
+                            <template v-if="porcentajeP == 0">
+                                <input type="file" id="fileP" ref="fileP" class="cw-file-oculto" v-on:change="procesoUpload()" />
+                                <vs-button color="primary" type="border" icon-pack="feather" icon="icon-upload" @click="elegirArchivo('fileP')">Elegir archivo</vs-button>
+                                <small v-if="fileP && fileP.name" class="ml-2">{{ fileP.name }}</small>
+                            </template>
                             <div class="v-row text-left" v-if="porcentajeP>0">
                                 <vs-progress style="height:25px" :percent="porcentajeP" color="success"> {{porcentajeP}}% </vs-progress>
                             </div><br>
@@ -292,11 +312,11 @@
                                     </label>
                                 </p>
                                 <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileRecurso[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
+                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileRecurso[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileRecurso[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
+                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileRecurso[0])" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
                                         <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileRecurso[0],6)"></vs-button>
@@ -305,7 +325,11 @@
                             </div>
                         </div>
                         <div v-else>
-                            <input v-if="porcentajeR == 0" type="file" id="fileR" ref="fileR" v-on:change="recursoUpload()" />
+                            <template v-if="porcentajeR == 0">
+                                <input type="file" id="fileR" ref="fileR" class="cw-file-oculto" v-on:change="recursoUpload()" />
+                                <vs-button color="primary" type="border" icon-pack="feather" icon="icon-upload" @click="elegirArchivo('fileR')">Elegir archivo</vs-button>
+                                <small v-if="fileR && fileR.name" class="ml-2">{{ fileR.name }}</small>
+                            </template>
                             <div class="v-row text-left" v-if="porcentajeR>0">
                                 <vs-progress style="height:25px" :percent="porcentajeR" color="success"> {{porcentajeR}}% </vs-progress>
                             </div><br>
@@ -341,11 +365,11 @@
                                     </label>
                                 </p>
                                 <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileEvaluacion[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
+                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileEvaluacion[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileEvaluacion[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
+                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileEvaluacion[0])" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
                                         <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileEvaluacion[0],7)"></vs-button>
@@ -354,7 +378,11 @@
                             </div>
                         </div>
                         <div v-else>
-                            <input v-if="porcentajeE == 0" type="file" id="fileE" ref="fileE" v-on:change="evaluacionUpload()" />
+                            <template v-if="porcentajeE == 0">
+                                <input type="file" id="fileE" ref="fileE" class="cw-file-oculto" v-on:change="evaluacionUpload()" />
+                                <vs-button color="primary" type="border" icon-pack="feather" icon="icon-upload" @click="elegirArchivo('fileE')">Elegir archivo</vs-button>
+                                <small v-if="fileE && fileE.name" class="ml-2">{{ fileE.name }}</small>
+                            </template>
                             <div class="v-row text-left" v-if="porcentajeE>0">
                                 <vs-progress style="height:25px" :percent="porcentajeE" color="success"> {{porcentajeE}}% </vs-progress>
                             </div><br>
@@ -391,11 +419,11 @@
                                     </label>
                                 </p>
                                 <p>
-                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="success">
-                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileConclusion[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="success" type="border"></vs-button>
+                                    <vx-tooltip text="Descargar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="descargaArchivo(proyectos.fileConclusion[0])" size="small" icon-pack="feather" icon="icon-arrow-down" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
-                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="warning">
-                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileConclusion[0])" size="small" icon-pack="feather" icon="icon-eye" color="warning" type="border"></vs-button>
+                                    <vx-tooltip text="Visualizar" position="bottom" style="display: inline-block" color="primary">
+                                        <vs-button style="display: inline" class="m-1" @click="visualizar(proyectos.fileConclusion[0])" size="small" icon-pack="feather" icon="icon-eye" color="primary" type="border"></vs-button>
                                     </vx-tooltip>
                                     <vx-tooltip text="Reemplazar archivo" position="bottom" style="display: inline-block" color="danger">
                                         <vs-button style="display: inline" class="m-1" size="small" icon-pack="feather" icon="icon-shuffle" color="danger" type="border" @click="openConfirmEliminar(proyectos.fileConclusion[0],8)"></vs-button>
@@ -404,7 +432,11 @@
                             </div>
                         </div>
                         <div v-else>
-                            <input v-if="porcentajeC == 0" type="file" id="fileC" ref="fileC" v-on:change="conclusionUpload()" />
+                            <template v-if="porcentajeC == 0">
+                                <input type="file" id="fileC" ref="fileC" class="cw-file-oculto" v-on:change="conclusionUpload()" />
+                                <vs-button color="primary" type="border" icon-pack="feather" icon="icon-upload" @click="elegirArchivo('fileC')">Elegir archivo</vs-button>
+                                <small v-if="fileC && fileC.name" class="ml-2">{{ fileC.name }}</small>
+                            </template>
                             <div class="v-row text-left" v-if="porcentajeC>0">
                                 <vs-progress style="height:25px" :percent="porcentajeC" color="success"> {{porcentajeC}}% </vs-progress>
                             </div><br>
@@ -426,8 +458,8 @@
             </div>
         </div>
         <div class="vx-col w-full m-1">
-            <vs-button v-if="!edita" style="display: inline" class="m-1" @click="verificarCampos()" size="medium" icon-pack="feather" icon="icon-save" color="success" type="gradient">Guardar</vs-button>
-            <vs-button v-else style="display: inline" class="m-1" @click="verificarCampos()" size="medium" icon-pack="feather" icon="icon-save" color="success" type="gradient">Editar</vs-button>
+            <vs-button v-if="!edita" style="display: inline" class="m-1" @click="verificarCampos()" size="medium" icon-pack="feather" icon="icon-save" color="primary" type="filled">Guardar</vs-button>
+            <vs-button v-else style="display: inline" class="m-1" @click="verificarCampos()" size="medium" icon-pack="feather" icon="icon-save" color="primary" type="filled">Editar</vs-button>
             <vs-button style="display: inline" color="danger" type="border" icon-pack="feather" @click="volver()" icon="icon-arrow-left">Volver</vs-button>
         </div>
     </vx-card>
@@ -648,6 +680,11 @@ export default {
         }
     },
     methods: {
+        // abre el selector de archivos (el input nativo va oculto detrás del botón de Vuexy)
+        elegirArchivo(ref) {
+            const el = this.$refs[ref]
+            if (el && el.click) el.click()
+        },
         getAsignaturas() {
             let me = this;
             this.$http.get(this.$server_url+'asignaturasActi')
@@ -1638,5 +1675,9 @@ export default {
     /* display: inline-block; */
     padding: 6px;
     cursor: pointer;
+}
+
+.cw-file-oculto {
+    display: none;
 }
 </style>

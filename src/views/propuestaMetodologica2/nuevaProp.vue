@@ -166,9 +166,9 @@
                 </div>
             </div>
             <div class="vx-col sm:w-1/1 w-full mt-4">
-                <vs-button @click="$router.go(-1);" color="dark" type="border">Volver</vs-button> &nbsp;
-                <vs-button v-if="edita ==1" class="m-2 mb-2" color="success" type="gradient" style="width: 150px" @click="verificarDatos()">Guardar</vs-button>
-                <vs-button v-if="edita ==2" class="m-2 mb-2" color="warning" type="gradient" style="width: 150px" @click="verificarDatos()">Editar</vs-button>
+                <vs-button @click="$router.go(-1);" color="primary" type="border">Volver</vs-button> &nbsp;
+                <vs-button v-if="edita ==1" class="m-2 mb-2" color="primary" type="filled" style="width: 150px" @click="verificarDatos()">Guardar</vs-button>
+                <vs-button v-if="edita ==2" class="m-2 mb-2" color="primary" type="filled" style="width: 150px" @click="verificarDatos()">Editar</vs-button>
             </div>
         </div>
     </vx-card>

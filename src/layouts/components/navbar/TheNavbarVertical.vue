@@ -19,7 +19,7 @@
             <feather-icon class="sm:inline-flex xl:hidden cursor-pointer p-2" icon="MenuIcon" @click.stop="showSidebar" />
 
             <vs-icon size="20px" class="m-2" :class="(themeMode == false) ? 'text-success' : ''" icon-pack="feather" icon="icon-sun" />
-            <vx-tooltip class="text-success" text="Theme mode">
+            <vx-tooltip class="text-success" text="Cambiar tema (claro / oscuro)">
                 <vs-switch v-model="themeMode" />
             </vx-tooltip>
             <vs-icon size="20px" class="m-2" :class="(themeMode == true) ? 'text-success' : ''" icon-pack="feather" icon="icon-moon" />
@@ -30,6 +30,7 @@
 
             <search-bar class="mr-4" />
             <notification-drop-down />
+            <notificaciones-docente v-if="esDocente" />
 
             <profile-drop-down />
 
@@ -42,6 +43,7 @@
 import Bookmarks from './components/Bookmarks.vue'
 import SearchBar from './components/SearchBar.vue'
 import NotificationDropDown from './components/NotificationDropDown.vue'
+import NotificacionesDocente from './components/NotificacionesDocente.vue'
 import ProfileDropDown from './components/ProfileDropDown.vue'
 import PeriodoEvaluacionSelectVue from '../../../views/salle/administrador/periodos/PeriodoEvaluacionSelect.vue'
 export default {
@@ -56,10 +58,15 @@ export default {
         Bookmarks,
         SearchBar,
         NotificationDropDown,
+        NotificacionesDocente,
         ProfileDropDown,
         PeriodoEvaluacionSelectVue,
     },
     computed: {
+        esDocente() {
+            const usuario = JSON.parse(localStorage.getItem('usuario')) || {}
+            return usuario.id_group == 6
+        },
         themeMode: {
             get() {
                 console.log(this.$store.state.theme)

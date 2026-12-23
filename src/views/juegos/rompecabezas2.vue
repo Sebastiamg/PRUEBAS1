@@ -2,6 +2,7 @@
   <div class="puzzle-game-wrapper">
     <!-- Pantalla de juego principal -->
     <div v-if="!juegoTerminado" class="game-screen" :style="gameBackground">
+      <juego-barra :previa="esPrevia" />
       <!-- Header del juego -->
       <div class="game-header" :style="headerGradient">
         <div class="header-content">
@@ -26,13 +27,8 @@
 
       <!-- Botones de control superiores -->
       <div class="top-controls">
-        <button class="ficha-button" @click="modalFicha = true">
-          <i class="feather icon-file-text"></i>
-          <span>Ficha técnica</span>
-        </button>
-        <button class="reset-button-small" @click="reiniciarTodo">
-          <i class="feather icon-rotate-cw"></i>
-        </button>
+        <vs-button class="ficha-button" color="rgb(255,255,255)" type="border" icon-pack="feather" icon="icon-file-text" @click="modalFicha = true">Ficha técnica</vs-button>
+        <vs-button class="reset-button-small" color="rgb(255,255,255)" type="border" radius icon-pack="feather" icon="icon-rotate-cw" title="Reiniciar" aria-label="Reiniciar" @click="reiniciarTodo"></vs-button>
       </div>
 
       <!-- Contenido del juego -->
@@ -63,24 +59,17 @@
           </h3>
 
           <div class="difficulty-selector">
-            <button v-for="(opt, idx) in opcionesDificultad" :key="idx"
+            <vs-button v-for="(opt, idx) in opcionesDificultad" :key="idx"
                     class="difficulty-btn"
-                    :class="{
-                      'selected': piezasSeleccionadas === opt.piezas,
-                      'easy': opt.nivel === 'Fácil',
-                      'medium': opt.nivel === 'Medio',
-                      'hard': opt.nivel === 'Difícil'
-                    }"
+                    :color="opt.nivel === 'Fácil' ? 'success' : (opt.nivel === 'Medio' ? 'warning' : 'danger')"
+                    :type="piezasSeleccionadas === opt.piezas ? 'filled' : 'border'"
                     @click="seleccionarDificultad(opt)">
               <span class="difficulty-name">{{ opt.nivel }}</span>
               <span class="difficulty-pieces">{{ opt.piezas }} piezas</span>
-            </button>
+            </vs-button>
           </div>
 
-          <button class="start-button" @click="iniciarJuego" :disabled="!imagenSeleccionada || !piezasSeleccionadas">
-            <i class="feather icon-play"></i>
-            ¡Comenzar!
-          </button>
+          <vs-button class="start-button" color="warning" size="large" icon-pack="feather" icon="icon-play" :disabled="!imagenSeleccionada || !piezasSeleccionadas" @click="iniciarJuego">¡Comenzar!</vs-button>
         </div>
 
         <!-- Área del puzzle -->
@@ -134,15 +123,15 @@
 
       <!-- Feedback visual -->
       <transition name="pop">
-        <div v-if="mostrarFeedback" class="feedback-message" :class="feedbackTipo">
-          <i :class="feedbackIcono"></i>
-          <span>{{ feedbackTexto }}</span>
+        <div v-if="mostrarFeedback" class="feedback-message">
+          <vs-alert :active="true" :color="feedbackTipo === 'success' ? 'success' : (feedbackTipo === 'error' ? 'danger' : 'warning')" icon-pack="feather" :icon="feedbackIcono.replace('feather ', '')">{{ feedbackTexto }}</vs-alert>
         </div>
       </transition>
     </div>
 
     <!-- Pantalla de resultados -->
     <div v-else class="results-screen">
+      <juego-barra class="ju-barra-fija" :previa="esPrevia" />
       <div class="results-card">
         <div class="results-icon victory">
           <i class="feather icon-award"></i>
@@ -164,71 +153,30 @@
           </div>
         </div>
 
-        <div class="results-actions">
-          <button class="action-button primary" @click="guardarResultado">
-            <i class="feather icon-save"></i>
-            Guardar
-          </button>
-          <button class="action-button secondary" @click="reiniciarTodo">
-            <i class="feather icon-rotate-cw"></i>
-            Jugar de nuevo
-          </button>
-        </div>
+        <juego-acciones :previa="esPrevia" :guardada="calificacionGuardada" @guardar="guardarResultado" @repetir="reiniciarTodo" />
       </div>
     </div>
 
     <!-- Modales -->
-    <vs-popup title="Ficha técnica" :active.sync="modalFicha" class="ficha-modal">
-      <div class="ficha-content" v-if="infoJuego">
-        <div class="ficha-section" v-if="infoJuego.bloque_curricular">
-          <span class="ficha-label">Bloque curricular</span>
-          <p class="ficha-value">{{ infoJuego.bloque_curricular }}</p>
-        </div>
-        <div class="ficha-section" v-if="infoJuego.grado">
-          <span class="ficha-label">Grado</span>
-          <p class="ficha-value">{{ infoJuego.grado }}</p>
-        </div>
-        <div class="ficha-section" v-if="infoJuego.destrezas">
-          <span class="ficha-label">Destrezas</span>
-          <p class="ficha-value">{{ infoJuego.destrezas }}</p>
-        </div>
-        <div class="ficha-section" v-if="infoJuego.habilidades">
-          <span class="ficha-label">Habilidades</span>
-          <p class="ficha-value">{{ infoJuego.habilidades }}</p>
-        </div>
-        <div class="ficha-section" v-if="infoJuego.elaborado_por">
-          <span class="ficha-label">Elaborado por</span>
-          <p class="ficha-value">{{ infoJuego.elaborado_por }}</p>
-        </div>
-      </div>
+    <vs-popup :active.sync="modalFicha" title="Ficha técnica">
+      <juego-ficha :secciones="seccionesFicha" />
     </vs-popup>
 
-    <vs-popup title="Guardar resultado" :active.sync="modalGuardar" class="guardar-modal">
-      <div class="guardar-content">
-        <i class="feather icon-award"></i>
-        <h3>¿Guardar tu puntaje?</h3>
-        <p>Tu progreso será registrado</p>
-        <div class="guardar-actions">
-          <button class="btn-confirm" @click="confirmarGuardado">
-            <i class="feather icon-check"></i>
-            Sí, guardar
-          </button>
-          <button class="btn-cancel" @click="modalGuardar = false">
-            <i class="feather icon-x"></i>
-            Cancelar
-          </button>
-        </div>
-      </div>
-    </vs-popup>
+    <juego-guardar :active.sync="modalGuardar" :previa="esPrevia" @guardar="confirmarGuardado" @repetir="modalGuardar = false; reiniciarTodo()" />
   </div>
 </template>
 
 <script>
 import vSelect from 'vue-select'
+import JuegoFicha from './componentes/JuegoFicha.vue'
+import JuegoGuardar from './componentes/JuegoGuardar.vue'
+import JuegoBarra from './componentes/JuegoBarra.vue'
+import JuegoAcciones from './componentes/JuegoAcciones.vue'
 
 export default {
   components: {
-    'v-select': vSelect
+    'v-select': vSelect,
+    JuegoFicha, JuegoGuardar, JuegoBarra, JuegoAcciones
   },
   data() {
     return {
@@ -282,6 +230,14 @@ export default {
       // Modales
       modalFicha: false,
       modalGuardar: false,
+      calificacionGuardada: false,
+      camposFicha: [
+        { clave: 'bloque_curricular', etiqueta: 'Bloque curricular' },
+        { clave: 'grado', etiqueta: 'Grado' },
+        { clave: 'destrezas', etiqueta: 'Destrezas' },
+        { clave: 'habilidades', etiqueta: 'Habilidades' },
+        { clave: 'elaborado_por', etiqueta: 'Elaborado por' }
+      ],
 
       // Usuario
       usuario: {},
@@ -290,6 +246,15 @@ export default {
     }
   },
   computed: {
+    esPrevia() {
+      return this.previsualizar === 'previsualizar';
+    },
+    // ficha técnica para <juego-ficha>
+    seccionesFicha() {
+      const p = this.infoJuego;
+      if (!p) return [];
+      return [{ filas: this.camposFicha.filter(c => p[c.clave]).map(c => ({ etiqueta: c.etiqueta, valor: p[c.clave] })) }];
+    },
     gameBackground() {
       return {
         background: 'linear-gradient(135deg, #FF6B4A 0%, #FF8A5C 50%, #FF6B4A 100%)'
@@ -456,7 +421,7 @@ export default {
           }
         });
 
-        this.mostrarFeedbackTemporal('info', 'feather icon-hand', 'Pieza seleccionada');
+        this.mostrarFeedbackTemporal('info', 'feather icon-move', 'Pieza seleccionada');
       } else {
         // Intercambiar piezas
         if (this.piezaSeleccionada.index !== index) {
@@ -607,6 +572,7 @@ export default {
 
       this.$http.post(this.$server_url + 'j_guardar_calificacion', formData)
         .then(res => {
+          me.calificacionGuardada = true;
           me.$vs.notify({
             text: 'Resultado guardado correctamente',
             color: 'success',
@@ -752,48 +718,6 @@ export default {
   margin-bottom: 20px;
 }
 
-.ficha-button {
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(5px);
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 40px;
-  padding: 10px 25px;
-  color: white;
-  font-size: 1rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2);
-}
-
-.ficha-button:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.2);
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.reset-button-small {
-  width: 45px;
-  height: 45px;
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(5px);
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 50%;
-  color: white;
-  font-size: 1.2rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2);
-}
-
-.reset-button-small:hover {
-  transform: rotate(180deg) translateY(-3px);
-  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.2);
-}
-
 /* Sección de configuración */
 .setup-section {
   max-width: 1000px;
@@ -900,76 +824,28 @@ export default {
 .difficulty-btn {
   flex: 1;
   min-width: 150px;
-  padding: 20px;
-  border: none;
-  border-radius: 30px;
-  cursor: pointer;
-  transition: all 0.3s ease;
+}
+
+.difficulty-btn >>> .vs-button-text {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.2);
-}
-
-.difficulty-btn.easy {
-  background: linear-gradient(135deg, #6BFF6B, #4CAF50);
-}
-
-.difficulty-btn.medium {
-  background: linear-gradient(135deg, #FFD93D, #FFA500);
-}
-
-.difficulty-btn.hard {
-  background: linear-gradient(135deg, #FF6B6B, #FF4757);
-}
-
-.difficulty-btn.selected {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 0 rgba(0, 0, 0, 0.2);
-  border: 3px solid white;
+  gap: 4px;
 }
 
 .difficulty-name {
-  color: white;
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
 }
 
 .difficulty-pieces {
-  color: white;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
 .start-button {
   width: 100%;
-  padding: 20px;
-  background: linear-gradient(135deg, #FFD93D, #FFA500);
-  border: none;
-  border-radius: 50px;
-  color: white;
-  font-size: 1.5rem;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 10px 0 #B87C00;
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
-}
-
-.start-button:hover:not(:disabled) {
-  transform: translateY(-5px);
-  box-shadow: 0 15px 0 #B87C00;
-}
-
-.start-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  font-size: 1.3rem;
 }
 
 /* Área del puzzle */
@@ -1112,38 +988,16 @@ export default {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  padding: 20px 40px;
-  border-radius: 60px;
-  display: flex;
-  align-items: center;
-  gap: 15px;
+  width: 360px;
+  max-width: 90vw;
   z-index: 1000;
-  font-size: 1.3rem;
-  font-weight: 600;
   animation: slideIn 0.3s ease;
-  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
-}
-
-.feedback-message.success {
-  background: linear-gradient(135deg, #4CAF50, #45A049);
-  color: white;
-  border: 3px solid #FFD93D;
-}
-
-.feedback-message.error {
-  background: linear-gradient(135deg, #FF6B6B, #FF4757);
-  color: white;
-  border: 3px solid #FFD93D;
-}
-
-.feedback-message.info {
-  background: linear-gradient(135deg, #FFD93D, #FFA500);
-  color: #5E2A7C;
-  border: 3px solid white;
 }
 
 /* Resultados */
+.ju-barra-fija { position: absolute; top: 20px; left: 20px; margin: 0; }
 .results-screen {
+  position: relative;
   min-height: 100vh;
   background: linear-gradient(135deg, #5E2A7C, #8A4FFF);
   display: flex;
@@ -1219,130 +1073,11 @@ export default {
 
 .stat-value.final {
   font-size: 2rem;
-}
-
-.results-actions {
-  display: flex;
-  gap: 15px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.action-button {
-  padding: 12px 30px;
-  border: none;
-  border-radius: 40px;
-  font-size: 1rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2);
-}
-
-.action-button.primary {
-  background: linear-gradient(135deg, #FFD93D, #FFA500);
-  color: #5E2A7C;
-}
-
-.action-button.secondary {
-  background: rgba(255, 255, 255, 0.2);
-  color: white;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-}
-
-.action-button:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.2);
-}
-
-/* Modales */
-.ficha-modal :deep(.vs-popup),
-.guardar-modal :deep(.vs-popup) {
-  background: linear-gradient(135deg, #5E2A7C, #8A4FFF) !important;
-  border-radius: 30px !important;
-  border: 3px solid #FFD93D !important;
-  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5) !important;
-}
-
-.ficha-modal :deep(.vs-popup--header),
-.guardar-modal :deep(.vs-popup--header) {
-  background: transparent !important;
-  border-bottom: 2px solid rgba(255, 217, 61, 0.3) !important;
-}
-
-.ficha-modal :deep(.vs-popup--title),
-.guardar-modal :deep(.vs-popup--title) {
-  color: white !important;
-  font-family: 'Comic Neue', cursive !important;
-}
-
-.ficha-content {
-  padding: 25px;
-}
-
-.ficha-section {
-  margin-bottom: 20px;
-  padding-bottom: 15px;
-  border-bottom: 2px solid rgba(255, 217, 61, 0.2);
-}
-
-.ficha-section:last-child {
-  border-bottom: none;
-}
-
-.ficha-label {
-  display: block;
-  color: #FFD93D;
-  font-size: 0.9rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 8px;
-}
-
-.ficha-value {
-  color: white;
-  margin: 0;
-  line-height: 1.6;
-  font-size: 1rem;
-}
-
-.guardar-content {
-  text-align: center;
-  padding: 30px;
-}
-
-.guardar-content i {
-  font-size: 4rem;
-  color: #FFD93D;
-  margin-bottom: 15px;
-  animation: starTwinkle 2s infinite;
-}
+}/* Modales */
 
 @keyframes starTwinkle {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.2); opacity: 0.8; }
-}
-
-.guardar-content h3 {
-  color: white;
-  font-size: 1.5rem;
-  margin-bottom: 10px;
-  font-family: 'Comic Neue', cursive;
-}
-
-.guardar-content p {
-  color: rgba(255, 255, 255, 0.8);
-  margin-bottom: 25px;
-}
-
-.guardar-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
 }
 
 .btn-confirm,

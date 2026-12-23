@@ -7,7 +7,7 @@
                 <vs-list>
                     <vs-list-header icon-pack="feather" icon="icon-users" title="Docentes"></vs-list-header>
                     <vs-list-item class="docente" v-for="(item,key) in arregloSolicitudes" :key="key" icon-pack="feather" :icon="item.estado == 1?'icon-bell':''" :title="item.profesor" :subtitle="item.nombreInstitucion">
-                        <vs-button color="rgb(11, 189, 135)" class="ml-2" size="small" @click="traerLibros(item)" type="border">
+                        <vs-button color="primary" class="ml-2" size="small" @click="traerLibros(item)" type="border">
                             REVISAR
                         </vs-button>
                     </vs-list-item> 
@@ -45,7 +45,7 @@
                         <vs-td>
                         <div class="flex"> 
                             <vx-tooltip v-if="tr.estado !=1" style="display: inline-block;" text="Aprobar libro" position="top" color="success">
-                                <vs-button size="small" class="modal-default-button" color="success" @click="agregaAsignacion(data[indextr])" type="line" icon-pack="feather" icon="icon-check">
+                                <vs-button size="small" class="modal-default-button" color="primary" @click="agregaAsignacion(data[indextr])" type="line" icon-pack="feather" icon="icon-check">
                                 </vs-button>
                             </vx-tooltip>
                         </div>
@@ -202,7 +202,7 @@ export default {
                 type:'confirm',
                 color: 'danger',
                 title: `Confirmar`,
-                text: 'Estas seguro de eliminar este libro?',
+                text: '¿Seguro que quieres eliminar este libro?',
                 accept:this.eliminaAsignacion
             })
         },

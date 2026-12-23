@@ -2,6 +2,7 @@
   <div class="wordsearch-game-wrapper">
     <!-- Pantalla de juego principal -->
     <div v-if="!juegoTerminado" class="game-screen" :style="gameBackground">
+      <juego-barra :previa="esPrevia" />
       <!-- Header del juego -->
       <div class="game-header" :style="headerGradient">
         <div class="header-content">
@@ -26,10 +27,7 @@
 
       <!-- Botón ficha técnica -->
       <div class="ficha-button-container">
-        <button class="ficha-button" @click="modalFicha = true">
-          <i class="feather icon-file-text"></i>
-          <span>Ficha técnica</span>
-        </button>
+        <vs-button class="ficha-button" color="rgb(255,255,255)" type="border" icon-pack="feather" icon="icon-file-text" @click="modalFicha = true">Ficha técnica</vs-button>
       </div>
 
       <!-- Contenido del juego -->
@@ -41,11 +39,10 @@
             Palabras a encontrar
           </h3>
           <div class="words-grid">
-            <div v-for="(palabra, index) in palabrasPendientes" :key="index" class="word-chip"
-              :class="{ 'word-found': palabra.encontrada }">
+            <vs-chip v-for="(palabra, index) in palabrasPendientes" :key="index" class="word-chip" :color="palabra.encontrada ? 'success' : ''">
               <span class="word-text">{{ palabra.texto }}</span>
-              <i v-if="palabra.encontrada" class="feather icon-check"></i>
-            </div>
+              <feather-icon v-if="palabra.encontrada" icon="CheckIcon" svgClasses="w-4 h-4" class="ml-1" />
+            </vs-chip>
           </div>
         </div>
 
@@ -69,28 +66,22 @@
 
         <!-- Botones de control -->
         <div class="game-controls">
-          <button class="control-button reset-button" @click="reiniciarJuego">
-            <i class="feather icon-rotate-cw"></i>
-            <span>Reiniciar</span>
-          </button>
-          <button class="control-button hint-button" @click="darPista" :disabled="pistasUsadas >= pistasMaximas">
-            <i class="feather icon-help-circle"></i>
-            <span>Pista ({{ pistasUsadas }}/{{ pistasMaximas }})</span>
-          </button>
+          <vs-button class="control-button" color="rgb(255,255,255)" type="border" icon-pack="feather" icon="icon-rotate-cw" @click="reiniciarJuego">Reiniciar</vs-button>
+          <vs-button class="control-button" color="warning" type="border" icon-pack="feather" icon="icon-help-circle" :disabled="pistasUsadas >= pistasMaximas" @click="darPista">Pista ({{ pistasUsadas }}/{{ pistasMaximas }})</vs-button>
         </div>
       </div>
 
       <!-- Feedback visual -->
       <transition name="pop">
-        <div v-if="mostrarFeedback" class="feedback-message" :class="feedbackTipo">
-          <i :class="feedbackIcono"></i>
-          <span>{{ feedbackTexto }}</span>
+        <div v-if="mostrarFeedback" class="feedback-message">
+          <vs-alert :active="true" :color="feedbackTipo === 'success' ? 'success' : 'warning'" icon-pack="feather" :icon="feedbackIcono.replace('feather ', '')">{{ feedbackTexto }}</vs-alert>
         </div>
       </transition>
     </div>
 
     <!-- Pantalla de resultados -->
     <div v-else class="results-screen">
+      <juego-barra class="ju-barra-fija" :previa="esPrevia" />
       <div class="results-card">
         <div class="results-icon" :class="resultadoClase">
           <i :class="resultadoIcono"></i>
@@ -110,74 +101,30 @@
             <span class="stat-value">{{ puntuacion }}</span>
           </div>
         </div>
-        <div class="results-actions">
-          <button class="action-button primary" @click="guardarCalificacion">
-            <i class="feather icon-save"></i>
-            Guardar resultado
-          </button>
-          <button class="action-button secondary" @click="reiniciarJuego">
-            <i class="feather icon-rotate-cw"></i>
-            Jugar de nuevo
-          </button>
-        </div>
+        <juego-acciones :previa="esPrevia" :guardada="calificacionGuardada" @guardar="guardarCalificacion" @repetir="reiniciarJuego" />
       </div>
     </div>
 
     <!-- Modales -->
-    <vs-popup title="Ficha técnica" :active.sync="modalFicha" class="ficha-modal">
-      <div class="ficha-content" v-if="infoJuego.length > 0 && infoJuego[0]">
-        <div class="ficha-section" v-if="infoJuego[0].bloque_curricular">
-          <span class="ficha-label">Bloque curricular</span>
-          <p class="ficha-value">{{ infoJuego[0].bloque_curricular }}</p>
-        </div>
-        <div class="ficha-section" v-if="infoJuego[0].grado">
-          <span class="ficha-label">Grado</span>
-          <p class="ficha-value">{{ infoJuego[0].grado }}</p>
-        </div>
-        <div class="ficha-section" v-if="infoJuego[0].destrezas">
-          <span class="ficha-label">Destrezas</span>
-          <p class="ficha-value">{{ infoJuego[0].destrezas }}</p>
-        </div>
-        <div class="ficha-section" v-if="infoJuego[0].habilidades">
-          <span class="ficha-label">Habilidades</span>
-          <p class="ficha-value">{{ infoJuego[0].habilidades }}</p>
-        </div>
-        <div class="ficha-section" v-if="infoJuego[0].elaborado_por">
-          <span class="ficha-label">Elaborado por</span>
-          <p class="ficha-value">{{ infoJuego[0].elaborado_por }}</p>
-        </div>
-      </div>
+    <vs-popup :active.sync="modalFicha" title="Ficha técnica">
+      <juego-ficha :secciones="seccionesFicha" />
     </vs-popup>
 
-    <vs-popup :active.sync="modalCalificacion" class="calificacion-modal text-white">
-      <div v-if="previsualizar === 'previsualizard'">
-        <h5 class="text-center p-4 text-white">Este juego está en modo previsualización, no se permite calificar.</h5>
-      </div>
-      <div v-else class="calificacion-content">
-        <i class="feather icon-award"></i>
-        <h3>¿Deseas guardar tu resultado?</h3>
-        <p>Tu progreso será registrado</p>
-        <div class="calificacion-actions">
-          <button class="btn-confirm" @click="confirmarGuardado">
-            <i class="feather icon-check"></i>
-            Sí, guardar
-          </button>
-          <button class="btn-cancel" @click="modalCalificacion = false">
-            <i class="feather icon-x"></i>
-            Cancelar
-          </button>
-        </div>
-      </div>
-    </vs-popup>
+    <juego-guardar :active.sync="modalCalificacion" :previa="esPrevia" @guardar="confirmarGuardado" @repetir="modalCalificacion = false; reiniciarJuego()" />
   </div>
 </template>
 
 <script>
 import vSelect from 'vue-select'
+import JuegoFicha from './componentes/JuegoFicha.vue'
+import JuegoGuardar from './componentes/JuegoGuardar.vue'
+import JuegoBarra from './componentes/JuegoBarra.vue'
+import JuegoAcciones from './componentes/JuegoAcciones.vue'
 
 export default {
   components: {
-    'v-select': vSelect
+    'v-select': vSelect,
+    JuegoFicha, JuegoGuardar, JuegoBarra, JuegoAcciones
   },
   data() {
     return {
@@ -225,6 +172,14 @@ export default {
       // Modales
       modalFicha: false,
       modalCalificacion: false,
+      calificacionGuardada: false,
+      camposFicha: [
+        { clave: 'bloque_curricular', etiqueta: 'Bloque curricular' },
+        { clave: 'grado', etiqueta: 'Grado' },
+        { clave: 'destrezas', etiqueta: 'Destrezas' },
+        { clave: 'habilidades', etiqueta: 'Habilidades' },
+        { clave: 'elaborado_por', etiqueta: 'Elaborado por' }
+      ],
 
       // Resultados
       puntuacion: 0,
@@ -241,6 +196,15 @@ export default {
     }
   },
   computed: {
+    esPrevia() {
+      return this.previsualizar === 'previsualizar';
+    },
+    // ficha técnica para <juego-ficha>
+    seccionesFicha() {
+      const p = this.infoJuego[0];
+      if (!p) return [];
+      return [{ filas: this.camposFicha.filter(c => p[c.clave]).map(c => ({ etiqueta: c.etiqueta, valor: p[c.clave] })) }];
+    },
     gameBackground() {
       return {
         background: 'linear-gradient(135deg, #1E2B4F 0%, #2A3F6E 100%)'
@@ -837,6 +801,7 @@ export default {
 
       this.$http.post(this.$server_url + 'j_guardar_calificacion', formData)
         .then(res => {
+          me.calificacionGuardada = true;
           me.$vs.notify({
             text: 'Resultado guardado correctamente',
             color: 'success',
@@ -995,32 +960,6 @@ export default {
   margin-bottom: 30px;
 }
 
-.ficha-button {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(5px);
-  border: 1px solid rgba(255, 215, 0, 0.2);
-  border-radius: 8px;
-  padding: 10px 24px;
-  color: white;
-  font-size: 0.9rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.ficha-button:hover {
-  background: rgba(255, 215, 0, 0.1);
-  border-color: rgba(255, 215, 0, 0.4);
-  transform: translateY(-2px);
-}
-
-.ficha-button i {
-  color: #FFD700;
-}
-
 /* Lista de palabras */
 .words-list-container {
   background: rgba(255, 255, 255, 0.05);
@@ -1050,31 +989,9 @@ export default {
   gap: 10px;
 }
 
-.word-chip {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
-  padding: 8px 16px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transition: all 0.3s ease;
-}
-
-.word-chip.word-found {
-  background: rgba(76, 175, 80, 0.2);
-  border-color: #4CAF50;
-}
-
 .word-text {
-  color: white;
   font-size: 0.95rem;
   font-weight: 500;
-}
-
-.word-chip i {
-  color: #4CAF50;
-  font-size: 0.9rem;
 }
 
 /* Grid de sopa de letras */
@@ -1155,80 +1072,16 @@ export default {
   flex-wrap: wrap;
 }
 
-.control-button {
-  padding: 12px 30px;
-  border: none;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.reset-button {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.hint-button {
-  background: rgba(255, 215, 0, 0.1);
-  color: #FFD700;
-  border: 1px solid #FFD700;
-}
-
-.hint-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.control-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-}
-
-.reset-button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.hint-button:hover:not(:disabled) {
-  background: rgba(255, 215, 0, 0.2);
-  box-shadow: 0 5px 15px rgba(255, 215, 0, 0.3);
-}
-
-/* Feedback visual */
+/* Feedback visual (el aviso es un vs-alert) */
 .feedback-message {
   position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  padding: 20px 40px;
-  border-radius: 50px;
-  display: flex;
-  align-items: center;
-  gap: 15px;
+  width: 360px;
+  max-width: 90vw;
   z-index: 1000;
   animation: slideIn 0.3s ease;
-}
-
-.feedback-message.success {
-  background: rgba(76, 175, 80, 0.9);
-  backdrop-filter: blur(10px);
-  color: white;
-  border: 1px solid #4CAF50;
-}
-
-.feedback-message.info {
-  background: rgba(255, 215, 0, 0.9);
-  backdrop-filter: blur(10px);
-  color: #1E2B4F;
-  border: 1px solid #FFD700;
-}
-
-.feedback-message i {
-  font-size: 1.5rem;
 }
 
 @keyframes slideIn {
@@ -1244,7 +1097,9 @@ export default {
 }
 
 /* Resultados */
+.ju-barra-fija { position: absolute; top: 20px; left: 20px; margin: 0; }
 .results-screen {
+  position: relative;
   min-height: 100vh;
   background: linear-gradient(135deg, #1E2B4F, #2A3F6E);
   display: flex;
@@ -1338,129 +1193,7 @@ export default {
   color: #FFD700;
   font-size: 1.2rem;
   font-weight: 600;
-}
-
-.results-actions {
-  display: flex;
-  gap: 15px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.action-button {
-  padding: 12px 30px;
-  border: none;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.action-button.primary {
-  background: #FFD700;
-  color: #1E2B4F;
-}
-
-.action-button.secondary {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.action-button:hover {
-  transform: translateY(-2px);
-}
-
-.action-button.primary:hover {
-  box-shadow: 0 10px 25px rgba(255, 215, 0, 0.3);
-}
-
-.action-button.secondary:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-/* Modales */
-.ficha-modal :deep(.vs-popup),
-.calificacion-modal :deep(.vs-popup) {
-  background: linear-gradient(135deg, #1E2B4F, #2A3F6E) !important;
-  border-radius: 16px !important;
-  border: 1px solid rgba(255, 215, 0, 0.2) !important;
-}
-
-.ficha-modal :deep(.vs-popup--header),
-.calificacion-modal :deep(.vs-popup--header) {
-  background: transparent !important;
-  border-bottom: 1px solid rgba(255, 215, 0, 0.1) !important;
-}
-
-.ficha-modal :deep(.vs-popup--title),
-.calificacion-modal :deep(.vs-popup--title) {
-  color: white !important;
-  font-family: 'Playfair Display', serif !important;
-}
-
-.ficha-content {
-  padding: 20px;
-}
-
-.ficha-section {
-  margin-bottom: 20px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid rgba(255, 215, 0, 0.1);
-}
-
-.ficha-section:last-child {
-  border-bottom: none;
-}
-
-.ficha-label {
-  display: block;
-  color: #FFD700;
-  font-size: 0.85rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 6px;
-}
-
-.ficha-value {
-  color: rgba(255, 255, 255, 0.9);
-  margin: 0;
-  line-height: 1.6;
-}
-
-.calificacion-content {
-  text-align: center;
-  padding: 30px;
-}
-
-.calificacion-content i {
-  font-size: 4rem;
-  color: #FFD700;
-  margin-bottom: 15px;
-}
-
-.calificacion-content h3 {
-  color: white;
-  font-size: 1.5rem;
-  margin-bottom: 8px;
-  font-family: 'Playfair Display', serif;
-}
-
-.calificacion-content p {
-  color: rgba(255, 255, 255, 0.7);
-  margin-bottom: 25px;
-}
-
-.calificacion-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-}
+}/* Modales */
 
 .btn-confirm,
 .btn-cancel {

@@ -8,7 +8,7 @@
             </vs-popup>
             <vx-card>
                 <div align="center">
-                    <vs-button color="success" type="line" icon="sync" size="small" class="sm:ml-3 w-full sm:w-auto" style="font-size: 14px;" @click="TransferirActividades()">
+                    <vs-button color="primary" type="border" icon="sync" class="sm:ml-3 w-full sm:w-auto" @click="TransferirActividades()">
                         Transferir Actividades
                     </vs-button>
                 </div>
@@ -41,10 +41,10 @@
                     <!-- {{id.id_item}} -->
 
                     <div class="vx-col sm:w-1/1 w-full mt-4">
-                        <vs-button v-if="guarda_edita" class="m-2 mb-2" color="success" type="gradient" style="width: 150px" @click="guardarActividadAnimacion()">Guardar</vs-button>
-                        <vs-button v-else class="m-2 mb-2" color="primary" type="gradient" style="width: 150px" @click="guardarActividadAnimacion()">Editar</vs-button>
-                        <vs-button class="m-2 mb-2" color="warning" type="gradient" style="width: 150px" @click="buscarActividadAnimacion()">Buscar</vs-button>
-                        <vs-button class="m-2 mb-2" color="dark" type="border" style="width: 150px" @click="vaciar()">Limpiar</vs-button>
+                        <vs-button v-if="guarda_edita" class="m-2 mb-2" color="primary" type="filled" style="width: 150px" @click="guardarActividadAnimacion()">Guardar</vs-button>
+                        <vs-button v-else class="m-2 mb-2" color="primary" type="filled" style="width: 150px" @click="guardarActividadAnimacion()">Editar</vs-button>
+                        <vs-button class="m-2 mb-2" color="primary" type="border" style="width: 150px" @click="buscarActividadAnimacion()">Buscar</vs-button>
+                        <vs-button class="m-2 mb-2" color="primary" type="border" style="width: 150px" @click="vaciar()">Limpiar</vs-button>
                         <vs-input type="date" style="display: inline-block; width: 180px" v-model="fechaSelect" @input="getFecha()" />
                     </div>
                 </div>

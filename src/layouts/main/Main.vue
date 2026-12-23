@@ -540,6 +540,16 @@
                     .get(this.$server_url + "menu?idgrupo=" + me.usuario.id_group)
                     .then(function (response) {
                         me.navMenuItems = response.data;
+                        // Docente: entrada «Cursos» (lista todos sus cursos), justo después de «Libros»
+                        if (me.usuario.id_group == 6 && Array.isArray(me.navMenuItems) && !me.navMenuItems.some(i => i.url === '/docente/mis_cursos')) {
+                            const pos = me.navMenuItems.findIndex(i => i.url === '/docente/libros2')
+                            me.navMenuItems.splice(pos >= 0 ? pos + 1 : me.navMenuItems.length, 0, {
+                                url: '/docente/mis_cursos',
+                                name: 'Cursos',
+                                slug: 'mis_cursos',
+                                icon: 'UsersIcon',
+                            })
+                        }
 
                         // if (me.usuario.id_group == 1 || me.usuario.jefe_departamento == '1') {
                         //     me.navMenuItems.push({
@@ -567,6 +577,8 @@
             // Overlay de la carga inicial en un contenedor propio: $vs.loading.close() sin argumentos
             // (el que usan otros componentes) solo cierra 'body > .con-vs-loading' y no lo alcanza.
             iniciarCargaProtegida() {
+                // El estudiante no ve el spinner de pantalla completa (cambio del real, 23-dic-2026): la pantalla se pinta y el menu aparece al llegar
+                if (this.usuario && this.usuario.id_group == 4) return;
                 const cont = document.createElement('div');
                 cont.className = 'main-carga-inicial';
                 document.body.appendChild(cont);
@@ -703,8 +715,9 @@
         },
         created() {
             let me = this;
+            // en modo oscuro la barra superior es azul noche (también si la pantalla se monta ya en oscuro)
             const color =
-                this.navbarColor === "#fff" && this.isThemeDark ?
+                (this.navbarColor === "#fff" || this.navbarColor === "#046AE7") && this.isThemeDark ?
                 "#10163a" :
                 this.navbarColor;
             this.updateNavbarColor(color);

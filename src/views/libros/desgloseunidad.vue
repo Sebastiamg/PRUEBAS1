@@ -1,105 +1,102 @@
 <template>
 <div class="du">
-    <vs-popup title="Ver video" :active.sync="popupVideoActive" class="custom-popup">
-      <div class="modal-body">
-  <div class="youtube-wrapper">
-    <youtube :video-id="youtube" class="youtube-video"></youtube>
-      </div>
-      </div>
+    <vs-popup title="Ver video" :active.sync="popupVideoActive" class="custom-popup" @close="youtube = ''">
+        <div class="modal-body">
+            <div class="youtube-wrapper">
+                <youtube v-if="popupVideoActive && youtube" :video-id="youtube" class="youtube-video"></youtube>
+            </div>
+        </div>
     </vs-popup>
 
-    <!-- Volver -->
-    <button type="button" class="du-volver" title="Regresar a la pantalla anterior" aria-label="Regresar a la pantalla anterior" @click="volver">
-        <feather-icon icon="ArrowLeftIcon" svgClasses="w-5 h-5" /> Regresar
-    </button>
+    <vs-button class="du-volver" color="primary" type="border" icon-pack="feather" icon="icon-arrow-left" title="Regresar a la pantalla anterior" aria-label="Regresar a la pantalla anterior" @click="volver">Regresar</vs-button>
 
     <!-- Encabezado: unidad y libro; a la derecha, abrir el libro de la unidad -->
-    <div class="du-cab">
-        <div class="du-cab-texto">
-            <p class="du-eyebrow">{{ etiquetaUnidad }} · {{ nombrelibroSelec }}</p>
-            <h1 class="du-titulo">{{ tituloUnidad }}</h1>
-            <p class="du-sub">Toca un recurso para abrirlo. Los temas tienen sus propios recursos.</p>
+    <vx-card class="du-cab-card">
+        <div class="du-cab">
+            <div class="du-cab-texto">
+                <p class="du-eyebrow text-primary">{{ etiquetaUnidad }} · {{ nombrelibroSelec }}</p>
+                <h1 class="du-titulo">{{ tituloUnidad }}</h1>
+                <p class="du-sub">Toca un recurso para abrirlo. Los temas tienen sus propios recursos.</p>
+            </div>
+            <vs-dropdown vs-trigger-click class="du-abrir">
+                <vs-button color="primary" type="filled" icon-pack="feather" icon="icon-book-open" aria-haspopup="true">
+                    Abrir libro <feather-icon icon="ChevronDownIcon" svgClasses="w-4 h-4" class="ml-1" />
+                </vs-button>
+                <vs-dropdown-menu class="du-menu">
+                    <vs-dropdown-item @click="libroWebUnidad()">
+                        <feather-icon icon="BookOpenIcon" svgClasses="w-4 h-4" class="mr-2 align-middle" /> Libro web · sin respuestas
+                    </vs-dropdown-item>
+                    <vs-dropdown-item v-if="mostrarBotonGuia" @click="libroWebUnidadGuia()">
+                        <feather-icon icon="CheckSquareIcon" svgClasses="w-4 h-4" class="mr-2 align-middle" /> Libro web · con respuestas
+                    </vs-dropdown-item>
+                </vs-dropdown-menu>
+            </vs-dropdown>
         </div>
-        <div class="du-abrir" @click.stop>
-            <button type="button" class="du-btn-abrir" aria-haspopup="true" :aria-expanded="String(menuAbierto)" @click="menuAbierto = !menuAbierto">
-                <feather-icon icon="BookOpenIcon" svgClasses="w-4 h-4" /> Abrir libro
-                <feather-icon icon="ChevronDownIcon" svgClasses="w-4 h-4" />
-            </button>
-            <ul v-if="menuAbierto" class="du-menu" role="menu">
-                <li role="none">
-                    <button type="button" role="menuitem" class="du-menu-item" @click="menuAbierto = false; libroWebUnidad()">
-                        <feather-icon icon="BookOpenIcon" svgClasses="w-4 h-4" /> Libro web · sin respuestas
-                    </button>
-                </li>
-                <li v-if="mostrarBotonGuia" role="none">
-                    <button type="button" role="menuitem" class="du-menu-item" @click="menuAbierto = false; libroWebUnidadGuia()">
-                        <feather-icon icon="CheckSquareIcon" svgClasses="w-4 h-4" /> Libro web · con respuestas
-                    </button>
-                </li>
-            </ul>
-        </div>
-    </div>
+    </vx-card>
 
     <!-- Secciones con su cantidad -->
-    <div class="du-tabs" role="tablist">
-        <button v-for="s in secciones" :key="s.id" type="button" role="tab" class="du-tab"
-            :class="{ 'du-tab-activa': tabMostrar === s.id }" :aria-selected="String(tabMostrar === s.id)" @click="tabMostrar = s.id">
-            <feather-icon :icon="s.icono" svgClasses="w-4 h-4" /> {{ s.nombre }}
-            <span v-if="s.cantidad !== null" class="du-cuenta">{{ s.cantidad }}</span>
-        </button>
-    </div>
+    <vs-tabs v-model="tabIdx" color="primary" class="du-tabs" alignment="left">
+        <vs-tab v-for="s in secciones" :key="s.id" :label="s.nombre + (s.cantidad !== null ? ' (' + s.cantidad + ')' : '')" icon-pack="feather" :icon="s.icono"></vs-tab>
+    </vs-tabs>
 
     <!-- TEMAS -->
     <div v-if="tabMostrar === 0">
-        <p v-if="!temas.length" class="du-vacio">Esta unidad no tiene temas cargados.</p>
-        <ul v-else class="du-lista">
-            <li v-for="(item, $index) in temas" :key="$index" class="du-fila du-fila-click" @click="irdesgloseTema(item)">
-                <span class="du-punto" :class="item.tipo_tema === 1 ? 'du-punto-gris' : 'du-punto-azul'"></span>
-                <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombre_tema }}</span></span>
-                <button type="button" class="du-btn-mini" @click.stop="irdesgloseTema(item)"><feather-icon icon="EyeIcon" svgClasses="w-4 h-4" /> Visualizar</button>
-            </li>
-        </ul>
+        <vs-alert v-if="!temas.length" active="true" color="primary" icon-pack="feather" icon="icon-info">Esta unidad no tiene temas cargados.</vs-alert>
+        <vx-card v-else>
+            <vs-list>
+                <vs-list-item v-for="(item, $index) in temas" :key="$index" :title="item.nombre_tema" class="du-fila-click" @click.native="irdesgloseTema(item)">
+                    <template slot="avatar">
+                        <vs-avatar :color="item.tipo_tema === 1 ? 'dark' : 'primary'" icon-pack="feather" icon="icon-list" />
+                    </template>
+                    <vs-button color="primary" type="border" icon-pack="feather" icon="icon-eye" @click.stop="irdesgloseTema(item)">Visualizar</vs-button>
+                </vs-list-item>
+            </vs-list>
+        </vx-card>
     </div>
 
     <!-- ACTIVIDADES -->
-    <ul v-if="tabMostrar === 1" class="du-lista">
-        <li v-for="(item, $index) in librosunidades" :key="$index" class="du-fila">
-            <span class="du-fila-icono"><feather-icon icon="FileTextIcon" svgClasses="w-5 h-5" /></span>
-            <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombre_tema }}</span><span class="du-fila-sub">pág. {{ item.page }}</span></span>
-            <button type="button" class="du-btn-mini du-btn-pri" @click="verActividad(item, 'actividades')">Ver</button>
-        </li>
-    </ul>
+    <vx-card v-if="tabMostrar === 1">
+        <vs-list>
+            <vs-list-item v-for="(item, $index) in librosunidades" :key="$index" :title="item.nombre_tema" :subtitle="'pág. ' + item.page">
+                <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-file-text" /></template>
+                <vs-button color="primary" type="filled" @click="verActividad(item, 'actividades')">Ver</vs-button>
+            </vs-list-item>
+        </vs-list>
+    </vx-card>
 
     <!-- ANIMACIONES -->
-    <ul v-if="tabMostrar === 2" class="du-lista">
-        <li v-for="(item, $index) in librosunidades_anim" :key="$index" class="du-fila">
-            <span class="du-fila-icono"><feather-icon icon="PlayCircleIcon" svgClasses="w-5 h-5" /></span>
-            <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombre_tema }}</span><span class="du-fila-sub">pág. {{ item.page }}</span></span>
-            <button type="button" class="du-btn-mini du-btn-pri" @click="verActividad(item, 'animaciones')">Ver</button>
-        </li>
-    </ul>
+    <vx-card v-if="tabMostrar === 2">
+        <vs-list>
+            <vs-list-item v-for="(item, $index) in librosunidades_anim" :key="$index" :title="item.nombre_tema" :subtitle="'pág. ' + item.page">
+                <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-play-circle" /></template>
+                <vs-button color="primary" type="filled" @click="verActividad(item, 'animaciones')">Ver</vs-button>
+            </vs-list-item>
+        </vs-list>
+    </vx-card>
 
     <!-- TELETAREAS -->
-    <ul v-if="tabMostrar === 4" class="du-lista">
-        <li v-for="(item, $index) in teletareasunidades" :key="$index" class="du-fila">
-            <span class="du-fila-icono"><feather-icon icon="FileIcon" svgClasses="w-5 h-5" /></span>
-            <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombre }}</span></span>
-            <span class="du-acciones">
-                <button type="button" class="du-btn-mini du-btn-pri" @click="verTeletarea(item)">Ver</button>
-                <button type="button" class="du-btn-mini" @click="descargarTeletarea(item)"><feather-icon icon="DownloadIcon" svgClasses="w-4 h-4" /> Descargar</button>
-            </span>
-        </li>
-    </ul>
+    <vx-card v-if="tabMostrar === 4">
+        <vs-list>
+            <vs-list-item v-for="(item, $index) in teletareasunidades" :key="$index" :title="item.nombre">
+                <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-file" /></template>
+                <div class="du-acciones">
+                    <vs-button color="primary" type="filled" @click="verTeletarea(item)">Ver</vs-button>
+                    <vs-button color="primary" type="border" icon-pack="feather" icon="icon-download" @click="descargarTeletarea(item)">Descargar</vs-button>
+                </div>
+            </vs-list-item>
+        </vs-list>
+    </vx-card>
 
     <!-- JUEGOS -->
     <div v-if="tabMostrar === 5">
-        <ul v-if="juegos.length" class="du-lista">
-            <li v-for="(item, $index) in juegos" :key="$index" class="du-fila">
-                <span class="du-fila-icono"><feather-icon icon="AwardIcon" svgClasses="w-5 h-5" /></span>
-                <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombre }}</span></span>
-                <button type="button" class="du-btn-mini du-btn-pri" @click="verJuego(item)">Ver</button>
-            </li>
-        </ul>
+        <vx-card v-if="juegos.length">
+            <vs-list>
+                <vs-list-item v-for="(item, $index) in juegos" :key="$index" :title="item.nombre">
+                    <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-award" /></template>
+                    <vs-button color="primary" type="filled" @click="verJuego(item)">Ver</vs-button>
+                </vs-list-item>
+            </vs-list>
+        </vx-card>
         <!--JUEGOS PROLIPA-->
         <div class="du-juegos-prolipa">
             <vs-list v-if="arregloJuegosProlipa.length > 0">
@@ -110,35 +107,38 @@
     </div>
 
     <!-- MATERIAL DE APOYO -->
-    <ul v-if="tabMostrar === 6" class="du-lista">
-        <li v-for="(item, $index) in materialapoyo" :key="$index" class="du-fila">
-            <span class="du-fila-icono"><feather-icon icon="FolderIcon" svgClasses="w-5 h-5" /></span>
-            <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombrematerial }}</span></span>
-            <button type="button" class="du-btn-mini du-btn-pri" @click="verMaterial(item)">Ver</button>
-        </li>
-    </ul>
+    <vx-card v-if="tabMostrar === 6">
+        <vs-list>
+            <vs-list-item v-for="(item, $index) in materialapoyo" :key="$index" :title="item.nombrematerial">
+                <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-folder" /></template>
+                <vs-button color="primary" type="filled" @click="verMaterial(item)">Ver</vs-button>
+            </vs-list-item>
+        </vs-list>
+    </vx-card>
 
     <!-- VIDEOS -->
-    <ul v-if="tabMostrar === 7" class="du-lista">
-        <li v-for="(item, $index) in videos" :key="$index" class="du-fila">
-            <span class="du-fila-icono"><feather-icon icon="VideoIcon" svgClasses="w-5 h-5" /></span>
-            <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombrevideo }}</span></span>
-            <button type="button" class="du-btn-mini du-btn-pri" @click="verVideo(item)">Ver</button>
-        </li>
-    </ul>
+    <vx-card v-if="tabMostrar === 7">
+        <vs-list>
+            <vs-list-item v-for="(item, $index) in videos" :key="$index" :title="item.nombrevideo">
+                <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-video" /></template>
+                <vs-button color="primary" type="filled" @click="verVideo(item)">Ver</vs-button>
+            </vs-list-item>
+        </vs-list>
+    </vx-card>
 
     <!-- SIMULADORES -->
-    <ul v-if="tabMostrar === 8" class="du-lista">
-        <li v-for="(item, $index) in arraySimuladores" :key="$index" class="du-fila">
-            <span class="du-fila-icono"><feather-icon icon="MonitorIcon" svgClasses="w-5 h-5" /></span>
-            <span class="du-fila-texto"><span class="du-fila-nombre">{{ item.nombre }}</span><span v-if="item.descripcion" class="du-fila-sub">{{ item.descripcion }}</span></span>
-            <span class="du-acciones">
-                <button v-if="item.tipo_ruta == 2" type="button" class="du-btn-mini du-btn-pri" @click="abrirSimuladorEmbebido(item)">Ver</button>
-                <button v-else type="button" class="du-btn-mini du-btn-pri" @click="abrirSimuladorExterno(item)">Ver</button>
-                <button v-if="item.link_tutorial && item.link_tutorial !== 'null' && item.link_tutorial !== ''" type="button" class="du-btn-mini" @click="abrirTutorial(item.link_tutorial)">Tutorial</button>
-            </span>
-        </li>
-    </ul>
+    <vx-card v-if="tabMostrar === 8">
+        <vs-list>
+            <vs-list-item v-for="(item, $index) in arraySimuladores" :key="$index" :title="item.nombre" :subtitle="item.descripcion || ''">
+                <template slot="avatar"><vs-avatar color="primary" icon-pack="feather" icon="icon-monitor" /></template>
+                <div class="du-acciones">
+                    <vs-button v-if="item.tipo_ruta == 2" color="primary" type="filled" @click="abrirSimuladorEmbebido(item)">Ver</vs-button>
+                    <vs-button v-else color="primary" type="filled" @click="abrirSimuladorExterno(item)">Ver</vs-button>
+                    <vs-button v-if="item.link_tutorial && item.link_tutorial !== 'null' && item.link_tutorial !== ''" color="primary" type="border" @click="abrirTutorial(item.link_tutorial)">Tutorial</vs-button>
+                </div>
+            </vs-list-item>
+        </vs-list>
+    </vx-card>
 </div>
 </template>
 
@@ -191,7 +191,6 @@ export default {
             canteletareas: 0,
             tabMostrar: 0,
             desdeCache: false,
-            menuAbierto: false,
             nombreUnidad: '',
             txtNombreUnidad: '',
             nombrelibroSelec: '',
@@ -212,6 +211,11 @@ export default {
         }
     },
     computed: {
+        // sección activa para vs-tabs (tabMostrar guarda el id de la sección)
+        tabIdx: {
+            get() { return Math.max(0, this.secciones.findIndex(x => x.id === this.tabMostrar)) },
+            set(i) { const x = this.secciones[i]; if (x) this.tabMostrar = x.id },
+        },
         validName() {
             return (this.valMultipe.value1.length > 0 && this.valMultipe.value2.length > 0)
         },
@@ -228,14 +232,14 @@ export default {
         secciones() {
             const juegos = this.juegos.length + this.arregloJuegosProlipa.length
             return [
-                { id: 0, nombre: 'Temas', icono: 'ListIcon', cantidad: this.temas.length, ver: true },
-                { id: 1, nombre: 'Actividades', icono: 'FileTextIcon', cantidad: this.cantactividades, ver: this.cantactividades > 0 },
-                { id: 2, nombre: 'Animaciones', icono: 'PlayCircleIcon', cantidad: this.cantanimaciones, ver: this.cantanimaciones > 0 },
-                { id: 4, nombre: 'Teletareas', icono: 'FileIcon', cantidad: this.canteletareas, ver: this.canteletareas > 0 },
-                { id: 5, nombre: 'Juegos', icono: 'AwardIcon', cantidad: juegos, ver: juegos > 0 },
-                { id: 6, nombre: 'Material de apoyo', icono: 'FolderIcon', cantidad: this.materialapoyo.length, ver: this.materialapoyo.length > 0 },
-                { id: 7, nombre: 'Videos', icono: 'VideoIcon', cantidad: this.videos.length, ver: this.videos.length > 0 },
-                { id: 8, nombre: 'Simulador', icono: 'MonitorIcon', cantidad: this.arraySimuladores.length, ver: this.arraySimuladores.length > 0 },
+                { id: 0, nombre: 'Temas', icono: 'icon-list', cantidad: this.temas.length, ver: true },
+                { id: 1, nombre: 'Actividades', icono: 'icon-file-text', cantidad: this.cantactividades, ver: this.cantactividades > 0 },
+                { id: 2, nombre: 'Animaciones', icono: 'icon-play-circle', cantidad: this.cantanimaciones, ver: this.cantanimaciones > 0 },
+                { id: 4, nombre: 'Teletareas', icono: 'icon-file', cantidad: this.canteletareas, ver: this.canteletareas > 0 },
+                { id: 5, nombre: 'Juegos', icono: 'icon-award', cantidad: juegos, ver: juegos > 0 },
+                { id: 6, nombre: 'Material de apoyo', icono: 'icon-folder', cantidad: this.materialapoyo.length, ver: this.materialapoyo.length > 0 },
+                { id: 7, nombre: 'Videos', icono: 'icon-video', cantidad: this.videos.length, ver: this.videos.length > 0 },
+                { id: 8, nombre: 'Simulador', icono: 'icon-monitor', cantidad: this.arraySimuladores.length, ver: this.arraySimuladores.length > 0 },
             ].filter(x => x.ver)
         },
         mostrarBotonGuia() {
@@ -276,12 +280,12 @@ export default {
     },
     mounted() {
       let me = this
-      document.addEventListener('click', this.cerrarMenu)
       me.getTodosJuegosProlipa()
       this.getLibros()
     },
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto sobre la siguiente
     beforeDestroy() {
-        document.removeEventListener('click', this.cerrarMenu)
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
     },
     methods: {
         guardarCache() {
@@ -295,9 +299,6 @@ export default {
         volver() {
             if (window.history.length > 1) this.$router.back()
             else this.$router.push('/docente/libro/desgloselibro')
-        },
-        cerrarMenu() {
-            this.menuAbierto = false
         },
         async getLibros() {
             let me = this
@@ -641,6 +642,9 @@ export default {
             
             // Guardar la URL en localStorage y abrir
             localStorage.setItem('simulador_url', item.link);
+            localStorage.setItem('simulador_nombre', item.nombre || '');
+            localStorage.setItem('simulador_asignatura', item.nombreasignatura || '');
+            localStorage.setItem('simulador_tutorial', item.link_tutorial && item.link_tutorial !== 'null' ? item.link_tutorial : '');
             window.open('/admin/simulador/ruta', '_blank');
         },
         abrirSimuladorExterno(item) {
@@ -676,25 +680,12 @@ export default {
 </script>
 
 <style>
-.tabVertical {
-    cursor: pointer;
-
-}
-
-.tabVertical:hover {
-    color: #1373FF;
-}
-
-.btn_ver {
-    font-size: 14px;
-    padding: 5px 15px 5px 15px !important;
-}
-
+.du-menu .vs-dropdown--item-link { white-space: nowrap; }
+/* Popup del video */
 .custom-popup .vs-popup{
-  width: 1500px !important;
-}
-#video {
-  width: 100%;
+  /* video 16:9 que cabe en la ventana: ancho limitado por el alto disponible */
+  width: min(1100px, 95vw, calc((100vh - 170px) * 1.7778)) !important;
+  max-width: 95vw;
 }
 
 .youtube-video {
@@ -703,14 +694,14 @@ export default {
 }
 
 .modal-body {
-  height: 70vh; /* controlas el alto del modal */
-  padding: 0;   /* opcional: elimina padding para aprovechar el espacio */
+  padding: 0;
 }
 
 .youtube-wrapper {
   position: relative;
   width: 100%;
-  height: 100%;  /* ocupa toda la altura del modal */
+  height: 0;
+  padding-top: 56.25%; /* proporción 16:9 */
   overflow: hidden;
 }
 
@@ -725,59 +716,22 @@ export default {
 </style>
 
 <style scoped>
-.du-volver { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; padding: 7px 14px 7px 10px; font-size: 0.875rem; font-weight: 500; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
-.du-volver:hover { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
-.du-cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+/* Solo acomodo (flex/grid/espaciado); el aspecto lo ponen los componentes Vuexy */
+.du-volver { margin-bottom: 12px; }
+.du-cab-card { margin-bottom: 20px; }
+.du-cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .du-cab-texto { flex: 1; min-width: 0; }
-.du-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #0284c7; }
-.du-titulo { margin: 4px 0 0; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.01em; color: #0f172a; }
-.du-sub { margin: 6px 0 0; font-size: 0.875rem; color: #64748b; }
-
-/* Abrir libro */
-.du-abrir { position: relative; flex-shrink: 0; }
-.du-btn-abrir { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; font-size: 0.875rem; font-weight: 600; color: #fff; background: #0284c7; border: 0; border-radius: 10px; cursor: pointer; transition: background 0.15s ease; }
-.du-btn-abrir:hover { background: #0369a1; }
-.du-menu { position: absolute; right: 0; z-index: 50; min-width: 240px; margin: 6px 0 0; padding: 6px; list-style: none; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15); }
-.du-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; font-size: 0.875rem; text-align: left; color: #1e293b; background: none; border: 0; border-radius: 8px; cursor: pointer; }
-.du-menu-item:hover { background: #f0f9ff; color: #0369a1; }
-
-/* Secciones */
-.du-tabs { display: flex; gap: 4px; margin-bottom: 20px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid #e2e8f0; }
-/* sin barra de desplazamiento visible (se sigue pudiendo deslizar) */
-.du-tabs { scrollbar-width: none; -ms-overflow-style: none; }
-.du-tabs::-webkit-scrollbar { display: none; }
-.du-tab { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 10px 14px; font-size: 0.9rem; font-weight: 500; color: #64748b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
-.du-tab:hover { color: #0f172a; }
-.du-tab-activa { color: #0369a1; border-bottom-color: #0284c7; font-weight: 600; }
-.du-cuenta { padding: 0 7px; font-size: 0.72rem; font-weight: 600; line-height: 1.4rem; color: #475569; background: #f1f5f9; border-radius: 999px; }
-.du-tab-activa .du-cuenta { color: #0369a1; background: #e0f2fe; }
-
-/* Listas */
-.du-vacio { margin: 0; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px; }
-.du-lista { margin: 0; padding: 0; list-style: none; overflow: hidden; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
-.du-fila { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
-.du-fila + .du-fila { border-top: 1px solid #f1f5f9; }
-.du-fila:hover { background: #f8fafc; }
+.du-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.du-titulo { margin: 4px 0 0; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.01em; }
+.du-sub { margin: 6px 0 0; font-size: 0.875rem; opacity: 0.7; }
+.du-abrir { flex-shrink: 0; }
+.du-tabs { margin-bottom: 20px; }
 .du-fila-click { cursor: pointer; }
-.du-fila-icono { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; color: #64748b; background: #f1f5f9; border-radius: 8px; }
-.du-punto { flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; }
-.du-punto-gris { background: #94a3b8; }
-.du-punto-azul { background: #0ea5e9; }
-.du-fila-texto { flex: 1; min-width: 0; }
-.du-fila-nombre { display: block; font-size: 0.875rem; font-weight: 500; color: #0f172a; }
-.du-fila-sub { display: block; margin-top: 1px; font-size: 0.75rem; color: #64748b; }
-.du-acciones { display: flex; flex-shrink: 0; gap: 8px; }
-.du-btn-mini { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 6px 12px; font-size: 0.8rem; font-weight: 500; color: #334155; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; }
-.du-btn-mini:hover { background: #f8fafc; }
-.du-btn-pri { color: #fff; background: #0284c7; border-color: #0284c7; }
-.du-btn-pri:hover { background: #0369a1; }
+.du-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .du-juegos-prolipa { margin-top: 12px; }
 
 @media (max-width: 640px) {
   .du-cab { flex-wrap: wrap; }
   .du-abrir { width: 100%; }
-  .du-btn-abrir { width: 100%; justify-content: center; }
-  .du-menu { left: 0; right: 0; }
-  .du-fila { flex-wrap: wrap; }
 }
 </style>

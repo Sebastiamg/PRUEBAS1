@@ -1,7 +1,7 @@
 <template>
     <div>
         <div v-if="verSolicitud == true">
-            <vs-button type="border" icon="reply" size="small" @click="verSolicitud = false;getForms();" text-color="#7367F0">Regresar a solicitudes</vs-button>    
+            <vs-button type="border" icon-pack="feather" icon="icon-arrow-left" size="small" @click="verSolicitud = false;getForms();">Regresar a solicitudes</vs-button>    
             <verSolicitudesVue :id = "formulario_id"/>
         </div>
         <vx-card
@@ -26,7 +26,7 @@
             <vs-table search :data="tmparregloForms" stripe pagination max-items="5">
                 <template>
                 <div slot="header" class="flex">
-                  <vs-button class="ml-4" v-if="tipoData == 'institucion'" color="rgb(62, 201, 214)" @click="popupAgregar = true;limpiar();" icon="add" type="filled">Generar Formulario</vs-button>
+                  <vs-button class="ml-4" v-if="tipoData == 'institucion'" color="primary" @click="popupAgregar = true;limpiar();" icon-pack="feather" icon="icon-plus" type="filled">Generar Formulario</vs-button>
                 </div>
                 </template>
                 <template slot="thead">
@@ -62,15 +62,15 @@
                     <vs-td>
                     <div class="flex"> 
                         <vx-tooltip style="display: inline-block;" text="Copiar link" position="top" color="success">
-                            <vs-button size="small" class="modal-default-button" color="success" @click="copiarLink(data[indextr])" type="line" icon-pack="feather" icon="icon-copy">
+                            <vs-button size="small" class="modal-default-button" color="primary" @click="copiarLink(data[indextr])" type="line" icon-pack="feather" icon="icon-copy">
                             </vs-button>
                         </vx-tooltip>
                         <vx-tooltip class="ml-3" style="display: inline-block;" text="Ver solicitudes" position="top" color="success">
-                            <vs-button size="small" class="modal-default-button" color="warning" @click="verSolicitud = true;formulario_id = tr.id;" type="line" icon-pack="feather" icon="icon-info">
+                            <vs-button size="small" class="modal-default-button" color="primary" @click="verSolicitud = true;formulario_id = tr.id;" type="line" icon-pack="feather" icon="icon-info">
                             </vs-button>
                         </vx-tooltip>
                         <vx-tooltip class="ml-3" style="display: inline-block;" text="Editar" position="top" color="success">
-                            <vs-button size="small" class="modal-default-button" color="warning" @click="openEditar(data[indextr]);generar=false;formulario_id = tr.id;" type="line" icon-pack="feather" icon="icon-edit">
+                            <vs-button size="small" class="modal-default-button" color="primary" @click="openEditar(data[indextr]);generar=false;formulario_id = tr.id;" type="line" icon-pack="feather" icon="icon-edit">
                             </vs-button>
                         </vx-tooltip>
                         <vx-tooltip class="ml-3" style="display: inline-block;" text="Eliminar" position="top" color="success">
@@ -85,8 +85,8 @@
         </vx-card>
          <!--MODAL PARA AGREGAR-->
       <vs-popup classContent="popup-example" fullscreen  title="Generar Formulario" :active.sync="popupAgregar">
-        <vs-tabs :color="colorx">
-          <vs-tab @click="colorx = 'success'" label="Información">
+        <vs-tabs>
+          <vs-tab label="Información">
             <div class="vx-row mb-6">
               <div class="vx-col sm:w-1/3 w-full">
                 <span>Institución</span>
@@ -137,11 +137,11 @@
             <div class="vx-row">
               <div class="vx-col sm:w-2/3 w-full ml-auto">
                 <vs-button class="mr-3 mb-2" @click="guardarFormulario()">Guardar</vs-button>
-                <vs-button color="warning" type="border" class="mb-2" @click="popupAgregar = false;">Cancelar</vs-button>
+                <vs-button color="primary" type="border" class="mb-2" @click="popupAgregar = false;">Cancelar</vs-button>
               </div>
             </div>
           </vs-tab>
-          <vs-tab @click="colorx = 'danger'" label="Seleccionar libros">
+          <vs-tab label="Seleccionar libros">
             <div v-if = "formulario.id == 0" class="con-tab-ejemplo">
                 <small>Debe crear el formulario para seleccionar libros por favor</small>
             </div>
@@ -153,8 +153,8 @@
       </vs-popup>
       <!--MODAL PARA EDITAR-->
       <vs-popup classContent="popup-example"  fullscreen title="Editar Formulario" :active.sync="popupEditar">
-        <vs-tabs :color="colorx">
-          <vs-tab @click="colorx = 'success'" label="Información">
+        <vs-tabs>
+          <vs-tab label="Información">
             <div class="vx-row mb-6">
               <div class="vx-col sm:w-1/3 w-full">
                 <span>Institución</span>
@@ -205,11 +205,11 @@
             <div class="vx-row">
               <div class="vx-col sm:w-2/3 w-full ml-auto">
                 <vs-button class="mr-3 mb-2" @click="guardarFormulario()">Guardar</vs-button>
-                <vs-button color="warning" type="border" class="mb-2" @click="popupAgregar = false;popupEditar=false;">Cancelar</vs-button>
+                <vs-button color="primary" type="border" class="mb-2" @click="popupAgregar = false;popupEditar=false;">Cancelar</vs-button>
               </div>
             </div>
           </vs-tab>
-          <vs-tab @click="colorx = 'danger'" label="Seleccionar libros">
+          <vs-tab label="Seleccionar libros">
             <div v-if = "formulario_id == 0" class="con-tab-ejemplo">
                 <small>Debe crear el formulario para seleccionar libros por favor</small>
             </div>
@@ -250,8 +250,7 @@ export default {
             formulario_id:'',
             tipo:1,
             tipoData:'',
-            title:'',
-            colorx:'success'
+            title:''
         }
     },
     components:{
@@ -428,7 +427,7 @@ export default {
                 type:'confirm',
                 color: 'danger',
                 title: `Confirmar`,
-                text: 'Estas seguro de eliminar?',
+                text: '¿Seguro que quieres eliminar esta solicitud?',
                 accept:this.eliminarLink
             })
         },

@@ -1,107 +1,177 @@
 <template>
-<div class="vx-row" style="padding: 20px; font-size: 19px;">
-  <div class="vx-col sm:w-3/4 w-full">
-    <div v-if="evaluaciones[0]===undefined">No existe evaluación</div>
-    <vx-card v-else v-bind:title="evaluaciones[0].nombreasignatura" title-color="primary">
-        <vs-alert color="warning" style="height: 80px;"  v-if="datosInstitucion.tipo_evaluacion == '1'">
-            <p class="text-2xl text-warning text-center"><i class="fa-solid fa-circle-exclamation"></i> {{ datosInstitucion.mensaje_tipo_evaluacion }}</p>
-        </vs-alert>
-        <br>
-        {{usuario.nombres}} {{usuario.apellidos}} - {{usuario.cedula}}<br>
-        {{'Inicia: '+evaluaciones[0].fecha_inicio+' - Finaliza: '+ evaluaciones[0].fecha_fin}}
-        <div>
-          <div v-if="evaluaciones[0].nombre_evaluacion">
-            Nombre Evaluación: {{evaluaciones[0].nombre_evaluacion}} <br>
+<div class="re">
+  <encabezado-curso :titulo="nombreEvaluacion" :subtitulo="subtituloEvaluacion" icono="EditIcon" color="violeta" :regresar-a="regresarA" :con-regresar="!iniciarActivo" />
+
+  <!-- Cargando la evaluación -->
+  <vx-card v-if="cargando" class="re-vacio" role="status">
+    <span class="re-sk re-sk-linea re-sk-corta"></span>
+    <span class="re-sk re-sk-bloque"></span>
+  </vx-card>
+  <vx-card v-else-if="evaluaciones[0]===undefined" class="re-vacio">
+    <vs-avatar square size="48px" color="danger" icon-pack="feather" icon="icon-alert-circle" />
+    <h5 class="mt-3">No existe evaluación</h5>
+  </vx-card>
+  <vx-card v-else-if="sinPreguntas" class="re-vacio" role="alert">
+    <vs-avatar square size="48px" color="primary" icon-pack="feather" icon="icon-inbox" />
+    <h5 class="mt-3">Esta evaluación todavía no tiene preguntas</h5>
+    <p class="re-desc">Avísale a tu docente para que las agregue. Podrás intentarlo de nuevo más tarde.</p>
+    <vs-button color="primary" icon-pack="feather" icon="icon-arrow-left" @click="volver()">Volver a evaluaciones</vs-button>
+  </vx-card>
+
+  <div v-else>
+    <!-- Aviso de la institución -->
+    <vs-alert v-if="datosInstitucion.tipo_evaluacion == '1'" color="warning" icon-pack="feather" icon="icon-alert-triangle" class="re-aviso" role="alert">{{ datosInstitucion.mensaje_tipo_evaluacion }}</vs-alert>
+
+    <div class="re-grid">
+      <!-------INICIO SECCION RESPONDER---------->
+      <div class="re-principal">
+        <!-- Evaluación ya completada -->
+        <vx-card v-if="volverActivo===true" class="re-centro">
+          <vs-avatar square size="48px" color="success" icon-pack="feather" icon="icon-check-circle" />
+          <h5 class="mt-3">Esta evaluación ya fue completada</h5>
+          <p class="re-desc">Puedes revisar tus resultados en la lista de evaluaciones.</p>
+          <vs-button color="primary" icon-pack="feather" icon="icon-arrow-left" @click="volver()">Volver</vs-button>
+        </vx-card>
+
+        <!-- Antes de empezar -->
+        <vx-card v-if="verificando && volverActivo!==true" class="re-centro" aria-hidden="true">
+          <span class="re-sk re-sk-linea re-sk-corta"></span>
+          <span class="re-sk re-sk-bloque"></span>
+        </vx-card>
+        <vx-card v-else-if="verbtniniciar===true" class="re-centro">
+          <div v-if="preguntas.items===undefined">
+            <vs-avatar square size="48px" color="primary" icon-pack="feather" icon="icon-inbox" />
+            <h5 class="mt-3">No existen preguntas para esta evaluación</h5>
           </div>
-          <div v-if="evaluaciones[0].descripcion">
-            Descripción: {{evaluaciones[0].descripcion}}
+          <div v-else class="re-inicio">
+            <vs-avatar square size="56px" color="primary" icon-pack="feather" icon="icon-play-circle" />
+            <h5 class="mt-3">¿Listo para empezar?</h5>
+            <ul class="re-datos">
+              <li class="re-dato"><span class="re-etiqueta">Preguntas</span><span class="re-valor">{{ totalPreguntas }}</span></li>
+              <li class="re-dato"><span class="re-etiqueta">Duración</span><span class="re-valor">{{ evaluaciones[0].duracion }} min</span></li>
+              <li class="re-dato"><span class="re-etiqueta">Disponible hasta</span><span class="re-valor">{{ evaluaciones[0].fecha_fin }}</span></li>
+            </ul>
+            <p v-if="evaluaciones[0].descripcion" class="re-desc">{{ evaluaciones[0].descripcion }}</p>
+            <ul class="re-consejos">
+              <li><feather-icon icon="ClockIcon" svgClasses="w-4 h-4" /> El tiempo empieza a correr cuando pulses «Iniciar».</li>
+              <li><feather-icon icon="WifiIcon" svgClasses="w-4 h-4" /> Comprueba tu conexión y no cierres ni recargues esta página.</li>
+              <li><feather-icon icon="CheckSquareIcon" svgClasses="w-4 h-4" /> Puedes moverte entre preguntas y cambiar tus respuestas antes de finalizar.</li>
+            </ul>
+            <vs-button color="primary" size="large" icon-pack="feather" icon="icon-play" @click="modalConfirm()">Iniciar evaluación</vs-button>
           </div>
-            <!-- <div v-if="evaluaciones[0].descripcion==='' || evaluaciones[0].descripcion === null || evaluaciones[0].descripcion === 'null'"></div>
-            <div v-else class="vx-col w-full" align="justify">
-                {{evaluaciones[0].descripcion}}
-            </div> -->
-        </div>
-    </vx-card>
+        </vx-card>
 
-    <!-------INICIO SECCION RESPONDER---------->
-    <vx-card class="mt-5 mb-6">
+        <!-- Preguntas (las opciones se muestran al iniciar) -->
+        <div v-show="iniciarActivo" id="re-preguntas">
+          <div v-for="(item, index) in preguntas.items" :key="index" v-bind:id="'contenPreg'+(index+1)" :style="{ display: currentx === index + 1 ? 'block' : 'none' }" class="re-pregunta">
+            <vx-card>
+              <div class="re-pregunta-cab">
+                <vs-chip color="primary" transparent class="re-chip">Pregunta {{ index+1 }} de {{ totalPreguntas }}</vs-chip>
+                <vs-chip v-if="item.puntaje_pregunta" color="dark" transparent class="re-chip">{{ item.puntaje_pregunta }} pts</vs-chip>
+              </div>
+              <div class="re-enunciado"><span class="pregAbierta" v-html="renderLatex(item.descripcion)"></span></div>
 
-    <div align="center" v-if="volverActivo===true">
-        Esta evaluación ya fue completada.<br><br>
-        <vs-button color="success" type="gradient" @click="volver()">Volver</vs-button>
-    </div>
-    <div v-if="verbtniniciar===true" align="center">
-        <div v-if="preguntas.items===undefined">No existen preguntas para esta evaluación.</div>
-        <vs-button v-else type="gradient" size="large" style="padding: 0px; border-radius: 100%; width: 80px; height: 80px;" @click="modalConfirm(); ">Iniciar</vs-button>
-    </div>
+              <img v-if="item.img_pregunta" v-bind:src="$data_url+'archivos/img/img_preguntas/'+item.img_pregunta" class="re-img altura" alt="Imagen de la pregunta">
 
-    <div class="text-center">
-    <div cols="12" v-for="(item, index) in preguntas.items" :key="index" v-bind:id="'contenPreg'+(index+1)" style="display: none;" class="mb-4">
-        <div class="mb-5" style="font-size: 19px;" align="center">
-            <div align="left">
-                <b>{{ index+1 }}) <span class="pregAbierta" v-html="renderLatex(item.descripcion)"></span></b>
-            </div>
+              <p v-if="item.indicaciones" class="re-indicaciones">{{ item.indicaciones }}</p>
 
-            <img style="border-radius: 5px;" v-if="item.img_pregunta" v-bind:src="$data_url+'archivos/img/img_preguntas/'+item.img_pregunta" class="img-responsive mt-2 altura" min-width="350px" width="450px">
+              <div v-bind:id="'contenOpciones'+(index+1)" class="re-opciones">
+                <template v-if="iniciarActivo">
+                  <!-- respuesta escrita (tipos 2 y 6) -->
+                  <vs-textarea v-if="tipoPregunta(item) === 2 || tipoPregunta(item) === 6" v-model="textos[item.id]" rows="5" height="140px" placeholder="Escribe tu respuesta..." class="re-textarea" />
+                  <!-- una sola opción (tipos 3 y 5) -->
+                  <template v-else-if="tipoPregunta(item) === 3 || tipoPregunta(item) === 5">
+                    <div v-for="op in item.opciones" :key="op.id_opcion_pregunta" class="re-op">
+                      <vs-radio v-model="seleccion[item.id]" :vs-name="String(item.id)" :vs-value="String(op.id_opcion_pregunta)" color="primary">
+                        <span class="re-op-contenido">
+                          <span class="re-op-texto" v-html="renderLatex(op.opcion)"></span>
+                          <img v-if="tipoPregunta(item) !== 3 && op.img_opcion && op.img_opcion !== 'null'" :src="$data_url+'archivos/img/img_preguntas/'+op.img_opcion" class="re-op-img altura" alt="">
+                        </span>
+                      </vs-radio>
+                    </div>
+                  </template>
+                  <!-- varias opciones (tipo 1) -->
+                  <template v-else-if="tipoPregunta(item) === 1">
+                    <div v-for="op in item.opciones" :key="op.id_opcion_pregunta" class="re-op">
+                      <vs-checkbox v-model="seleccion[item.id]" :vs-value="String(op.id_opcion_pregunta)" color="primary" icon-pack="feather" icon="icon-check">
+                        <span class="re-op-contenido">
+                          <span class="re-op-texto" v-html="renderLatex(op.opcion)"></span>
+                          <img v-if="op.img_opcion && op.img_opcion !== 'null'" :src="$data_url+'archivos/img/img_preguntas/'+op.img_opcion" class="re-op-img altura" alt="">
+                        </span>
+                      </vs-checkbox>
+                    </div>
+                  </template>
+                </template>
+              </div>
+            </vx-card>
+          </div>
 
-            <div align="left" style="font-size: 17px; color: gray;">{{item.indicaciones}}</div>
-        </div>
-
-        <div v-bind:id="'contenOpciones'+(index+1)" align="left" style="font-size: 19px;" class="mb-5"></div>
-    </div>
-
-    <!-- <vs-pagination color="success" v-if="iniciarActivo===true" :total="preguntas.items.length" v-model="currentx" @input="verPreguntaSelec(currentx-1)"></vs-pagination> -->
-    </div>
-    </vx-card>
-    </div>
-
-
-    <!--<div class="vx-col sm:w-1/4 w-full" style="position: fixed; top: 20px; right: 10px; z-index: 1;">-->
-    <div class="vx-col sm:w-1/4 w-full">
-    <vx-card>
-        <div align="center">
-            <img src="https://plataforma.prolipadigital.com.ec/img/prolipa.a3e6ff1b.png" style="max-width: 225px;" class="mb-10">
-
-        Tiempo para resolver esta evaluación:
-        <div v-if="iniciarActivo===false && evaluaciones[0]" class="reloj mt-3" style="font-size: 35px; color: #2974FE;">{{evaluaciones[0].duracion}} minutos</div>
-        <div class="reloj mb-6 mt-4" style="font-size: 40px; color: #2974FE;"></div>
-        <div v-if="iniciarActivo===true" class="mb-2">
-            <vs-button color="dark" type="gradient" class="mb-6" @click="openConfirm">Finalizar evaluación</vs-button><br>
-
-            <vs-button v-if="usuario.id_group === 4" color="success" type="border" class="mt-6" @click="$router.push('/estudiante/evaluaciones')"><b>← Volver</b></vs-button>
-
-            <vs-button v-else color="success" type="border" class="mt-6 m-1" @click="$router.push('/evaluaciones')"><b>← Volver</b></vs-button>
-
-            <vs-divider class="mt-4"> Preguntas </vs-divider>
-
-            <div class="btn-group">
-            <button v-for="(item, index) in preguntas.items" :key="index" @click="currentx=(index+1); verPreguntaSelec(index)" class="botonPaginacion" v-bind:id="'botonRespuesta'+index" style="background-color: white; border-radius: 5px; border: 1px solid #046AE7; margin: 2px; color: #046AE7; font-size: 19px; cursor: pointer;">
-                {{ index+1 }}
-            </button>
-            </div>
-        </div>
-        </div>
-    </vx-card>
-    <!--modales-->
-    <!---modal para colocar el codigo-->
-    <vs-popup classContent="popup-example" title="Ingrese el código de evaluación" :active.sync="popupCodigoEvaluacion">
-      <div class="vx-row mb-6">
-        <div class="vx-col sm:w-1/3 w-full">
-          <span>código</span>
-        </div>
-        <div class="vx-col sm:w-2/3 w-full">
-          <vs-input class="w-full" icon-pack="feather" @keydown.space="(event) => event.preventDefault()" icon="icon-code" icon-no-border v-model="codigoEvaluacion" />
+          <!-- Anterior / siguiente -->
+          <div v-if="iniciarActivo===true && totalPreguntas > 0" class="re-pie">
+            <vs-button color="primary" type="border" icon-pack="feather" icon="icon-chevron-left" :disabled="currentx <= 1" @click="irA(currentx - 2)">Anterior</vs-button>
+            <vs-button v-if="currentx < totalPreguntas" color="primary" icon-pack="feather" icon="icon-chevron-right" icon-after @click="irA(currentx)">Siguiente</vs-button>
+            <vs-button v-else color="primary" icon-pack="feather" icon="icon-check" @click="openConfirm">Finalizar evaluación</vs-button>
+          </div>
         </div>
       </div>
-      <div class="flex justify-center">
-        <vs-button class="mr-3 mb-2" icon-pack="feather" icon="icon-check" @click="validateCodigo()">Validar código</vs-button>
-        <vs-button color="warning" type="border" class="mb-2" @click="popupCodigoEvaluacion = false;">Cancelar</vs-button>
-      </div>
-    </vs-popup>
+
+      <!-- Panel lateral: tiempo, avance y navegación -->
+      <aside class="re-lateral">
+        <vx-card class="re-panel" :class="{ 're-urgente': urgente }">
+          <p class="re-panel-titulo"><feather-icon icon="ClockIcon" svgClasses="w-4 h-4" /> Tiempo</p>
+          <div v-if="iniciarActivo===false" class="re-duracion">{{ evaluaciones[0].duracion }} minutos</div>
+          <div v-show="iniciarActivo===true" class="reloj re-reloj"></div>
+          <p v-if="iniciarActivo===false" class="re-panel-nota">Disponible del {{ evaluaciones[0].fecha_inicio }} al {{ evaluaciones[0].fecha_fin }}</p>
+
+          <template v-if="iniciarActivo===true">
+            <p class="re-panel-titulo re-mt"><feather-icon icon="CheckSquareIcon" svgClasses="w-4 h-4" /> Avance</p>
+            <vs-progress :percent="porcentaje" color="success" role="progressbar" aria-valuemin="0" :aria-valuemax="totalPreguntas" :aria-valuenow="respondidasIdx.length"></vs-progress>
+            <p class="re-panel-nota"><b>{{ respondidasIdx.length }}</b> de {{ totalPreguntas }} respondidas</p>
+
+            <div class="re-nav">
+              <vs-button v-for="(item, index) in preguntas.items" :key="index" size="small" class="re-nav-btn" :color="currentx === index+1 ? 'primary' : (respondidasIdx.indexOf(index) > -1 ? 'success' : 'dark')" :type="currentx === index+1 || respondidasIdx.indexOf(index) > -1 ? 'filled' : 'border'" @click="currentx=(index+1); verPreguntaSelec(index)" v-bind:id="'botonRespuesta'+index" :aria-label="'Ir a la pregunta ' + (index+1)" :aria-current="currentx === index+1 ? 'true' : 'false'">{{ index+1 }}</vs-button>
+            </div>
+            <div class="re-leyenda">
+              <vs-chip color="success" transparent>Respondida</vs-chip>
+              <vs-chip color="dark" transparent>Pendiente</vs-chip>
+            </div>
+
+            <vs-button color="primary" class="re-btn-bloque" icon-pack="feather" icon="icon-check" @click="openConfirm">Finalizar evaluación</vs-button>
+            <vs-button color="primary" type="border" class="re-btn-bloque" icon-pack="feather" icon="icon-arrow-left" @click="salir()">Salir</vs-button>
+          </template>
+        </vx-card>
+      </aside>
+    </div>
   </div>
+
+  <!--modales (no se cierran con Esc ni haciendo clic fuera: se está por rendir)-->
+  <!-- Modal: código de la evaluación -->
+  <vs-popup title="Código de la evaluación" :active="popupCodigoEvaluacion" :button-close-hidden="true">
+    <div>
+      <p class="mb-3">Escribe el código que te dio tu docente para poder empezar.</p>
+      <vs-input v-model="codigoEvaluacion" class="re-codigo w-full" maxlength="10" autocomplete="off" placeholder="Código" aria-label="Código de la evaluación" :danger="!!errorCodigo" :danger-text="errorCodigo" @keydown.space.prevent @keydown.enter="validarCodigoUI()" @input="errorCodigo = ''" />
+      <div class="re-pie-modal">
+        <vs-button color="primary" type="flat" :disabled="validandoCodigo" @click="popupCodigoEvaluacion = false; errorCodigo = ''">Cancelar</vs-button>
+        <vs-button color="primary" icon-pack="feather" icon="icon-check" :disabled="validandoCodigo" @click="validarCodigoUI()">{{ validandoCodigo ? 'Validando…' : 'Validar y empezar' }}</vs-button>
+      </div>
+    </div>
+  </vs-popup>
+
+  <!-- Modal: confirmar el envío de la evaluación -->
+  <vs-popup title="Enviar evaluación" :active="modalFinalizar && (enviando || !evaluacionFinalizada)" :button-close-hidden="true">
+    <div v-if="modalFinalizar">
+      <p>Respondiste <b>{{ respondidasIdx.length }}</b> de <b>{{ totalPreguntas }}</b> preguntas.</p>
+      <vs-alert v-if="faltanPreguntas > 0" color="warning" icon-pack="feather" icon="icon-alert-triangle" class="my-3">Te {{ faltanPreguntas === 1 ? 'falta' : 'faltan' }} <b>{{ faltanPreguntas }}</b> {{ faltanPreguntas === 1 ? 'pregunta sin responder' : 'preguntas sin responder' }}. Las que dejes vacías quedarán sin puntaje.</vs-alert>
+      <p class="mt-3">Una vez enviada, no podrás cambiar tus respuestas.</p>
+      <div class="re-pie-modal">
+        <vs-button color="primary" type="flat" :disabled="enviando" @click="modalFinalizar = false">Seguir respondiendo</vs-button>
+        <vs-button color="primary" icon-pack="feather" icon="icon-send" :disabled="enviando" @click="confirmarFinalizar()">{{ enviando ? 'Enviando…' : 'Enviar evaluación' }}</vs-button>
+      </div>
+    </div>
+  </vs-popup>
 </div>
 </template>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+
 <script>
 import flatPickr from 'vue-flatpickr-component';
 import 'flatpickr/dist/flatpickr.css';
@@ -112,6 +182,7 @@ import moment from 'moment'
 import $ from 'jquery'
 import VueRouter from 'vue-router'
 import { renderLatex } from '@/utils/renderLatex'
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
 import 'mathlive/mathlive-static.css'
 import 'mathlive/mathlive-fonts.css'
 import 'katex/dist/katex.min.css'
@@ -155,11 +226,73 @@ import 'katex/dist/katex.min.css'
               intervaloTiempo: null,  // Guarda el ID del setInterval
 
               evaluacionFinalizada: false,
+
+              // solo visuales: carga, verificación de si ya la resolvió y preguntas respondidas
+              cargando: true,
+              sinPreguntas: false,
+              verificando: true,
+              // respuestas elegidas: id de opción (tipos 3 y 5), arreglo de ids (tipo 1) y texto (tipos 2 y 6)
+              seleccion: {},
+              textos: {},
+              // modales: confirmar envío y código de la evaluación
+              modalFinalizar: false,
+              enviando: false,
+              validandoCodigo: false,
+              errorCodigo: '',
             }
         },
         components: {
             'v-select': vSelect,
-            flatPickr
+            flatPickr,
+            EncabezadoCurso
+        },
+        computed: {
+            totalPreguntas(){
+                return this.preguntas && this.preguntas.items ? this.preguntas.items.length : 0
+            },
+            // preguntas con alguna opción elegida o texto escrito (solo para el avance)
+            respondidasIdx(){
+                const items = (this.preguntas && this.preguntas.items) || []
+                const resp = []
+                items.forEach((p, i) => {
+                    const tipo = parseInt(p.id_tipo_pregunta)
+                    if (tipo === 2 || tipo === 6) {
+                        const t = this.textos[p.id]
+                        if (t && String(t).trim() !== '') resp.push(i)
+                    } else {
+                        const v = this.seleccion[p.id]
+                        if (Array.isArray(v) ? v.length > 0 : (v !== null && v !== undefined && v !== '')) resp.push(i)
+                    }
+                })
+                return resp
+            },
+            porcentaje(){
+                return this.totalPreguntas ? Math.round(this.respondidasIdx.length * 100 / this.totalPreguntas) : 0
+            },
+            nombreEvaluacion(){
+                const e = this.evaluaciones[0]
+                return e ? (e.nombre_evaluacion || e.nombreasignatura || 'Evaluación') : 'Evaluación'
+            },
+            subtituloEvaluacion(){
+                const e = this.evaluaciones[0]
+                if (!e || !this.usuario) return ''
+                const partes = []
+                if (e.nombre_evaluacion && e.nombreasignatura) partes.push(e.nombreasignatura)
+                const nombre = ((this.usuario.nombres || '') + ' ' + (this.usuario.apellidos || '')).trim()
+                if (nombre) partes.push(nombre)
+                if (this.usuario.cedula) partes.push(this.usuario.cedula)
+                return partes.join(' · ')
+            },
+            // último minuto: el panel del tiempo se pone en rojo
+            faltanPreguntas(){
+                return Math.max(this.totalPreguntas - this.respondidasIdx.length, 0)
+            },
+            urgente(){
+                return this.iniciarActivo && this.tiempoRestante > 0 && this.tiempoRestante <= 60000
+            },
+            regresarA(){
+                return this.usuario && this.usuario.id_group === 4 ? '/estudiante/evaluaciones' : '/evaluaciones'
+            },
         },
         created(){
             this.$vs.loading()
@@ -186,15 +319,15 @@ import 'katex/dist/katex.min.css'
             }
 
             this.$http.get(this.$server_url+'evaluacionEstudiante/'+this.id_evalRevisar).then(res => {
+                this.cargando = false
                 if(res.data.length > 0){
                     this.evaluaciones = res.data
                     this.validarTiempo()
                     this.preguntasEvaluacionGrupo()
                 }else{
-                    alert('No existen preguntas para esta evaluación');
-                    window.location.href = this.urlOrigen;
+                    this.sinPreguntas = true
                 }
-            })
+            }).catch(() => { this.cargando = false })
         },
         mounted(){
           let me = this
@@ -251,6 +384,20 @@ import 'katex/dist/katex.min.css'
         },
         methods: {
             renderLatex,
+            tipoPregunta(item){
+                return parseInt(item.id_tipo_pregunta)
+            },
+            // Ir a una pregunta (anterior / siguiente)
+            irA(index){
+                if (index < 0 || index >= this.totalPreguntas) return
+                this.currentx = index + 1
+                this.verPreguntaSelec(index)
+                const el = document.getElementById('re-preguntas')
+                if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            },
+            salir(){
+                this.$router.push(this.regresarA)
+            },
             handleBeforeUnload(event) {
                 if (this.iniciarActivo && !this.evaluacionFinalizada) {
                     console.log("💾 Guardando tiempo antes de salir...");
@@ -391,13 +538,14 @@ import 'katex/dist/katex.min.css'
 
                 this.$http.post(this.$server_url+`verifRespEvaluacion`, formData).then(res => {
                     this.$vs.loading.close()
+                    this.verificando = false
                     if( res.data.length > 0 ){
                         this.volverActivo = true;
                         this.verbtniniciar = false;
                     }else{
                         this.verbtniniciar = true;
                     }
-                })
+                }).catch(() => { this.verificando = false; this.$vs.loading.close() })
             },
             validarTiempo(){
                 if( this.evaluaciones[0].fecha_actual < this.evaluaciones[0].fecha_inicio ){
@@ -443,7 +591,17 @@ import 'katex/dist/katex.min.css'
                 me.empezarEvaluacion()
               }else{
                 me.popupCodigoEvaluacion = true
+                me.errorCodigo = ''
+                me.$nextTick(() => { const i = document.querySelector('.re-codigo input'); if (i) i.focus() })
               }
+            },
+            // Validación en línea antes de llamar a validateCodigo
+            validarCodigoUI(){
+                const c = (this.codigoEvaluacion || '').trim()
+                if (!c) { this.errorCodigo = 'Escribe el código que te dio tu docente.'; return }
+                if (c.length > 10) { this.errorCodigo = 'El código no puede tener más de 10 caracteres.'; return }
+                this.errorCodigo = ''
+                this.validateCodigo()
             },
             validateCodigo(){
               let me = this
@@ -470,10 +628,13 @@ import 'katex/dist/katex.min.css'
               formData.append('codigo',        me.codigoEvaluacion)
               formData.append('id_evaluacion', me.id_evalRevisar)
               me.$vs.loading()
+              me.validandoCodigo = true
               me.$http.post(me.$server_url+'validateCodigo', formData)
               .then(function (res) {
                 me.$vs.loading.close()
+                me.validandoCodigo = false
                 if(res.data.status == 0){
+                  me.errorCodigo = res.data.message || 'Código incorrecto.'
                   me.$vs.notify({
                     text: res.data.message,
                     color: 'danger',
@@ -490,6 +651,7 @@ import 'katex/dist/katex.min.css'
                   me.popupCodigoEvaluacion = false
                   me.empezarEvaluacion()
                 }else{
+                  me.errorCodigo = 'Código incorrecto. Revísalo e inténtalo de nuevo.'
                   me.$vs.notify({
                     text: 'Código incorrecto',
                     color: 'danger',
@@ -499,6 +661,8 @@ import 'katex/dist/katex.min.css'
               })
               .catch(e =>{
                 me.$vs.loading.close()
+                me.validandoCodigo = false
+                me.errorCodigo = 'No pudimos validar el código. Inténtalo de nuevo.'
                 me.$vs.notify({
                   text: 'Error al validar el código',
                   color: 'danger',
@@ -592,88 +756,18 @@ import 'katex/dist/katex.min.css'
             //       $('#botonRespuesta'+index).addClass('marcarBotonResp');
             //   }
 
-                ///mostrar preguntas metodo 2
-                var cantOpciones;
+                // estado inicial de las respuestas; las opciones las dibuja el template (vs-radio / vs-checkbox / vs-textarea)
+                const sel = {}
+                const txt = {}
                 for( var i=0; i<this.preguntas.items.length; i++ ){
-                    cantOpciones = this.preguntas.items[i].opciones.length
-                    if( cantOpciones === 0 ){
-                        cantOpciones = 1
-                    }
-
-                    for( var j=0; j<cantOpciones; j++ ){
-                        switch (parseInt(this.preguntas.items[i].id_tipo_pregunta)) {
-                        case 1:
-                            try {
-                            const opcionRendered1 = this.renderLatex(this.preguntas.items[i].opciones[j].opcion);
-                            $("#contenOpciones"+(i+1)).append(`
-                                <input type="checkbox" onclick="document.getElementById('botonRespuesta`+i+`').style.background='#046AE7'; document.getElementById('botonRespuesta`+i+`').style.color='white'" id="${this.preguntas.items[i].opciones[j].id_opcion_pregunta}" class="${this.preguntas.items[i].id} estiloInput" name="${this.preguntas.items[i].id}" value="${this.preguntas.items[i].opciones[j].id_opcion_pregunta}">
-                                <label for="${this.preguntas.items[i].opciones[j].id_opcion_pregunta}"> ${opcionRendered1}</label><br>
-                            `)
-                            if( this.preguntas.items[i].opciones[j].img_opcion === '' || this.preguntas.items[i].opciones[j].img_opcion === 'null' || this.preguntas.items[i].opciones[j].img_opcion === null ){
-                            }else{
-                                $("#contenOpciones"+(i+1)).append(`
-                                    <label for="${this.preguntas.items[i].opciones[j].id_opcion_pregunta}">
-                                    <img style="border-radius: 5px; cursor: pointer;" for="${this.preguntas.items[i].opciones[j].id_opcion_pregunta}" src="${this.$data_url}archivos/img/img_preguntas/${this.preguntas.items[i].opciones[j].img_opcion}" class="img-responsive mt-2 altura" min-width="350px" width="450px">
-                                    </label><br>
-                                `)
-                            }
-                            } catch (error){
-
-                            }
-                        break;
-                        case 3:
-                            try {
-                            const opcionRendered3 = this.renderLatex(this.preguntas.items[i].opciones[j].opcion);
-                            $("#contenOpciones"+(i+1)).append(`
-                                <input type="radio" onclick="document.getElementById('botonRespuesta`+i+`').style.background='#046AE7'; document.getElementById('botonRespuesta`+i+`').style.color='white'" id="${this.preguntas.items[i].opciones[j].id_opcion_pregunta}" class="${this.preguntas.items[i].id} estiloInput" name="${this.preguntas.items[i].id}" value="${this.preguntas.items[i].opciones[j].id_opcion_pregunta}">
-                                <label for="${this.preguntas.items[i].opciones[j].id_opcion_pregunta}"> ${opcionRendered3}</label><br>
-                            `)
-                            } catch (error){
-
-                            }
-                        break;
-                        case 5:
-                            try {
-                            const opcionRendered5 = this.renderLatex(this.preguntas.items[i].opciones[j].opcion);
-                            $("#contenOpciones"+(i+1)).append(`
-                                <input type="radio" onclick="document.getElementById('botonRespuesta`+i+`').style.background='#046AE7'; document.getElementById('botonRespuesta`+i+`').style.color='white'" id="${this.preguntas.items[i].opciones[j].id_opcion_pregunta}" class="${this.preguntas.items[i].id} estiloInput" name="${this.preguntas.items[i].id}" value="${this.preguntas.items[i].opciones[j].id_opcion_pregunta}">
-                                <label for="${this.preguntas.items[i].opciones[j].id_opcion_pregunta}"> ${opcionRendered5}</label><br>
-                            `)
-                            if( this.preguntas.items[i].opciones[j].img_opcion === '' || this.preguntas.items[i].opciones[j].img_opcion === 'null' || this.preguntas.items[i].opciones[j].img_opcion === null ){
-                            }else{
-                                $("#contenOpciones"+(i+1)).append(`
-                                    <label for="${this.preguntas.items[i].opciones[j].id_opcion_pregunta}">
-                                    <img style="border-radius: 5px; cursor: pointer;" for="${this.preguntas.items[i].opciones[j].id_opcion_pregunta}" src="${this.$data_url}archivos/img/img_preguntas/${this.preguntas.items[i].opciones[j].img_opcion}" class="img-responsive mt-2 altura" min-width="350px" width="450px">
-                                    </label><br>
-                                `)
-                            }
-                            } catch (error){
-
-                            }
-                        break;
-                        case 2:
-                            try {
-                                $("#contenOpciones"+(i+1)).append(`
-                                    <textarea oninput="document.getElementById('botonRespuesta`+i+`').style.background='#046AE7'; document.getElementById('botonRespuesta`+i+`').style.color='white'" id="${this.preguntas.items[i].id}" class="inputRespuesta" rows="5" placeholder="Escribe tu respuesta..."></textarea>
-                                `)
-                            } catch (error) {
-
-                            }
-                        break;
-                        case 6:
-                            try {
-                                $("#contenOpciones"+(i+1)).append(`
-                                    <textarea oninput="document.getElementById('botonRespuesta`+i+`').style.background='#046AE7'; document.getElementById('botonRespuesta`+i+`').style.color='white'" id="${this.preguntas.items[i].id}" class="inputRespuesta" rows="5" placeholder="Escribe tu respuesta..."></textarea>
-                                `)
-                            } catch (error) {
-
-                            }
-                        break;
-                        default:
-                        break;
-                        }
-                    }
+                    const preg = this.preguntas.items[i]
+                    const tipo = parseInt(preg.id_tipo_pregunta)
+                    if( tipo === 2 || tipo === 6 ){ txt[preg.id] = ''; continue }
+                    if( tipo === 1 ) sel[preg.id] = []
+                    else if( tipo === 3 || tipo === 5 ) sel[preg.id] = null
                 }
+                this.seleccion = sel
+                this.textos = txt
             },
             verPreguntaSelec(index){
                 for( var j=1; j<=this.preguntas.items.length; j++ ){
@@ -682,13 +776,12 @@ import 'katex/dist/katex.min.css'
                 document.getElementById("contenPreg"+(index+1)).style.display = "block";
             },
             openConfirm() {
-                this.$vs.dialog({
-                    type: 'confirm',
-                    color: 'primary',
-                    title: `Confirmar`,
-                    text: '¿Está seguro de finalizar la evaluación?',
-                    accept: this.calificarValidado
-                })
+                this.modalFinalizar = true
+            },
+            confirmarFinalizar() {
+                if (this.enviando) return
+                this.enviando = true
+                this.calificarValidado()
             },
             calificarValidado(){
               let me = this
@@ -704,11 +797,14 @@ import 'katex/dist/katex.min.css'
                     if( pregsRecorrer[j].id_tipo_pregunta === 1 || pregsRecorrer[j].id_tipo_pregunta === 3 || pregsRecorrer[j].id_tipo_pregunta === 5  ){
 
                         if( pregsRecorrer[j].id_tipo_pregunta === 3 || pregsRecorrer[j].id_tipo_pregunta === 5 ){
-                            opcionesSeleccionadas = $('input:radio[name='+pregsRecorrer[j].id+']:checked').val()
+                            // opción elegida (undefined si no eligió ninguna, igual que antes)
+                            const elegida = this.seleccion[pregsRecorrer[j].id]
+                            opcionesSeleccionadas = (elegida === null || elegida === undefined || elegida === '') ? undefined : String(elegida)
                         }else{
-                            $('.'+pregsRecorrer[j].id+':checked').each(function() {
-                                opcionesSeleccionadas += $(this).val()+','
-                            })
+                            // casillas marcadas, en el orden en que se muestran las opciones: "id1,id2,"
+                            const marcadas = this.seleccion[pregsRecorrer[j].id] || []
+                            const lista = (pregsRecorrer[j].opciones || []).filter(op => marcadas.indexOf(String(op.id_opcion_pregunta)) > -1).map(op => op.id_opcion_pregunta + ',').join('')
+                            opcionesSeleccionadas = lista === '' ? [] : lista
                         }
 
                         try {
@@ -748,7 +844,7 @@ import 'katex/dist/katex.min.css'
 
                     }else{//calificar preguntas tipo 2 o 6
                         try {
-                            opcionesSeleccionadasV = (($('#'+pregsRecorrer[j].id).val()).toLowerCase().replace(/,|\.|\(|\)|!|\?|¿|\$|/g, '')).split(' ')
+                            opcionesSeleccionadasV = ((this.textos[pregsRecorrer[j].id]).toLowerCase().replace(/,|\.|\(|\)|!|\?|¿|\$|/g, '')).split(' ')
 
                             var opcionRespuesta = (this.respuestasAcum[index].opcion).split(',')
                             var califPreg = 0;
@@ -859,6 +955,8 @@ import 'katex/dist/katex.min.css'
                 })
                 .catch(function (error) {
                   me.$vs.loading.close()
+                  me.enviando = false
+                  me.modalFinalizar = false
                   me.$vs.notify({
                       text: 'Error al enviar la evaluación',
                       color: 'danger',
@@ -936,8 +1034,7 @@ import 'katex/dist/katex.min.css'
                             this.preguntasEvaluacionGrupo()
                             this.verRespuestasGrupo();
                         }else{
-                            alert('No existen preguntas para esta evaluación.');
-                            window.location.href = this.urlOrigen;
+                            this.sinPreguntas = true
                         }
                     }else{
                         this.preguntas = res.data;
@@ -997,35 +1094,67 @@ import 'katex/dist/katex.min.css'
 </script>
 
 <style>
-.inputRespuesta{
-    height: 80px;
-    width: 100%;
-    border-radius: 5px;
-    border: 1px solid #d5d5d5;
-    font-size: 18px;
-    padding: 5px 10px 5px 10px;
-    resize: vertical;
-}
+/* Contenido insertado con v-html (LaTeX) dentro de los componentes Vuexy: por eso no es scoped */
+.re .pregAbierta p { margin: 0 0 0.5em; }
+.re .re-op-texto p { margin: 0; }
+.altura { max-height: 350px; }
+</style>
 
-.marcarBotonResp{
-    background-color: #046AE7 !important;
-    color: white !important;
+<style scoped>
+/* Solo acomodo: la apariencia viene de Vuexy (vx-card, vs-button, vs-popup, vs-radio, vs-checkbox, vs-textarea, vs-chip, vs-progress) */
+.re-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.re-lateral { order: -1; }
+.re-principal { min-width: 0; }
+.re-centro { text-align: center; margin-bottom: 14px; }
+.re-centro >>> .vx-card__body { padding: 28px 18px; }
+.re-pregunta { margin-bottom: 14px; text-align: left; }
+.re-pregunta-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.re-chip { margin: 0; }
+.re-enunciado { margin-bottom: 14px; font-size: 1.1rem; font-weight: 600; line-height: 1.5; }
+.re-img { display: block; max-width: 100%; margin: 0 0 14px; border-radius: 10px; }
+.re-indicaciones { margin: 0 0 14px; font-size: 0.9rem; opacity: 0.7; }
+.re-opciones { margin-top: 4px; }
+.re-op { margin-bottom: 12px; }
+.re-op-contenido { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.re-op-img { max-width: 100%; border-radius: 8px; }
+.re-textarea { width: 100%; }
+.re-pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+/* Panel lateral */
+.re-panel { text-align: center; }
+.re-panel-titulo { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.65; }
+.re-mt { margin-top: 18px; }
+.re-reloj { min-height: 2.6rem; font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; color: rgb(var(--vs-primary)); }
+.re-duracion { font-size: 1.6rem; font-weight: 700; color: rgb(var(--vs-primary)); }
+.re-urgente { box-shadow: 0 0 0 2px rgba(var(--vs-danger), 0.7); }
+.re-panel-nota { margin: 6px 0 0; font-size: 0.8rem; opacity: 0.8; }
+.re-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; }
+.re-nav-btn { width: 42px; padding-left: 0; padding-right: 0; }
+.re-leyenda { display: flex; justify-content: center; flex-wrap: wrap; margin: 8px 0 12px; }
+.re-btn-bloque { display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 8px; }
+.re-pie-modal { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+/* Antes de empezar / vacíos */
+.re-inicio { max-width: 520px; margin: 0 auto; }
+.re-datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; padding: 12px; list-style: none; background: rgba(120, 130, 160, 0.1); border-radius: 8px; text-align: left; }
+.re-dato { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.re-etiqueta { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.6; }
+.re-valor { font-size: 0.85rem; font-weight: 600; }
+.re-desc { margin: 0 0 12px; font-size: 0.875rem; line-height: 1.45; white-space: pre-line; opacity: 0.8; }
+.re-consejos { display: flex; flex-direction: column; gap: 6px; margin: 0 0 20px; padding: 0; list-style: none; text-align: left; font-size: 0.82rem; }
+.re-consejos li { display: flex; align-items: flex-start; gap: 8px; }
+.re-consejos li > :first-child { flex-shrink: 0; margin-top: 2px; color: rgb(var(--vs-primary)); }
+.re-aviso { margin-bottom: 14px; }
+.re-vacio { text-align: center; }
+.re-vacio >>> .vx-card__body { display: flex; flex-direction: column; align-items: center; padding: 28px 16px; }
+/* esqueletos */
+.re-sk { display: block; width: 100%; margin: 0 auto 10px; background: linear-gradient(90deg, rgba(120, 130, 160, 0.12) 25%, rgba(120, 130, 160, 0.24) 50%, rgba(120, 130, 160, 0.12) 75%); background-size: 200% 100%; border-radius: 8px; animation: re-brillo 1.3s ease-in-out infinite; }
+.re-sk-linea { height: 14px; }
+.re-sk-corta { width: 40%; }
+.re-sk-bloque { height: 70px; }
+@keyframes re-brillo { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .re-sk { animation: none; } }
+@media (min-width: 1024px) {
+    .re-grid { grid-template-columns: minmax(0, 1fr) 300px; }
+    .re-lateral { order: 0; position: sticky; top: 90px; }
 }
-
-.botonPaginacion:hover{
-    background-color: #C8DFFA !important;
-    color: #046AE7 !important;
-}
-
-.estiloInput{
-    margin-bottom: 15px;
-    -ms-transform: scale(1.5); /* IE 9 */
-    -webkit-transform: scale(1.5); /* Chrome, Safari, Opera */
-    transform: scale(1.5);
-    margin-right: 10px;
-}
-
-.altura{
-    max-height: 350px;
-}
+@media (max-width: 520px) { .re-datos { grid-template-columns: 1fr; } }
 </style>

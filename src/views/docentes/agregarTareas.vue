@@ -9,28 +9,21 @@
             <div v-else>
                 La Tarea será agregada únicamente para los estudiantes seleccionados.<br>
             </div>
-            <vs-button class="mt-5" color="warning" @click="popupActiveConfirm=false; enviar()" type="filled">Aceptar</vs-button>
+            <vs-button class="mt-5" color="primary" @click="popupActiveConfirm=false; enviar()" type="filled">Aceptar</vs-button>
         </div>
     </vs-popup>
 
     <vx-card title="">
-        <div class="vx-row mb-6 text-center">
-            <div class="vx-col sm:w-1/2 w-full mb-4">
-                <b>Mis Archivos </b>
-                <br>
-                <vs-radio @input="getArchivos" v-model="opcion" vs-value="0"></vs-radio>
-                <!-- <input type="radio" id="radioPerfiles1" @input="getArchivos" v-bind:value="'0'" v-model="opcion" class="option-input radio"> -->
-            </div>
-            <div class="vx-col sm:w-1/2 w-full mb-4" v-if="tipo_asignatura == 'prolipa' ">
-                <b>Teletareas </b>
-                <br>
-                <vs-radio @input="getteletareas" v-model="opcion" vs-value="1"></vs-radio>
-                <!-- <input type="radio" id="radioPerfiles2" @input="getteletareas" v-bind:value="'1'" v-model="opcion" class="option-input radio"> -->
+        <div class="vx-row mb-4">
+            <div class="vx-col w-full ag-opciones">
+                <b>Archivo de la tarea</b>
+                <vs-radio @input="getArchivos" v-model="opcion" vs-value="0">Mis Archivos</vs-radio>
+                <vs-radio v-if="tipo_asignatura == 'prolipa'" @input="getteletareas" v-model="opcion" vs-value="1">Teletareas</vs-radio>
             </div>
         </div>
         <div class="vx-row mb-6">
             <div class="vx-col w-full">
-                <v-select :options="listaTareas" :reduce="listaTareas => listaTareas.idcontenido" label="nombre" v-model="idcontenido"></v-select>
+                <v-select :options="listaTareas" :reduce="listaTareas => listaTareas.idcontenido" label="nombre" v-model="idcontenido" placeholder="Selecciona un archivo"></v-select>
             </div>
         </div>
         <div class="vx-row mb-6">
@@ -71,12 +64,12 @@
         <div class="vx-row mt-2">
             <div class="vx-col sm:w-2/3 w-full ml-auto">
 
-                <vs-button v-if="editarActivo===0" class="mr-3 mb-2" @click="popupActiveConfirm=true;">Agregar</vs-button>
+                <vs-button v-if="editarActivo===0" color="primary" class="mr-3 mb-2" icon-pack="feather" icon="icon-save" @click="popupActiveConfirm=true;">Guardar</vs-button>
 
-                <vs-button v-else class="mr-3 mb-2" @click="editarTarea()">Editar</vs-button>
+                <vs-button v-else color="primary" class="mr-3 mb-2" icon-pack="feather" icon="icon-save" @click="editarTarea()">Guardar cambios</vs-button>
 
                 <!--<vs-button color="danger" type="border" to="/docente/curso/tarea">Cancelar</vs-button>-->
-                <vs-button color="danger" type="border" @click="$router.go(-1)">Cancelar</vs-button>
+                <vs-button color="primary" type="border" class="mb-2" @click="$router.go(-1)">Cancelar</vs-button>
             </div>
         </div>
     </vx-card>
@@ -124,6 +117,10 @@ export default {
             tipo_asignatura: '',
             id_asignatura: 0,
         }
+    },
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto
+    beforeDestroy() {
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
     },
     created() {
         this.usuario = JSON.parse(localStorage.getItem('usuario'));
@@ -271,3 +268,7 @@ export default {
     },
 }
 </script>
+
+<style scoped>
+.ag-opciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+</style>

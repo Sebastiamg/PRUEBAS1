@@ -2,7 +2,7 @@
 <div>
     <vs-prompt @cancel="activePromptEliminar=false;" @accept="eliminarJuego()" @close="activePromptEliminar=false;" :active.sync="activePromptEliminar" color="danger" title="Confirmar" acceptText="Aceptar" cancelText="Cancelar">
         <div class="con-exemple-prompt">
-            ¿Está seguro de eliminar este juego?
+            ¿Seguro que quieres eliminar este juego? Esta acción no se puede deshacer.
         </div>
     </vs-prompt>
     <vx-card v-bind:title="nombre_tipo_juego">
@@ -22,7 +22,7 @@
                     />
                 </div>
                 <!-- Filtro Nivel -->
-                <div class="vx-col w-full lg:w-2/12 mb-2">
+                <div class="vx-col w-full lg:w-3/12 mb-2">
                     <span class="text-sm font-semibold opacity-75">Filtrar por Perfil</span>
                     <v-select
                         v-model="filtro.nivel"
@@ -33,7 +33,7 @@
                     />
                 </div>
                 <!-- Filtro Estado -->
-                <div class="vx-col w-full lg:w-3/12 mb-2">
+                <div class="vx-col w-full lg:w-2/12 mb-2">
                     <span class="text-sm font-semibold opacity-75">Estado</span>
                     <v-select
                         v-model="filtro.estado"
@@ -56,7 +56,7 @@
                 <!-- Botón Limpiar -->
                 <div class="vx-col w-full lg:w-1/12 mb-2 flex items-end">
                     <vx-tooltip text="Limpiar Filtros" position="top">
-                        <vs-button radius color="dark" type="border" icon-pack="feather" icon="icon-filter" @click="limpiarFiltros" class="w-full h-10 mt-5 flex justify-center items-center">
+                        <vs-button radius color="primary" type="border" icon-pack="feather" icon="icon-filter" @click="limpiarFiltros" class="w-full h-10 mt-5 flex justify-center items-center">
                         </vs-button>
                     </vx-tooltip>
                 </div>
@@ -69,7 +69,7 @@
         <vs-table stripe pagination max-items="25" search :data="juegosFiltrados" v-if="juegosFiltrados != undefined && juegosFiltrados.length>0">
             <template slot="header">
                 <vs-button color="primary" class="mr-2" type="border" icon-pack="feather" @click="$router.go(-1)" icon="icon-arrow-left">Volver</vs-button>
-                <vs-button @click="irCrearjuego('')" color="dark" type="filled">Crear juego</vs-button>
+                <vs-button @click="irCrearjuego('')" color="primary" type="filled">Crear juego</vs-button>
             </template>
             <template slot="thead">
                 <vs-th sort-key="nombre_juego">Juegos</vs-th>
@@ -114,20 +114,20 @@
                         </div>
                     </vs-td>
                     <vs-td :data="data[indextr].id" style="width: 150px;">
-                        <vx-tooltip style="display: inline-block;" text="Editar juego" position="top" color="success">
-                            <vs-button size="large" radius icon-pack="feather" icon="icon-edit" @click="irCrearjuego(data[indextr])" color="success" type="line"></vs-button>
+                        <vx-tooltip style="display: inline-block;" text="Editar juego" position="top" color="primary">
+                            <vs-button radius icon-pack="feather" icon="icon-edit" @click="irCrearjuego(data[indextr])" color="primary" type="border"></vs-button>
                         </vx-tooltip>
                         <vx-tooltip style="display: inline-block;" text="Previsualizar juego" position="top" color="primary">
-                            <vs-button size="large" radius icon-pack="feather" icon="icon-eye" @click="previsualizarJuego(data[indextr])" color="primary" type="line"></vs-button>
+                            <vs-button radius icon-pack="feather" icon="icon-eye" @click="previsualizarJuego(data[indextr])" color="primary" type="border"></vs-button>
                         </vx-tooltip>
                         <vx-tooltip style="display: inline-block;" text="Eliminar juego" position="top" color="danger">
-                            <vs-button size="large" radius icon-pack="feather" icon="icon-trash" @click="juegoElimin=data[indextr].id_juego; openConfirmEliminar();" color="danger" type="line"></vs-button>
+                            <vs-button radius icon-pack="feather" icon="icon-trash" @click="juegoElimin=data[indextr].id_juego; openConfirmEliminar();" color="danger" type="border"></vs-button>
                         </vx-tooltip>
-                        <vx-tooltip style="display: inline-block;" text="Copiar link de juego" position="top" color="warning">
-                            <vs-button size="large" radius icon-pack="feather" icon="icon-link" @click="copiarLink(data[indextr]);" color="warning" type="line"></vs-button>
+                        <vx-tooltip style="display: inline-block;" text="Copiar enlace del juego" position="top" color="primary">
+                            <vs-button radius icon-pack="feather" icon="icon-link" @click="copiarLink(data[indextr]);" color="primary" type="border"></vs-button>
                         </vx-tooltip>
                         <vx-tooltip style="display: inline-block;" text="Copiar juego a otra asignatura" position="top" color="primary">
-                            <vs-button size="large" radius icon-pack="feather" icon="icon-copy" @click="TransferirJuegos(data[indextr])" color="primary" type="line">
+                            <vs-button radius icon-pack="feather" icon="icon-copy" @click="TransferirJuegos(data[indextr])" color="primary" type="border">
                             </vs-button>
                         </vx-tooltip>
                     </vs-td>
@@ -147,7 +147,7 @@
             <vs-icon icon-pack="feather" icon="icon-inbox" size="50px" color="rgba(0,0,0,0.2)" class="mb-4"></vs-icon>
             <h4 class="mb-4 text-gray-600">Aún no hay juegos creados en esta categoría.</h4>
             <vs-button style="display:inline-block" color="primary" class="mr-2" type="border" @click="$router.go(-1)">Volver al inicio</vs-button>
-            <vs-button style="display:inline-block" @click="irCrearjuego('')" color="dark" type="filled">Crear el primer juego</vs-button>
+            <vs-button style="display:inline-block" @click="irCrearjuego('')" color="primary" type="filled">Crear el primer juego</vs-button>
         </div>
         <!------fin listado juegos--------->
     </vx-card>
@@ -404,14 +404,14 @@ export default {
                 var status = document.execCommand('copy');
                 if (!status) {
                     me.$vs.notify({
-                        text: 'Error al copiar el link',
+                        text: 'No se pudo copiar el enlace',
                         color: 'warning',
                         iconPack: 'feather',
                         icon: 'icon-alert-triangle'
                     })
                 } else {
                     me.$vs.notify({
-                        text: 'Link copiado',
+                        text: 'Enlace copiado',
                         color: 'success',
                         iconPack: 'feather',
                         icon: 'icon-check'

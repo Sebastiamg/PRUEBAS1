@@ -1,188 +1,111 @@
 <template>
-  <vx-card>
-    <div class="tareas-container">
-        <!-- Header simple -->
-        <div class="table-header-simple">
-            <!-- <h3>Tareas Pendientes</h3> -->
-            <span class="task-counter-simple">{{ listaTareas.length }} tareas</span>
-        </div>
-
-        <vs-table
-            max-items="15"
-            search
-            pagination
-            :data="listaTareas"
-            class="tabla-simple"
-        >
-            <!-- <template slot="header">
-                <h4>Lista de Tareas</h4>
-            </template> -->
-
-            <template slot="thead">
-                <vs-th sort-key="nombre" class="th-tarea">
-                    Tarea
-                </vs-th>
-                <vs-th sort-key="fecha_inicio" class="th-fechas">
-                    Fechas
-                </vs-th>
-                <vs-th class="text-center th-acciones">
-                    Acciones
-                </vs-th>
-            </template>
-
-            <template slot-scope="{data}">
-                <vs-tr
-                    :key="indextr"
-                    v-for="(tr, indextr) in data"
-                    :class="getRowClass(data[indextr])"
-                    class="tabla-row"
-                >
-                    <!-- Columna Tarea mejorada -->
-                    <vs-td :data="data[indextr].nombre" class="td-tarea">
-                        <div class="tarea-content">
-                            <!-- Nombre del archivo con icono -->
-                            <div class="tarea-header">
-                                <div class="flex items-center">
-                                    <div class="file-indicator" :class="hasAttachment(data[indextr]) ? 'has-file' : 'no-file'">
-                                        <feather-icon
-                                            :icon="hasAttachment(data[indextr]) ? 'PaperclipIcon' : 'FileTextIcon'"
-                                            svgClasses="w-4 h-4"
-                                        ></feather-icon>
-                                    </div>
-                                    <div class="archivo-info">
-                                        <div>
-                                            <span class="etiqueta">Archivo:</span>
-                                            <span class="archivo-nombre">
-                                                {{ data[indextr].nombre || 'No hay archivos subidos' }}
-                                            </span>
-                                        </div>
-                                        <!-- Link de descarga integrado -->
-                                        <a
-                                            v-if="hasAttachment(data[indextr])"
-                                            :href="$data_url+'tareas/'+data[indextr].url"
-                                            target="_blank"
-                                            class="download-link-inline"
-                                        >
-                                            <feather-icon icon="DownloadIcon" svgClasses="w-3 h-3 mr-1"></feather-icon>
-                                            Descargar
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Descripción simple -->
-                            <div class="descripcion-simple">
-                                <span class="etiqueta">Descripción:</span>
-                                {{ data[indextr].descripcion || 'Sin descripción' }}
-                            </div>
-                        </div>
-                    </vs-td>
-
-                    <!-- Columna Fechas mejorada -->
-                    <vs-td :data="data[indextr].fecha_inicio" class="td-fechas">
-                        <div class="fechas-content">
-                            <div class="fecha-item fecha-inicio">
-                                <feather-icon icon="PlayIcon" svgClasses="w-3 h-3 mr-1 text-green-500"></feather-icon>
-                                <span class="fecha-label">Inicio:</span>
-                                <span class="fecha-valor">{{ formatDate(data[indextr].fecha_inicio) }}</span>
-                            </div>
-                            <div class="fecha-item fecha-entrega">
-                                <feather-icon icon="FlagIcon" svgClasses="w-3 h-3 mr-1 text-red-500"></feather-icon>
-                                <span class="fecha-label">Entrega:</span>
-                                <span class="fecha-valor" :class="getDateClass(data[indextr].fecha_final)">
-                                    {{ formatDate(data[indextr].fecha_final) }}
-                                </span>
-                            </div>
-                        </div>
-                    </vs-td>
-
-                    <!-- Columna Acciones mejorada -->
-                    <vs-td :data="tr.idtarea" class="text-center td-acciones">
-                        <div class="acciones-content">
-                            <vs-button
-                                color="primary"
-                                type="filled"
-                                size="small"
-                                @click="realizar(tr)"
-                                class="btn-enviar"
-                            >
-                                <feather-icon icon="SendIcon" svgClasses="w-4 h-4 mr-1"></feather-icon>
-                                Enviar
-                            </vs-button>
-                        </div>
-                    </vs-td>
-                </vs-tr>
-            </template>
-        </vs-table>
+  <div class="ce-lista">
+    <!-- Contador y buscador -->
+    <div class="ce-barra">
+      <vs-chip color="primary" transparent>{{ filtradas.length }} {{ filtradas.length === 1 ? 'tarea pendiente' : 'tareas pendientes' }}</vs-chip>
+      <vs-input v-if="listaTareas.length > 4" v-model="busqueda" class="ce-buscar" icon-pack="feather" icon="icon-search" placeholder="Buscar tarea…" aria-label="Buscar tarea" />
+      <ToggleVista v-if="listaTareas.length > 1" v-model="vista" clave="tareas-pendientes" class="ce-toggle" />
     </div>
-  </vx-card>
+
+    <!-- Cargando -->
+    <ul v-if="cargando" class="ce-items" :class="{ 'ce-en-grilla': vista === 'cuadricula' }" aria-busy="true" aria-label="Cargando tareas">
+      <li v-for="n in 3" :key="'sk' + n">
+        <vx-card class="ce-item ce-esqueleto">
+          <span class="ce-sk ce-sk-icono"></span>
+          <span class="ce-item-cuerpo"><span class="ce-sk ce-sk-linea"></span><span class="ce-sk ce-sk-linea ce-sk-corta"></span></span>
+        </vx-card>
+      </li>
+    </ul>
+
+    <!-- Sin tareas -->
+    <vx-card v-else-if="!listaTareas.length" class="ce-vacio">
+      <feather-icon icon="CheckCircleIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-success" :style="estiloIcono('success')" />
+      <p class="ce-vacio-titulo">¡Estás al día!</p>
+      <p class="ce-vacio-texto">No tienes tareas pendientes en este curso.</p>
+    </vx-card>
+    <vx-card v-else-if="!filtradas.length" class="ce-vacio">
+      <feather-icon icon="SearchIcon" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full text-primary" :style="estiloIcono('primary')" />
+      <p class="ce-vacio-titulo">No hay tareas que coincidan</p>
+      <p class="ce-vacio-texto">Prueba con otra palabra.</p>
+    </vx-card>
+
+    <!-- Tareas: las que vencen primero, arriba -->
+    <ul v-else class="ce-items" :class="{ 'ce-en-grilla': vista === 'cuadricula' }" aria-label="Tareas pendientes">
+      <li v-for="(tr, i) in filtradas" :key="tr.idtarea || i">
+        <vx-card class="ce-item">
+          <feather-icon :icon="hasAttachment(tr) ? 'PaperclipIcon' : 'ClipboardIcon'" svgClasses="w-5 h-5" class="ce-icono p-3 inline-flex rounded-full" :class="'text-' + (estado(tr).color || 'primary')" :style="estiloIcono(estado(tr).color || 'primary')" />
+
+          <div class="ce-item-cuerpo">
+            <h3 class="ce-item-titulo">{{ tr.descripcion || tr.nombre || 'Tarea sin descripción' }}</h3>
+            <div class="ce-item-meta">
+              <vs-chip :color="estado(tr).color" :transparent="!!estado(tr).color">
+                <feather-icon :icon="estado(tr).icono" svgClasses="w-4 h-4" class="mr-1" /> {{ estado(tr).texto }}
+              </vs-chip>
+              <span class="ce-meta-fecha"><feather-icon icon="CalendarIcon" svgClasses="w-4 h-4" /> Entrega: <b>{{ formatDate(tr.fecha_final) }}</b></span>
+              <span v-if="tr.fecha_inicio" class="ce-meta-fecha ce-meta-sec">Desde {{ formatDate(tr.fecha_inicio) }}</span>
+            </div>
+            <div v-if="hasAttachment(tr)" class="ce-adjunto">
+              <vs-button color="primary" type="flat" size="small" icon-pack="feather" icon="icon-download" :href="$data_url + 'tareas/' + tr.url" target="_blank" :title="'Descargar ' + tr.nombre">{{ truncateText(tr.nombre, 40) || 'Descargar archivo' }}</vs-button>
+            </div>
+          </div>
+
+          <vs-button class="ce-item-btn" color="primary" icon-pack="feather" icon="icon-send" @click="realizar(tr)">Entregar</vs-button>
+        </vx-card>
+      </li>
+    </ul>
+  </div>
 </template>
 
 <script>
 import Vue from 'vue'
 import axios from 'axios'
-import vSelect from 'vue-select'
-import 'vue-select/dist/vue-select.css';
-import Datepicker from 'vuejs-datepicker';
-import flatPickr from 'vue-flatpickr-component';
-import 'flatpickr/dist/flatpickr.css';
+import ToggleVista from '@/views/estudiantes/componentes/ToggleVista.vue'
 Vue.use(axios)
 export default {
-    components: {
-        'v-select': vSelect,
-        Datepicker,
-        flatPickr
-    },
+    components: { ToggleVista },
     data() {
         return {
-            configdateTimePicker: {
-                enableTime: true,
-                dateFormat: 'Y-m-d H:i:s'
-            },
-            datei: null,
-            datef: null,
-            activePrompt: false,
-            activePrompt2: false,
+            vista: 'lista',
             listaTareas: [],
-            listaContenido: [],
             usuario: [],
-            tarea: {},
-            idcurso: ''
+            idcurso: '',
+            cargando: true,
+            busqueda: '',
         }
     },
     computed: {
-        validName() {
-            return (this.valMultipe.value1.length > 0 && this.valMultipe.value2.length > 0)
-        }
+        // ordena por fecha de entrega (las más cercanas primero) y filtra por texto
+        filtradas() {
+            const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+            const q = norm(this.busqueda).trim()
+            let l = this.listaTareas.slice().sort((a, b) => this.parseFecha(a.fecha_final) - this.parseFecha(b.fecha_final))
+            if (q) l = l.filter(t => norm([t.nombre, t.descripcion].join(' ')).includes(q))
+            return l
+        },
     },
     created() {
         this.usuario = JSON.parse(localStorage.getItem('usuario'));
         this.idcurso = localStorage.getItem('idcurso')
     },
     mounted() {
+        if (!this.idcurso) { this.$router.replace('/estudiante/cursos'); return } // recarga directa sin curso elegido
         this.getTareas();
     },
     methods: {
         getTareas(id) {
             let me = this;
-            console.log('pendientes')
-            me.$vs.loading({
-                color: '#046AE7'
-            })
+            me.cargando = true
             var url = this.$server_url+"tareaEstudiantePendiente?idcurso=" + me.idcurso + "&idusuario=" + me.usuario.idusuario;
             this.$http.get(url).then(function (response) {
-                    var respuesta = response.data;
-                    //console.log(respuesta);
                     me.listaTareas = response.data || [];
-                    me.$vs.loading.close()
+                    me.cargando = false
                 })
                 .catch(function (error) {
                     me.listaTareas = [];
-                    me.$vs.loading.close()
+                    me.cargando = false
                 });
         },
         realizar(item){
-            console.log(item)
             localStorage.idtarea = item.idtarea;
             localStorage.nombre = item.nombre;
             localStorage.url = item.url;
@@ -200,448 +123,94 @@ export default {
             localStorage.fecha_final = item.fecha_final;
             this.$router.push('/estudiante/foro');
         },
-        // Métodos auxiliares para mejorar la tabla
         hasAttachment(tarea) {
-            return tarea && tarea.url && tarea.url.trim() !== '';
+            return !!(tarea && tarea.url && String(tarea.url).trim() !== '' && tarea.url !== 'null');
         },
         truncateText(text, maxLength) {
             if (!text) return '';
             if (text.length <= maxLength) return text;
             return text.substring(0, maxLength) + '...';
         },
+        // "2024-05-01 10:00:00" -> Date (también en Safari)
+        parseFecha(s) {
+            if (!s) return new Date(NaN)
+            return new Date(String(s).replace(' ', 'T'))
+        },
         formatDate(dateString) {
-            if (!dateString) return '';
+            if (!dateString) return 'Sin fecha';
             try {
-                const date = new Date(dateString);
-                return date.toLocaleDateString('es-ES', {
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric'
-                });
+                const date = this.parseFecha(dateString);
+                if (isNaN(date)) return dateString
+                return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
             } catch (error) {
                 return dateString;
             }
         },
-        getRowClass(tarea) {
-            const now = new Date();
-            const endDate = new Date(tarea.fecha_final);
-            const diffDays = Math.ceil((endDate - now) / (1000 * 60 * 60 * 24));
-
-            if (diffDays <= 1) return 'row-urgent';
-            if (diffDays <= 3) return 'row-warning';
-            return 'row-normal';
+        // fondo suave del ícono, como las tarjetas de estadísticas de Vuexy
+        estiloIcono(color) {
+            return { background: 'rgba(var(--vs-' + color + '),.15)' }
         },
-        getPriorityClass(tarea) {
-            const now = new Date();
-            const endDate = new Date(tarea.fecha_final);
-            const diffDays = Math.ceil((endDate - now) / (1000 * 60 * 60 * 24));
-
-            if (diffDays <= 1) return 'priority-high';
-            if (diffDays <= 3) return 'priority-medium';
-            return 'priority-low';
+        // estado según el tiempo que falta: venció / vence hoy / pronto / a tiempo
+        estado(tarea) {
+            const fin = this.parseFecha(tarea.fecha_final)
+            if (isNaN(fin)) return { nivel: 'ok', color: null, icono: 'ClockIcon', texto: 'Sin fecha límite' }
+            const ms = fin - new Date()
+            const horas = ms / 36e5
+            const dias = Math.ceil(ms / 864e5)
+            if (ms <= 0) return { nivel: 'alta', color: 'danger', icono: 'AlertTriangleIcon', texto: 'Venció' }
+            if (horas <= 24) return { nivel: 'alta', color: 'danger', icono: 'AlertCircleIcon', texto: horas < 1 ? 'Vence en menos de 1 hora' : 'Vence hoy' }
+            if (dias <= 3) return { nivel: 'media', color: 'warning', icono: 'ClockIcon', texto: 'Vence en ' + dias + ' días' }
+            return { nivel: 'ok', color: 'success', icono: 'ClockIcon', texto: 'Vence en ' + dias + ' días' }
         },
-        getPriorityText(tarea) {
-            const now = new Date();
-            const endDate = new Date(tarea.fecha_final);
-            const diffDays = Math.ceil((endDate - now) / (1000 * 60 * 60 * 24));
-
-            if (diffDays <= 0) return 'Vencida';
-            if (diffDays <= 1) return 'Urgente';
-            if (diffDays <= 3) return 'Próxima';
-            return 'Normal';
-        },
-        getDateClass(dateString) {
-            const now = new Date();
-            const endDate = new Date(dateString);
-            const diffDays = Math.ceil((endDate - now) / (1000 * 60 * 60 * 24));
-
-            if (diffDays <= 1) return 'fecha-urgente';
-            if (diffDays <= 3) return 'fecha-advertencia';
-            return 'fecha-normal';
-        },
-        getTimeRemaining(dateString) {
-            if (!dateString) return 'Sin fecha';
-
-            const now = new Date();
-            const endDate = new Date(dateString);
-            const diffMs = endDate - now;
-
-            if (diffMs <= 0) return 'Vencida';
-
-            const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-            const diffHours = Math.ceil(diffMs / (1000 * 60 * 60));
-
-            if (diffDays >= 1) {
-                return `${diffDays} día${diffDays > 1 ? 's' : ''}`;
-            } else {
-                return `${diffHours} hora${diffHours > 1 ? 's' : ''}`;
-            }
-        },
-        getTimeClass(tarea) {
-            const now = new Date();
-            const endDate = new Date(tarea.fecha_final);
-            const diffDays = Math.ceil((endDate - now) / (1000 * 60 * 60 * 24));
-
-            if (diffDays <= 1) return 'tiempo-urgente';
-            if (diffDays <= 3) return 'tiempo-advertencia';
-            return 'tiempo-normal';
-        },
-        getProgressClass(tarea) {
-            const now = new Date();
-            const endDate = new Date(tarea.fecha_final);
-            const diffDays = Math.ceil((endDate - now) / (1000 * 60 * 60 * 24));
-
-            if (diffDays <= 1) return 'progress-red';
-            if (diffDays <= 3) return 'progress-yellow';
-            return 'progress-green';
-        },
-        getProgressWidth(tarea) {
-            if (!tarea.fecha_inicio || !tarea.fecha_final) return 0;
-
-            const now = new Date();
-            const start = new Date(tarea.fecha_inicio);
-            const end = new Date(tarea.fecha_final);
-
-            const totalTime = end - start;
-            const elapsedTime = now - start;
-
-            if (elapsedTime <= 0) return 0;
-            if (elapsedTime >= totalTime) return 100;
-
-            return Math.round((elapsedTime / totalTime) * 100);
-        }
     },
 }
 </script>
 
 <style scoped>
-/* Contenedor principal */
-.tareas-container {
-    padding: 20px;
-    background: white;
-}
+/* Solo acomodo (flex/grid/espaciado); el aspecto lo ponen los componentes Vuexy */
+.ce-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.ce-buscar { width: 280px; max-width: 100%; }
+.ce-toggle { margin-left: auto; }
+.ce-items { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ce-item { margin: 0; }
+.ce-item >>> .vx-card__body { display: flex; align-items: center; gap: 14px; height: 100%; padding: 14px 16px; }
+.ce-icono { flex-shrink: 0; }
+.ce-item-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ce-item-titulo { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.95rem; font-weight: 600; line-height: 1.35; }
+.ce-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.ce-meta-fecha { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; opacity: 0.8; }
+.ce-adjunto { max-width: 100%; }
+.ce-item-btn { flex-shrink: 0; }
 
-/* Header simple */
-.table-header-simple {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-    padding: 15px 0;
-    border-bottom: 1px solid #e5e7eb;
-}
+.ce-vacio { text-align: center; }
+.ce-vacio >>> .vx-card__body { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 16px; }
+.ce-vacio-titulo { margin: 0; font-size: 1rem; font-weight: 600; }
+.ce-vacio-texto { margin: 0; max-width: 420px; font-size: 0.875rem; opacity: 0.75; }
 
-.table-header-simple h3 {
-    font-size: 20px;
-    font-weight: 600;
-    color: #374151;
-    margin: 0;
-}
-
-.task-counter-simple {
-    background: #f3f4f6;
-    color: #6b7280;
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 500;
-}
-
-/* Tabla simple */
-.tabla-simple {
-    background: white;
-    border-radius: 8px;
-    overflow: hidden;
-    border: 1px solid #e5e7eb;
-}
-
-/* Headers de columnas */
-.th-tarea { width: 50%; }
-.th-fechas { width: 30%; }
-.th-acciones { width: 20%; }
-
-/* Filas de la tabla */
-.tabla-row {
-    border-bottom: 1px solid #f3f4f6;
-}
-
-.row-urgent {
-    border-left: 3px solid #ef4444;
-}
-
-.row-warning {
-    border-left: 3px solid #f59e0b;
-}
-
-.row-normal {
-    border-left: 3px solid #10b981;
-}
-
-/* Columna Tarea */
-.td-tarea {
-    padding: 16px !important;
-}
-
-.tarea-content {
-    max-width: 100%;
-}
-
-.tarea-header {
-    margin-bottom: 10px;
-}
-
-.archivo-info {
-    flex: 1;
-    margin-left: 10px;
-}
-
-.archivo-nombre {
-    font-size: 15px;
-    font-weight: 600;
-    color: #111827;
-    margin: 0 0 4px 0;
-    line-height: 1.3;
-}
-
-.etiqueta {
-    font-weight: 600;
-    color: #6b7280;
-    margin-right: 8px;
-}
-
-.download-link-inline {
-    display: inline-flex;
-    align-items: center;
-    color: #3b82f6;
-    font-size: 11px;
-    text-decoration: none;
-    font-weight: 500;
-    transition: all 0.2s;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background-color: rgba(59, 130, 246, 0.1);
-}
-
-.download-link-inline:hover {
-    color: #1d4ed8;
-    background-color: rgba(59, 130, 246, 0.2);
-}
-
-.descripcion-simple {
-    color: #6b7280;
-    font-size: 13px;
-    line-height: 1.4;
-    margin-top: 8px;
-    padding: 8px 0;
-    border-top: 1px solid #f3f4f6;
-    font-style: italic;
-}
-
-.file-indicator {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.file-indicator.has-file {
-    background-color: #dbeafe;
-    color: #2563eb;
-    border: 1px solid #bfdbfe;
-}
-
-.file-indicator.no-file {
-    background-color: #f9fafb;
-    color: #6b7280;
-    border: 1px solid #e5e7eb;
-}
-
-/* Columna Fechas */
-.td-fechas {
-    padding: 16px !important;
-}
-
-.fechas-content {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.fecha-item {
-    display: flex;
-    align-items: center;
-    font-size: 12px;
-}
-
-.fecha-label {
-    color: #6b7280;
-    margin-right: 4px;
-    font-weight: 500;
-}
-
-.fecha-valor {
-    font-weight: 600;
-    color: #111827;
-}
-
-.fecha-urgente {
-    color: #dc2626 !important;
-    font-weight: 700 !important;
-}
-
-.fecha-advertencia {
-    color: #d97706 !important;
-    font-weight: 600 !important;
-}
-
-.fecha-normal {
-    color: #059669 !important;
-}
-
-/* Columna Acciones */
-.td-acciones {
-    padding: 16px !important;
-}
-
-.acciones-content {
-    display: flex;
-    justify-content: center;
-}
-
-.btn-enviar {
-    transition: all 0.3s ease;
-    font-weight: 600;
-    border-radius: 8px;
-}
-
-.btn-enviar:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
-}
-
-/* Animaciones */
-@keyframes pulse {
-    0%, 100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.5;
-    }
-}
-
-/* Utilidades */
-.flex {
-    display: flex;
-}
-
-.items-center {
-    align-items: center;
-}
-
-.justify-between {
-    justify-content: space-between;
-}
-
-.mb-4 {
-    margin-bottom: 16px;
-}
-
-.ml-3 {
-    margin-left: 12px;
-}
-
-.mr-1 {
-    margin-right: 4px;
-}
-
-.mr-2 {
-    margin-right: 8px;
-}
-
-.mr-3 {
-    margin-right: 12px;
-}
-
-.w-3 {
-    width: 12px;
-}
-
-.w-4 {
-    width: 16px;
-}
-
-.w-5 {
-    width: 20px;
-}
-
-.w-6 {
-    width: 24px;
-}
-
-.h-3 {
-    height: 12px;
-}
-
-.h-4 {
-    height: 16px;
-}
-
-.h-5 {
-    height: 20px;
-}
-
-.h-6 {
-    height: 24px;
-}
-
-.text-center {
-    text-align: center;
-}
-
-.text-green-500 {
-    color: #10b981;
-}
-
-.text-red-500 {
-    color: #ef4444;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-    .tareas-container {
-        padding: 10px;
-    }
-
-    .table-header {
-        padding: 15px;
-    }
-
-    .title-gradient {
-        font-size: 20px;
-    }
-
-    .tarea-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 8px;
-    }
-
-    .fechas-content {
-        gap: 4px;
-    }
-
-    .th-tarea { width: 55%; }
-    .th-fechas { width: 30%; }
-    .th-acciones { width: 15%; }
-}
-
+/* Vista en cuadrícula: tarjetas verticales */
+.ce-en-grilla { display: grid; grid-template-columns: 1fr; gap: 20px; }
+.ce-en-grilla > li { display: flex; }
+.ce-en-grilla .ce-item { flex: 1; }
+.ce-en-grilla .ce-item >>> .vx-card__body { flex-direction: column; align-items: stretch; gap: 12px; }
+.ce-en-grilla .ce-icono { align-self: flex-start; }
+.ce-en-grilla .ce-item-cuerpo { flex: 1 1 auto; }
+.ce-en-grilla .ce-item-btn { width: 100%; margin-top: auto; }
+@media (min-width: 700px) { .ce-en-grilla { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1280px) { .ce-en-grilla { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 640px) {
-    .btn-enviar {
-        padding: 8px 12px;
-        font-size: 12px;
-    }
+  .ce-item >>> .vx-card__body { flex-wrap: wrap; }
+  .ce-item-cuerpo { flex-basis: calc(100% - 60px); }
+  .ce-item-btn { width: 100%; }
+  .ce-meta-sec { display: none; }
 }
+
+/* Esqueletos de carga */
+.ce-esqueleto { pointer-events: none; }
+.ce-sk { display: block; background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%); background-size: 200% 100%; border-radius: 8px; animation: ce-brillo 1.4s ease-in-out infinite; }
+.ce-sk-icono { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; }
+.ce-sk-linea { height: 14px; width: 70%; }
+.ce-sk-corta { width: 45%; margin-top: 8px; }
+@keyframes ce-brillo { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .ce-sk { animation: none; } }
+body.theme-dark .ce-sk { background: linear-gradient(90deg, #1b2252 25%, #262e63 50%, #1b2252 75%); background-size: 200% 100%; }
 </style>

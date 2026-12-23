@@ -24,7 +24,7 @@
             </div>
             <div class="vx-row mb-6">
                 <div class="vx-col sm:w-1/3 w-full">
-                    <b>Cedula</b>
+                    <b>Cédula</b>
                 </div>
                 <div class="vx-col sm:w-2/3 w-full">
                     {{estudiante.cedula}}
@@ -74,14 +74,14 @@
                 <div class="vx-col sm:w-1/2 w-full">
                 </div>
                 <div class="vx-col sm:w-1/2 w-full">
-                    <vs-button class="mr-2" color="success" @click="acceptAlert()">Guardar</vs-button>
+                    <vs-button class="mr-2" color="primary" @click="acceptAlert()">Guardar</vs-button>
                 </div>
             </div>
             <!-- </div>
         </vs-prompt> -->
         </vs-popup>
     </div>
-    <vs-table max-items="10" search pagination :data="respuestas">
+    <vs-table max-items="10" search pagination no-data-text="No hay entregas para mostrar" :data="respuestas">
         <template slot="thead">
             <vs-th>Nombres</vs-th>
             <vs-th>Archivo Entregado</vs-th>
@@ -101,11 +101,7 @@
                             <p class="feed-author font-semibold">{{data[indextr].nombres}} {{data[indextr].apellidos}}</p>
                             <span class="flex items-center">
                                 <small>{{data[indextr].email}}</small>
-                                <span class="ml-1 feather-icon select-none relative">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check h-3 w-3 bg-primary rounded-full text-white">
-                                        <polyline points="20 6 9 17 4 12"></polyline>
-                                    </svg>
-                                </span>
+                                <feather-icon icon="CheckIcon" svgClasses="h-3 w-3 bg-primary rounded-full text-white" class="ml-1" />
                             </span>
                             <span class="flex items-center">
                                 <small>{{data[indextr].cedula}}</small>
@@ -124,7 +120,7 @@
                 </vs-td>
                 <vs-td :data="tr">
                     <div class="flex">
-                        <vs-button type="border" class="mr-2" color="success" @click="calificar(tr)">Calificar</vs-button>
+                        <vs-button type="border" class="mr-2" color="primary" @click="calificar(tr)">Calificar</vs-button>
 
                         <vs-button type="border" class="mr-2" color="danger" @click="quitar(tr)">Devolver Tarea</vs-button>
                     </div>

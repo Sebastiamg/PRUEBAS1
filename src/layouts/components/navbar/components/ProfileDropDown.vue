@@ -14,7 +14,7 @@
 
         <div class="con-img ml-3">
             <img v-if="usuario.foto_user == 'default.png' " key="onlineImg" :src="activeUserInfo.photoURL" alt="user-img" width="40" height="40" class="rounded-full shadow-md cursor-pointer block" />
-            <img v-else key="onlineImg" :src="$data_url+'archivos/'+'perfil/'+usuario.foto_user" alt="user-img" width="40" height="40" class="rounded-full shadow-md cursor-pointer block" />
+            <img v-else key="onlineImg" :src="$data_url+'archivos/'+'perfil/'+usuario.foto_user" @error="$event.target.onerror = null; $event.target.src = activeUserInfo.photoURL" alt="user-img" width="40" height="40" class="rounded-full shadow-md cursor-pointer block" />
         </div>
 
         <vs-dropdown-menu class="vx-navbar-dropdown">

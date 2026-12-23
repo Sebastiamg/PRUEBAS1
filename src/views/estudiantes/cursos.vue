@@ -1,117 +1,116 @@
 <template>
-<div id="knowledge-base-category-page">
-    <vs-popup title="Seleccione su institución" :active.sync="popupActive">
-        <p class="mb-6">Por favor seleccione la institución a la que pertenece antes de continuar.</p>
+<div id="knowledge-base-category-page" class="ce-pagina">
+    <!-- Institución (obligatoria si aún no tiene) -->
+    <vs-popup class="ce-popup" title="Seleccione su institución" :active.sync="popupActive">
+        <p class="ce-popup-texto">Por favor seleccione la institución a la que pertenece antes de continuar.</p>
         Ciudad:
         <v-select class="w-full mb-6" :options="ciudades" v-model="ciudad" @input="verInstCiudad()" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
         Institución:
         <v-select class="w-full mb-6" :options="instituciones" v-model="institucion" :dir="$vs.rtl ? 'rtl' : 'ltr'" />
-        <vs-button class="w-full mt-4 mb-1" @click="asignarInstitucion()" color="success" type="filled">Guardar</vs-button>
-    </vs-popup>
-    <vs-button @click="activePrompt = true" color="dark" type="relief">Agregar Curso</vs-button>
-    <vs-prompt title="Agregar Codigo" @cancel="idlibro=''" @accept="acceptAlert" @close="close" acceptText="Aceptar" cancelText="Cancelar" :active.sync="activePrompt">
-      <div class="con-exemple-prompt">
-        <vs-alert active="true" color="success">
-            Ingresa el código del curso.
-        </vs-alert>
-        <br>
-        <vs-input icon-after="true" class="mt-4 w-full" icon="code" label-placeholder="eJz0xExx" v-model="codigo" />
-      </div>
-    </vs-prompt>
-    <div class="vx-row mt-4 match-height">
-        <div class="vx-col w-full sm:w-1/2 md:w-1/3 mb-base" v-for="(section,index) in cursos" :key="index">
-          <vx-card :title="section.cursos.nombre" :style="pendientesPorCurso[section.cursos.idcurso] > 0 ? 'border:2px solid #fbbf24; border-radius:8px;' : ''">
-              <div v-if="pendientesPorCurso[section.cursos.idcurso] > 0" style="display:flex; align-items:center; gap:6px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; font-size:12px; font-weight:600; padding:6px 10px; border-radius:999px; width:fit-content; margin-bottom:10px;">
-                <vs-icon icon="assignment_late" size="14px" color="#d97706"></vs-icon>
-                {{ pendientesPorCurso[section.cursos.idcurso] }} tarea{{ pendientesPorCurso[section.cursos.idcurso] == 1 ? '' : 's' }} pendiente{{ pendientesPorCurso[section.cursos.idcurso] == 1 ? '' : 's' }}
-              </div>
-              <p class="text-center">
-                  <img src="@/assets/images/pages/graphic-1.png" alt="graphic" width="100" class="mx-auto">
-              </p>
-              <vs-list>
-                  <vs-list-item v-if="section.docente.length > 0" icon-pack="feather" icon="icon-check" title="Docente" :subtitle="section.docente[0].docente"></vs-list-item>
-                  <vs-list-item icon-pack="feather" icon="icon-check" title="Área" :subtitle="section.cursos.seccion"></vs-list-item>
-                  <vs-list-item icon-pack="feather" icon="icon-check" title="Paralelo" :subtitle="section.cursos.aula"></vs-list-item>
-                  <vs-list-item icon-pack="feather" icon="icon-check" title="Código" :subtitle="section.cursos.codigo"></vs-list-item>
-                  <vs-list-item icon-pack="feather" icon="icon-check" title="Actualizado" :subtitle="section.cursos.updated_at"></vs-list-item>
-              </vs-list>
-              <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <vs-button @click="getIfNecesidadEducativa(section.cursos.codigo);showModal = true; tmpSeccion= section.cursos;abrirCurso(section.cursos);" color="primary" type="border">Ver contenido</vs-button>
-                <vs-button v-if="pendientesPorCurso[section.cursos.idcurso] > 0" @click="verClase(section.cursos)" color="#d97706" type="filled" icon-pack="feather" icon="icon-alert-circle">Ver tareas pendientes</vs-button>
-              </div>
-          </vx-card>
+        <div class="ce-popup-botones">
+            <vs-button color="primary" icon-pack="feather" icon="icon-check" @click="asignarInstitucion()">Guardar institución</vs-button>
         </div>
+    </vs-popup>
+
+    <!-- Unirme a un curso con código -->
+    <vs-popup class="ce-popup ce-popup-estrecho" title="Unirme a un curso" :active.sync="activePrompt">
+        <p class="ce-popup-texto">Escribe el código que te dio tu docente.</p>
+        <vs-input ref="campoCodigoCurso" v-model.trim="codigo" class="w-full" label="Código del curso" placeholder="Ej.: eJz0xExx"
+            autocomplete="off" spellcheck="false" :danger="!!errorCodigo" :danger-text="errorCodigo" val-icon-danger="error" @input="errorCodigo = ''" @keyup.enter="acceptAlert" />
+        <div class="ce-popup-botones">
+            <vs-button color="primary" type="border" :disabled="uniendo" @click="cerrarUnirme">Cancelar</vs-button>
+            <vs-button color="primary" :disabled="uniendo" @click="acceptAlert">{{ uniendo ? 'Uniéndome…' : 'Unirme al curso' }}</vs-button>
+        </div>
+    </vs-popup>
+
+    <encabezado-curso titulo="Mis cursos" :subtitulo="subtituloCursos" icono="BookOpenIcon" color="azul" regresar-a="/home" :con-regresar="false">
+        <vs-button color="primary" icon-pack="feather" icon="icon-plus" @click="activePrompt = true">Unirme a un curso</vs-button>
+    </encabezado-curso>
+
+    <!-- Buscador (solo si hay varios cursos) -->
+    <div v-if="cursos.length > 1" class="ce-barra">
+        <vs-input v-if="cursos.length > 6" v-model="busqueda" class="ce-buscar" icon-pack="feather" icon="icon-search" placeholder="Buscar curso o docente…" aria-label="Buscar curso" />
+        <ToggleVista v-model="vista" clave="cursos" class="ce-toggle" />
     </div>
-    <!-- <button id="show-modal" @click="showModal = true">Show Modal</button> -->
-    <!-- use the modal component, pass in the prop -->
-    <div v-if="showModal" @close="showModal = false">
-        <transition name="modal">
-            <div class="modal-mask">
-                <div class="modal-wrapper">
-                    <div class="modal-container">
 
-                        <div class="modal-header">
-                            <slot name="header">
-                                <b>¿Qué contenido desea visualizar?</b>
-                            </slot>
-                        </div>
+    <!-- Cargando -->
+    <ul v-if="cargando && !cursos.length" class="ce-grid" :class="{ 'ce-lista': vista === 'lista' }" aria-busy="true" aria-label="Cargando cursos">
+        <li v-for="n in 3" :key="'sk' + n">
+            <vx-card class="ce-tarjeta ce-esqueleto">
+                <span class="ce-sk ce-sk-icono"></span><span class="ce-sk ce-sk-linea"></span><span class="ce-sk ce-sk-linea ce-sk-corta"></span><span class="ce-sk ce-sk-boton"></span>
+            </vx-card>
+        </li>
+    </ul>
 
-                        <div class="modal-body">
-                            <slot name="body">
-                                <div class="text-center">
-                                    <div class="m-3 p-2 btn-opciones" type="border" @click="verClase(tmpSeccion)">
-                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/tareas.png'" width="100" height="110px" alt=""></p>
-                                        <p><b>Mis tareas</b> </p>
-                                    </div>
-                                    <div class="m-3 p-2 btn-opciones" type="border" @click="verProyectos(tmpSeccion)">
-                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/proyectos.png'" width="100" height="110px" alt=""></p>
-                                        <p><b>Proyectos</b> </p>
-                                    </div>
-                                    <div class="m-3 p-2 btn-opciones" type="border" @click="verForo(tmpSeccion)">
-                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/foro.png'" width="100" height="110px" alt=""></p>
-                                        <p><b>Foros</b> </p>
-                                    </div>
-                                    <div class="m-3 p-2 btn-opciones" type="border" @click="verMaterial(tmpSeccion)">
-                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/material.png'" width="100" height="110px" alt=""></p>
-                                        <p><b>Material de apoyo</b> </p>
-                                    </div>
-                                    <div class="m-3 p-2 btn-opciones" type="border" @click="verEvaluaciones(tmpSeccion)">
-                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/evaluacion.png'" width="100" height="110px" alt=""></p>
-                                        <p><b>Evaluaciones</b> </p>
-                                    </div>
-                                    <div class="m-3 p-2 btn-opciones" type="border" @click="verJuegos(tmpSeccion)">
-                                        <p><img :src="$data_url+'archivos/upload/iconos/estudiante-curso/juegos.png'" width="100" height="110px" alt=""></p>
-                                        <p><b>Zona de diversión</b> </p>
-                                    </div>
-                                    <div class="m-3 p-2 btn-opciones" type="border" @click="$router.push('/estudiante/fichas')">
-                                        <p><img src="@/assets/images/libro/ficha.png" width="100" height="110px" alt=""></p>
-                                        <p><b>Fichas</b> </p>
-                                    </div>
-                                    <div v-if="simulador > 0" class="m-3 p-2 btn-opciones" type="border" @click="$router.push('/simulador/estudiante')">
-                                        <p><img src="@/assets/images/glosario/simulacion.png" width="100" height="110px" alt=""></p>
-                                        <p><b>Simulador</b> </p>
-                                    </div>
-                                    <div  v-if="ifHaveNecesidad" class="m-3 p-2 btn-opciones" @click="$router.push('/estudiante/necesidades-educativas')" type="border">
-                                      <p><img src="@/assets/images/home/docenteHome/neet.png" width="100" height="110px" alt=""></p>
-                                      <p><b>Necesidades Educativas</b> </p>
-                                  </div>
-                                </div>
-                            </slot>
-                        </div>
+    <!-- Sin cursos -->
+    <vx-card v-else-if="!cursos.length" class="ce-vacio">
+        <feather-icon icon="BookOpenIcon" svgClasses="w-6 h-6" class="ce-vacio-icono p-3 inline-flex rounded-full text-primary" :style="estiloIcono('primary')" />
+        <p class="ce-vacio-titulo">Todavía no estás en ningún curso</p>
+        <p class="ce-vacio-texto">Pide a tu docente el código del curso, toca «Unirme a un curso» y escríbelo.</p>
+        <vs-button color="primary" icon-pack="feather" icon="icon-plus" @click="activePrompt = true">Unirme a un curso</vs-button>
+    </vx-card>
 
-                        <div class="modal-footer">
-                            <slot name="footer">
-                                <vs-button style="margin-top:-5px" class="modal-default-button" color="danger" @click="showModal = false">
-                                    Cerrar
-                                </vs-button>
-                            </slot>
-                        </div>
+    <vx-card v-else-if="!cursosFiltrados.length" class="ce-vacio">
+        <feather-icon icon="SearchIcon" svgClasses="w-6 h-6" class="ce-vacio-icono p-3 inline-flex rounded-full text-primary" :style="estiloIcono('primary')" />
+        <p class="ce-vacio-titulo">No encontramos ese curso</p>
+        <p class="ce-vacio-texto">Revisa cómo lo escribiste o borra la búsqueda.</p>
+    </vx-card>
+
+    <!-- Cursos -->
+    <ul v-else class="ce-grid" :class="{ 'ce-lista': vista === 'lista' }" aria-label="Mis cursos">
+        <li v-for="(section, index) in cursosFiltrados" :key="index">
+            <vx-card class="ce-tarjeta">
+                <div class="ce-tarjeta-cab">
+                    <feather-icon icon="BookOpenIcon" svgClasses="w-5 h-5" class="ce-icono p-3 inline-flex rounded-full text-primary" :style="estiloIcono('primary')" />
+                    <div class="ce-tarjeta-texto">
+                        <h3 class="ce-nombre">{{ section.cursos.nombre }} <span v-if="section.cursos.aula" class="ce-paralelo">· {{ section.cursos.aula }}</span></h3>
+                        <p class="ce-area" :title="section.cursos.seccion">{{ section.cursos.seccion }}</p>
                     </div>
                 </div>
-            </div>
-        </transition>
-    </div>
 
+                <p v-if="section.docente.length > 0" class="ce-docente"><feather-icon icon="UserIcon" svgClasses="w-4 h-4" /> Docente: <b>{{ section.docente[0].docente }}</b></p>
+
+                <div class="ce-estado">
+                    <vs-chip v-if="pendientes(section) > 0" color="warning" transparent>
+                        <feather-icon icon="AlertCircleIcon" svgClasses="w-4 h-4" class="mr-1" />
+                        {{ pendientes(section) }} tarea{{ pendientes(section) == 1 ? '' : 's' }} pendiente{{ pendientes(section) == 1 ? '' : 's' }}
+                    </vs-chip>
+                    <vs-chip v-else-if="pendientesPorCurso[section.cursos.idcurso] === 0" color="success" transparent>
+                        <feather-icon icon="CheckCircleIcon" svgClasses="w-4 h-4" class="mr-1" /> Sin tareas pendientes
+                    </vs-chip>
+                    <span v-else class="ce-sk ce-sk-chip" aria-label="Cargando tareas pendientes"></span>
+                </div>
+
+                <vs-chip class="ce-codigo">Código: <b class="ml-1">{{ section.cursos.codigo }}</b></vs-chip>
+                <p v-if="section.cursos.updated_at" class="ce-fecha">Actualizado {{ fechaCorta(section.cursos.updated_at) }}</p>
+
+                <div class="ce-acciones">
+                    <vs-button class="ce-btn-ver" color="primary" icon-pack="feather" icon="icon-arrow-right" icon-after
+                        @mouseenter="precargarConteos(section.cursos)" @focus="precargarConteos(section.cursos)" @mouseleave="cancelarPrecarga" @touchstart="cargarConteos(section.cursos)"
+                        @click="getIfNecesidadEducativa(section.cursos.codigo);showModal = true; tmpSeccion= section.cursos;abrirCurso(section.cursos);">
+                        Ver contenido
+                    </vs-button>
+                </div>
+            </vx-card>
+        </li>
+    </ul>
+
+    <!-- Contenido del curso: accesos -->
+    <vs-popup class="ce-popup ce-popup-accesos" title="¿Qué quieres ver?" :active.sync="showModal">
+        <p v-if="tmpSeccion" class="ce-popup-texto">{{ tmpSeccion.nombre }}<span v-if="tmpSeccion.seccion"> · {{ tmpSeccion.seccion }}</span></p>
+        <div class="ce-accesos">
+            <vx-card v-for="op in opciones" :key="op.clave" class="ce-acceso cursor-pointer" role="button" tabindex="0" :aria-label="op.titulo" @click="abrirOpcion(op.clave)" @keyup.enter="abrirOpcion(op.clave)">
+                <div class="ce-acceso-cuerpo">
+                    <feather-icon :icon="op.icono" svgClasses="w-6 h-6" class="p-3 inline-flex rounded-full" :class="'text-' + colorVs(op.color)" :style="estiloIcono(colorVs(op.color))" />
+                    <span class="ce-acceso-texto">{{ op.titulo }}</span>
+                    <template v-if="cuenta(op.clave)">
+                        <span v-if="cuenta(op.clave).cargando" class="ce-sk ce-sk-chip" aria-label="Cargando"></span>
+                        <vs-chip v-else :color="colorVs(cuenta(op.clave).tono)" :transparent="!!colorVs(cuenta(op.clave).tono)">{{ cuenta(op.clave).texto }}</vs-chip>
+                    </template>
+                </div>
+            </vx-card>
+        </div>
+    </vs-popup>
 </div>
 </template>
 
@@ -120,6 +119,8 @@ import Vue from 'vue'
 import axios from 'axios'
 import vSelect from 'vue-select'
 import historicomix from '../../mixins/historicomix'
+import EncabezadoCurso from '@/views/docentes/components/EncabezadoCurso.vue'
+import ToggleVista from '@/views/estudiantes/componentes/ToggleVista.vue'
 Vue.use(axios)
 import {
     mapState
@@ -137,6 +138,8 @@ export default {
             curso: [],
             usuario: [],
             activePrompt: false,
+            errorCodigo: '',
+            uniendo: false,
             menuOpciones: false,
             isNavOpen: false,
             codigo: '',
@@ -146,15 +149,42 @@ export default {
             ifHaveNecesidad:false,
             //fin variables para necesidad educativa
             pendientesPorCurso: {},
+            // cuántos elementos tiene el curso abierto en cada sección (undefined = cargando, null = sin dato)
+            conteos: {},
+            conteosCurso: '',
+            // buscador y estado de carga de la lista
+            busqueda: '',
+            cargando: true,
+            vista: 'cuadricula',
         }
     },
     computed: {
-        ...mapState(['cursos'])
-    },
-    watch: {
-        cursos(lista){
-            this.cargarPendientesPorCurso(lista)
-        }
+        ...mapState(['cursos']),
+        subtituloCursos() {
+            return this.cursos.length ? 'Toca un curso para ver tus tareas, foros y material.' : 'Aquí aparecen las clases de tus docentes.'
+        },
+        // filtra por curso, área o docente (sin tildes)
+        cursosFiltrados() {
+            const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+            const q = norm(this.busqueda).trim()
+            if (!q) return this.cursos
+            return this.cursos.filter(s => norm([s.cursos.nombre, s.cursos.seccion, s.cursos.aula, s.docente && s.docente[0] && s.docente[0].docente].join(' ')).includes(q))
+        },
+        // accesos que se muestran dentro de un curso
+        opciones() {
+            const o = [
+                { clave: 'tareas', titulo: 'Mis tareas', icono: 'ClipboardIcon', color: 'azul' },
+                { clave: 'proyectos', titulo: 'Proyectos', icono: 'BriefcaseIcon', color: 'violeta' },
+                { clave: 'foros', titulo: 'Foros', icono: 'MessageCircleIcon', color: 'verde' },
+                { clave: 'material', titulo: 'Material de apoyo', icono: 'FolderIcon', color: 'ambar' },
+                { clave: 'evaluaciones', titulo: 'Evaluaciones', icono: 'CheckSquareIcon', color: 'rosa' },
+                { clave: 'juegos', titulo: 'Zona de diversión', icono: 'SmileIcon', color: 'violeta' },
+                { clave: 'fichas', titulo: 'Fichas', icono: 'FileTextIcon', color: 'azul' },
+            ]
+            if (this.simulador > 0) o.push({ clave: 'simulador', titulo: 'Simulador', icono: 'MonitorIcon', color: 'verde' })
+            if (this.ifHaveNecesidad) o.push({ clave: 'necesidades', titulo: 'Necesidades educativas', icono: 'HeartIcon', color: 'rosa' })
+            return o
+        },
     },
     created() {
         localStorage.removeItem('codigo');
@@ -168,7 +198,95 @@ export default {
 
     },
     methods: {
+        // 2026-11-24 17:04:31 → 24 nov 2026
+        fechaCorta(t) {
+            if (!t) return ''
+            const [y, m, d] = String(t).split(' ')[0].split('-').map(Number)
+            if (!y) return String(t)
+            return new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(y, m - 1, d)).replace('.', '')
+        },
+        // color Vuexy según el tono (gris = chip sin color)
+        colorVs(tono) {
+            return { azul: 'primary', violeta: 'primary', verde: 'success', ambar: 'warning', rosa: 'danger', gris: null }[tono] || null
+        },
+        // fondo suave del ícono, como las tarjetas de estadísticas de Vuexy
+        estiloIcono(color) {
+            return { background: 'rgba(var(--vs-' + color + '),.15)' }
+        },
+        // tareas pendientes de un curso (0 si aún no cargó)
+        pendientes(section) {
+            return this.pendientesPorCurso[section.cursos.idcurso] || 0
+        },
+        // Texto y color de la píldora de cada acceso del curso ("3 pendientes", "Sin foros"…)
+        cuenta(clave) {
+            const pl = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios)
+            if (clave === 'simulador') return { texto: pl(this.simulador, 'simulador', 'simuladores'), tono: 'azul' }
+            if (clave === 'necesidades') return null
+            const n = this.conteos[clave]
+            if (n === undefined) return { cargando: true }
+            if (n === null) return null
+            const d = {
+                tareas: n ? [pl(n, 'pendiente', 'pendientes'), 'ambar'] : ['Sin tareas pendientes', 'verde'],
+                proyectos: n ? [pl(n, 'proyecto', 'proyectos'), 'violeta'] : ['Sin proyectos', 'gris'],
+                foros: n ? [pl(n, 'foro', 'foros'), 'verde'] : ['Sin foros', 'gris'],
+                material: n ? [pl(n, 'recurso', 'recursos'), 'ambar'] : ['Sin material', 'gris'],
+                evaluaciones: n ? [n + ' por resolver', 'rosa'] : ['Sin pendientes', 'gris'],
+                juegos: n ? [pl(n, 'juego', 'juegos'), 'violeta'] : ['Sin juegos', 'gris'],
+                fichas: n ? [pl(n, 'ficha', 'fichas'), 'azul'] : ['Sin fichas', 'gris'],
+            }[clave]
+            return d ? { texto: d[0], tono: d[1] } : null
+        },
+        // Pide en paralelo cuántos elementos hay en cada sección del curso (los mismos endpoints de cada pantalla)
+        // Si el curso se cargó hace menos de 2 min no se vuelve a pedir; si es más viejo se muestran los últimos números
+        // mientras llegan los nuevos. Se llama también al acercar el mouse a «Ver contenido» (precargarConteos) para que
+        // al abrir la ventana los números ya estén.
+        precargarConteos(curso) {
+            clearTimeout(this._tPrecarga)
+            this._tPrecarga = setTimeout(() => this.cargarConteos(curso), 200)
+        },
+        cancelarPrecarga() { clearTimeout(this._tPrecarga) },
+        cargarConteos(curso) {
+            const me = this
+            const codigo = curso.codigo
+            const idusuario = me.usuario && me.usuario.idusuario
+            if (!me._cacheConteos) me._cacheConteos = {}
+            const previo = me._cacheConteos[codigo]
+            if (previo && Date.now() - previo.t < 120000) { me.conteos = Object.assign({}, previo.datos); me.conteosCurso = codigo; return } // reciente o aún en camino: las respuestas que falten se pintan al llegar
+            const reg = me._cacheConteos[codigo] = { t: Date.now(), datos: previo ? Object.assign({}, previo.datos) : {} }
+            me.conteos = Object.assign({}, reg.datos)
+            me.conteosCurso = codigo
+            const poner = (clave, valor) => { reg.datos[clave] = valor; if (me.conteosCurso === codigo) me.$set(me.conteos, clave, valor) }
+            const pedir = (clave, promesa, contar) => promesa.then(res => poner(clave, contar(res.data))).catch(() => poner(clave, null))
+            const largo = d => (Array.isArray(d) ? d.length : (d && typeof d === 'object' && Object.keys(d).length ? 1 : 0))
+            const S = me.$server_url
+            const post = (url, campos) => { const f = new FormData(); Object.keys(campos).forEach(k => f.append(k, campos[k])); return me.$http.post(S + url, f) }
 
+            if (me.pendientesPorCurso[curso.idcurso] !== undefined) poner('tareas', me.pendientesPorCurso[curso.idcurso])
+            else pedir('tareas', me.$http.get(S + 'tareaEstudiantePendiente?idcurso=' + curso.idcurso + '&idusuario=' + idusuario), largo)
+            pedir('proyectos', me.$http.get(S + 'proyectos?curso=' + codigo), largo)
+            pedir('foros', me.$http.get(S + 'foros_curso/' + encodeURIComponent(codigo)), largo)
+            pedir('evaluaciones', post('evaluacionesEstudianteCurso', { codigo: codigo, estudiante: idusuario }), largo)
+            pedir('juegos', me.$http.get(S + 'juegos_has_curso/' + encodeURIComponent(codigo)), largo)
+            pedir('fichas', me.$http.get(S + 'fichas?fichasEstudiante=yes&curso=' + encodeURIComponent(codigo)), largo)
+            // material = material digital + archivos del docente
+            Promise.all([
+                post('material_curso', { codigo_curso: codigo, id_usuario: idusuario }),
+                post('archivo_curso', { codigo_curso: codigo }),
+            ]).then(r => poner('material', largo(r[0].data) + largo(r[1].data))).catch(() => poner('material', null))
+        },
+        // abre la sección elegida en la ventana de accesos (misma navegación de antes)
+        abrirOpcion(clave) {
+            const s = this.tmpSeccion
+            if (clave === 'tareas') return this.verClase(s)
+            if (clave === 'proyectos') return this.verProyectos(s)
+            if (clave === 'foros') return this.verForo(s)
+            if (clave === 'material') return this.verMaterial(s)
+            if (clave === 'evaluaciones') return this.verEvaluaciones(s)
+            if (clave === 'juegos') return this.verJuegos(s)
+            if (clave === 'fichas') return this.$router.push('/estudiante/fichas')
+            if (clave === 'simulador') return this.$router.push('/simulador/estudiante')
+            if (clave === 'necesidades') return this.$router.push('/estudiante/necesidades-educativas')
+        },
         //cuenta real de tareas pendientes por curso, con el mismo endpoint
         //que usa la pantalla de "Tareas Pendientes" (tareasp.vue), para que
         //el numero coincida con lo que el estudiante ve al entrar al curso
@@ -193,6 +311,7 @@ export default {
             localStorage.setItem('codigo_curso',data.codigo)
             localStorage.setItem('nombreasignatura',data.nombreasignatura)
             me.getSimuladoresEstudiante(data.codigo)
+            me.cargarConteos(data)
         },
         //simulador estudiante
          getSimuladoresEstudiante(codigo_curso) {
@@ -226,63 +345,42 @@ export default {
           this.$router.push('/estudiante/curso/virtual');
         },
         acceptAlert() {
-
             let me = this;
-            let formData = new FormData();
+            if (me.uniendo) return
             if (!me.codigo) {
-                me.$vs.notify({
-                    color: 'warning',
-                    title: 'Ingrese un código',
-                })
-            } else {
-                formData.append('codigo', me.codigo);
-                formData.append('idusuario', me.usuario.idusuario);
-                me.$vs.loading()
-                this.$http.post(this.$server_url+'addClase', formData)
-                    .then(function (response) {
-                        me.$vs.loading.close()
-
-                        me.getCurso();
-
-                        if(response.data.status =='1'){
-                            me.$vs.notify({
-                            text: response.data.message,
-                            color: 'primary',
-                            iconPack: 'feather',
-                            icon: 'icon-alert-triangle'
-                            })
-
-
-                            me.codigo = ''
-                            window.location.reload();
-
-                        }else{
-                            me.$vs.notify({
-                            text: response.data.message,
-                            color: 'primary',
-                            iconPack: 'feather',
-                            icon: 'icon-alert-triangle'
-                            })
-
-
-                            me.codigo = ''
-                        }
-
-
-
-                    })
-                    .catch(function (error) {
-                        me.$vs.loading.close()
-                    })
+                me.errorCodigo = 'Escribe el código de tu curso.'
+                if (me.$refs.campoCodigoCurso) me.$refs.campoCodigoCurso.focus()
+                return
             }
-
+            let formData = new FormData();
+            formData.append('codigo', me.codigo);
+            formData.append('idusuario', me.usuario.idusuario);
+            me.uniendo = true
+            me.errorCodigo = ''
+            this.$http.post(this.$server_url+'addClase', formData)
+                .then(function (response) {
+                    me.uniendo = false
+                    if (response.data.status == '1') {
+                        me.$vs.notify({ text: response.data.message, color: 'success', iconPack: 'feather', icon: 'icon-check' })
+                        me.codigo = ''
+                        me.activePrompt = false
+                        me.getCurso();
+                        window.location.reload();
+                    } else {
+                        // se queda abierta para corregir el código
+                        me.errorCodigo = response.data.message || 'No encontramos un curso con ese código.'
+                    }
+                })
+                .catch(function () {
+                    me.uniendo = false
+                    me.errorCodigo = 'No pudimos conectar. Revisa tu internet e inténtalo otra vez.'
+                })
         },
-        close() {
-            this.$vs.notify({
-                color: 'danger',
-                title: '',
-                text: 'Datos no guardados!'
-            })
+        cerrarUnirme() {
+            if (this.uniendo) return
+            this.activePrompt = false
+            this.codigo = ''
+            this.errorCodigo = ''
         },
         verEvaluaciones(section) {
             localStorage.codigo = section.codigo;
@@ -385,14 +483,28 @@ export default {
       },
     },
     components: {
-        'v-select': vSelect
+        'v-select': vSelect,
+        EncabezadoCurso,
+        ToggleVista,
+    },
+    // vs-popup se mueve a <body>: al salir de la pantalla se quita para que no quede abierto sobre la siguiente
+    beforeDestroy() {
+        this.$children.forEach(c => { if (c.$options.name === 'VsPopup' && c.$el && c.$el.parentNode) c.$el.parentNode.removeChild(c.$el) })
+    },
+    watch: {
+        // al abrir «Unirme» el foco va al campo; al cerrar (también con la X) se limpia
+        activePrompt(v) {
+            if (v) setTimeout(() => { const c = this.$refs.campoCodigoCurso; if (c && c.$refs.vsinput) c.$refs.vsinput.focus() }, 150)
+            else { this.codigo = ''; this.errorCodigo = '' }
+        },
+        cursos(lista) {
+            this.cargarPendientesPorCurso(lista)
+        },
     },
     mounted() {
-        this.$store.dispatch('getTareas')
+        // al terminar de traer los cursos se quita el esqueleto
+        Promise.resolve(this.$store.dispatch('getTareas')).then(() => { this.cargando = false }).catch(() => { this.cargando = false })
         this.cargarPendientesPorCurso(this.cursos)
-        this.wasSidebarOpen = this.$store.state.reduceButton
-        this.$store.commit('TOGGLE_REDUCE_BUTTON', false)
-        this.getCurso();
         this.linkEvaluacion = localStorage.getItem('evaluacionxLink')
         if (this.linkEvaluacion) {
             this.urlBack = window.location.href
@@ -484,4 +596,92 @@ export default {
 .btn-opciones:hover {
     background-color: rgb(248, 240, 231);
 }
+</style>
+
+<style scoped>
+/* Solo acomodo (grid/flex/espaciado); el aspecto lo ponen los componentes Vuexy */
+.ce-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.ce-buscar { flex: 1; max-width: 360px; }
+.ce-toggle { margin-left: auto; }
+
+.ce-vacio { text-align: center; }
+.ce-vacio >>> .vx-card__body { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 16px; }
+.ce-vacio-titulo { margin: 0; font-size: 1rem; font-weight: 600; }
+.ce-vacio-texto { margin: 0 0 4px; max-width: 420px; font-size: 0.875rem; opacity: 0.75; }
+
+.ce-grid { display: grid; grid-template-columns: 1fr; gap: 20px; margin: 0; padding: 0; list-style: none; }
+.ce-grid > li { display: flex; }
+.ce-tarjeta { margin: 0; }
+.ce-tarjeta >>> .vx-card__body { display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 1.25rem; }
+.ce-tarjeta-cab { display: flex; align-items: center; gap: 12px; }
+.ce-icono { flex-shrink: 0; }
+.ce-tarjeta-texto { flex: 1; min-width: 0; }
+.ce-nombre { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.3; }
+.ce-paralelo { font-weight: 500; opacity: 0.7; }
+.ce-area { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; opacity: 0.7; }
+.ce-docente { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.85rem; opacity: 0.85; }
+.ce-estado { min-height: 28px; }
+.ce-codigo { width: fit-content; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.ce-fecha { margin: -4px 0 0; font-size: 0.75rem; opacity: 0.6; }
+/* en tarjetas: un botón debajo del otro, a todo el ancho y sin partir el texto */
+.ce-acciones { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: auto; padding-top: 4px; }
+.ce-acciones .vs-button { width: 100%; white-space: nowrap; }
+.ce-btn-ver { flex: 1; }
+
+/* Esqueletos de carga */
+.ce-sk { display: block; background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%); background-size: 200% 100%; border-radius: 8px; animation: ce-brillo 1.4s ease-in-out infinite; }
+.ce-sk-icono { width: 44px; height: 44px; border-radius: 50%; }
+.ce-sk-linea { height: 14px; width: 80%; margin-top: 12px; }
+.ce-sk-corta { width: 45%; }
+.ce-sk-boton { height: 36px; width: 100%; margin-top: 12px; }
+.ce-sk-chip { width: 150px; height: 24px; border-radius: 999px; }
+.ce-esqueleto { pointer-events: none; }
+@keyframes ce-brillo { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .ce-sk { animation: none; } }
+body.theme-dark .ce-sk { background: linear-gradient(90deg, #1b2252 25%, #262e63 50%, #1b2252 75%); background-size: 200% 100%; }
+
+/* Vista en lista: una fila por curso */
+.ce-lista { grid-template-columns: minmax(0, 1fr) !important; gap: 12px; }
+.ce-lista .ce-tarjeta >>> .vx-card__body { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px; }
+.ce-lista .ce-tarjeta-cab { flex: 1 1 190px; min-width: 0; }
+.ce-lista .ce-docente { flex: 0 0 auto; white-space: nowrap; }
+.ce-lista .ce-fecha { display: none; }
+.ce-lista .ce-acciones { flex: 0 0 auto; flex-direction: row; flex-wrap: wrap; margin: 0 0 0 auto; padding-top: 0; justify-content: flex-end; }
+.ce-lista .ce-acciones .vs-button { width: auto; }
+.ce-lista .ce-btn-ver { flex: none; }
+.ce-lista .ce-esqueleto >>> .vx-card__body { min-height: 68px; }
+@media (max-width: 639px) { .ce-lista .ce-acciones { flex: 1 1 100%; } .ce-lista .ce-btn-ver { flex: 1; } }
+/* Pantallas anchas: columnas fijas para que las filas queden alineadas (curso · docente · estado · código · acciones) */
+@media (min-width: 1440px) {
+  .ce-lista .ce-tarjeta >>> .vx-card__body { display: grid; align-items: center; column-gap: 16px; row-gap: 0; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) 190px 150px 276px; }
+  .ce-lista .ce-tarjeta-cab { grid-column: 1; grid-row: 1; }
+  .ce-lista .ce-docente { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ce-lista .ce-estado { grid-column: 3; grid-row: 1; min-height: 0; }
+  .ce-lista .ce-codigo { grid-column: 4; grid-row: 1; justify-self: start; white-space: nowrap; }
+  .ce-lista .ce-acciones { grid-column: 5; grid-row: 1; flex-wrap: nowrap; }
+  .ce-lista .ce-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* Tamaños medianos: el curso arriba y, debajo, docente · estado · código a la izquierda y los botones a la derecha */
+@media (min-width: 640px) and (max-width: 1439px) {
+  .ce-lista .ce-tarjeta-cab { flex: 1 1 100%; }
+  .ce-lista .ce-docente, .ce-lista .ce-estado, .ce-lista .ce-codigo { flex: 0 0 auto; margin: 0; white-space: nowrap; }
+  .ce-lista .ce-acciones { flex: 1 1 auto; }
+}
+
+/* Ventanas (vs-popup) */
+.ce-popup >>> .vs-popup { width: 560px; max-width: calc(100vw - 16px); }
+.ce-popup-estrecho >>> .vs-popup { width: 440px; }
+.ce-popup-accesos >>> .vs-popup { width: 720px; }
+.ce-popup-texto { margin: 0 0 14px; font-size: 0.9rem; opacity: 0.75; }
+.ce-popup-botones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.ce-accesos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.ce-acceso { margin: 0; }
+.ce-acceso >>> .vx-card__body { padding: 1rem 0.75rem; }
+.ce-acceso-cuerpo { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.ce-acceso-texto { font-size: 0.9rem; font-weight: 600; }
+.ce-acceso:hover { transform: translateY(-2px); }
+
+@media (min-width: 640px) { .ce-grid { grid-template-columns: repeat(2, 1fr); } .ce-accesos { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1280px) { .ce-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 480px) { .ce-popup-botones { flex-direction: column-reverse; } }
 </style>

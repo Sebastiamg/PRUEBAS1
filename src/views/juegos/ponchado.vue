@@ -1,99 +1,16 @@
 <template>
 <div class="game-wrapper">
     <!-- Modal Calificación -->
-    <vs-popup title="Guardar calificación" :active.sync="modalCalificacion">
-        <div v-if="previsualizar === 'previsualizar'">
-            <h5 class="text-center p-4">Este juego está en modo previsualización, no se permite calificar.</h5>
-        </div>
-        <div v-else class="text-center p-4">
-            <h5 class="mb-4">¿Desea enviar esta calificación para que la registre su docente?</h5>
-            <div class="flex flex-wrap justify-center gap-2">
-                <vs-button size="small" type="relief" color="primary" @click="guardarCalificacion()">
-                    Sí, enviar calificación
-                </vs-button>
-                <vs-button size="small" type="relief" color="danger" @click="recargar()">
-                    No, intentar nuevamente
-                </vs-button>
-            </div>
-        </div>
-    </vs-popup>
+    <juego-guardar :active.sync="modalCalificacion" :previa="esPrevia" :puntaje="total_calificacion" :maximo="calificacion_tmp || 10" @guardar="guardarCalificacion()" @repetir="recargar()" />
 
-    <!-- Modal Ficha Técnica Mejorado -->
-    <vs-popup title="📋 Ficha técnica del juego" :active.sync="popUpFicha" class="ficha-popup-moderno">
-        <div v-for="(itemF, $indexF) in infoJuego" :key="$indexF" class="ficha-grid">
-            <div class="ficha-seccion">
-                <h4 class="ficha-seccion-titulo">
-                    <i class="feather icon-info"></i>
-                    Información General
-                </h4>
-                <div class="ficha-item">
-                    <span class="ficha-label">🎮 Nombre:</span>
-                    <span class="ficha-value">{{itemF.nombre_juego}}</span>
-                </div>
-                <div class="ficha-item">
-                    <span class="ficha-label">📚 Asignatura:</span>
-                    <span class="ficha-value">{{itemF.temas[0].nombreasignatura}}</span>
-                </div>
-                <div class="ficha-item">
-                    <span class="ficha-label">📖 Bloque curricular:</span>
-                    <span class="ficha-value">{{itemF.bloque_curricular}}</span>
-                </div>
-                <div class="ficha-item">
-                    <span class="ficha-label">🎯 Grado:</span>
-                    <span class="ficha-value">{{itemF.grado}}</span>
-                </div>
-            </div>
-
-            <div class="ficha-seccion">
-                <h4 class="ficha-seccion-titulo">
-                    <i class="feather icon-book-open"></i>
-                    Contenido Académico
-                </h4>
-                <div class="ficha-item">
-                    <span class="ficha-label">📌 Tema:</span>
-                    <span class="ficha-value">
-                        <div v-for="(itemT, $indexT) in itemF.temas" :key="$indexT" class="tema-item">
-                            • Unidad {{itemT.unidad}}: {{itemT.nombre_tema}}
-                        </div>
-                    </span>
-                </div>
-                <div class="ficha-item">
-                    <span class="ficha-label">⚡ Destrezas:</span>
-                    <span class="ficha-value">{{itemF.destrezas}}</span>
-                </div>
-                <div class="ficha-item">
-                    <span class="ficha-label">💡 Habilidades:</span>
-                    <span class="ficha-value">{{itemF.habilidades}}</span>
-                </div>
-            </div>
-
-            <div class="ficha-seccion">
-                <h4 class="ficha-seccion-titulo">
-                    <i class="feather icon-target"></i>
-                    Metodología
-                </h4>
-                <div class="ficha-item">
-                    <span class="ficha-label">🎯 Intención didáctica:</span>
-                    <span class="ficha-value">{{itemF.intencion_didactica}}</span>
-                </div>
-                <div class="ficha-item">
-                    <span class="ficha-label">💭 Consigna:</span>
-                    <span class="ficha-value">{{itemF.consigna}}</span>
-                </div>
-                <div class="ficha-item">
-                    <span class="ficha-label">⚠️ Consideraciones:</span>
-                    <span class="ficha-value">{{itemF.consideraciones}}</span>
-                </div>
-                <div class="ficha-item">
-                    <span class="ficha-label">✍️ Elaborado por:</span>
-                    <span class="ficha-value">{{itemF.elaborado_por}}</span>
-                </div>
-            </div>
-        </div>
+    <!-- Modal Ficha Técnica -->
+    <vs-popup :active.sync="popUpFicha" title="Ficha técnica del juego">
+        <juego-ficha v-for="(itemF, $indexF) in infoJuego" :key="$indexF" :secciones="seccionesFicha(itemF)" />
     </vs-popup>
 
     <!-- Juego -->
     <div v-for="(item, $index) in infoJuego" :key="$index" class="game-content">
+        <juego-barra :previa="esPrevia" />
         <!-- Header tipo Kahoot -->
         <div class="kahoot-header">
             <div class="header-content">
@@ -120,8 +37,8 @@
 
                     <vs-button
                         class="ficha-btn-moderno"
-                        color="white"
-                        type="flat"
+                        color="rgb(255,255,255)"
+                        type="border"
                         @click="popUpFicha=true"
                         icon-pack="feather"
                         icon="icon-file-text"
@@ -192,30 +109,28 @@
                     <!-- Sección Letras A-M -->
                     <!-- <div class="keyboard-section-title">Letras</div> -->
                     <div class="keyboard-row primary-letters">
-                        <button
+                        <vs-button
                             v-for="letra in letras.slice(0, 13)"
                             :key="letra"
                             class="keyboard-btn-moderno"
-                            :class="getButtonClass(letra)"
+                            :color="colorTecla(letra, '')"
+                            :type="tipoTecla(letra)"
                             @click="comparar(letra, letras.indexOf(letra))"
                             :disabled="botones[letras.indexOf(letra)]"
-                        >
-                            {{letra}}
-                        </button>
+                        >{{letra}}</vs-button>
                     </div>
 
                     <!-- Sección Letras N-Z -->
                     <div class="keyboard-row primary-letters">
-                        <button
+                        <vs-button
                             v-for="letra in letras.slice(13, 27)"
                             :key="letra"
                             class="keyboard-btn-moderno"
-                            :class="getButtonClass(letra)"
+                            :color="colorTecla(letra, '')"
+                            :type="tipoTecla(letra)"
                             @click="comparar(letra, letras.indexOf(letra))"
                             :disabled="botones[letras.indexOf(letra)]"
-                        >
-                            {{letra}}
-                        </button>
+                        >{{letra}}</vs-button>
                     </div>
 
                     <!-- Separador visual -->
@@ -224,16 +139,15 @@
                     <!-- Sección Vocales con Tilde -->
                     <!-- <div class="keyboard-section-title">Vocales acentuadas</div> -->
                     <div class="keyboard-row accented-vowels">
-                        <button
+                        <vs-button
                             v-for="letra in letras.slice(27, 32)"
                             :key="letra"
-                            class="keyboard-btn-moderno accented"
-                            :class="getButtonClass(letra)"
+                            class="keyboard-btn-moderno"
+                            :color="colorTecla(letra, 'accented')"
+                            :type="tipoTecla(letra)"
                             @click="comparar(letra, letras.indexOf(letra))"
                             :disabled="botones[letras.indexOf(letra)]"
-                        >
-                            {{letra}}
-                        </button>
+                        >{{letra}}</vs-button>
                     </div>
 
                     <!-- Separador visual -->
@@ -242,40 +156,35 @@
                     <!-- Sección Números -->
                     <!-- <div class="keyboard-section-title">Números</div> -->
                     <div class="keyboard-row numbers">
-                        <button
+                        <vs-button
                             v-for="letra in letras.slice(32)"
                             :key="letra"
-                            class="keyboard-btn-moderno number"
-                            :class="getButtonClass(letra)"
+                            class="keyboard-btn-moderno"
+                            :color="colorTecla(letra, 'number')"
+                            :type="tipoTecla(letra)"
                             @click="comparar(letra, letras.indexOf(letra))"
                             :disabled="botones[letras.indexOf(letra)]"
-                        >
-                            {{letra}}
-                        </button>
+                        >{{letra}}</vs-button>
                     </div>
                 </div>
             </div>
 
             <!-- Botón siguiente flotante -->
             <transition name="float">
-                <div v-if="boton_siguiente" class="next-btn-flotante" @click="f_siguiente">
-                    <div class="next-btn-content">
-                        <span class="next-text">Siguiente palabra</span>
-                        <span class="next-hint">Presiona Enter ↵</span>
-                        <i class="feather icon-arrow-right"></i>
-                    </div>
+                <div v-if="boton_siguiente" class="next-btn-flotante">
+                    <vs-button color="primary" size="large" icon-pack="feather" icon="icon-arrow-right" icon-after @click="f_siguiente">
+                        Siguiente palabra <small class="next-hint">Presiona Enter ↵</small>
+                    </vs-button>
                 </div>
             </transition>
 
             <!-- Mensaje de victoria/derrota -->
             <transition name="bounce">
-                <div v-if="!game && win" class="game-message success">
-                    <i class="feather icon-award"></i>
-                    <span>¡Excelente! Palabra completada</span>
+                <div v-if="!game && win" class="game-message">
+                    <vs-alert :active="true" color="success" icon-pack="feather" icon="icon-award" title="¡Excelente!">Palabra completada</vs-alert>
                 </div>
-                <div v-if="!game && lost" class="game-message danger">
-                    <i class="feather icon-frown"></i>
-                    <span>¡Oh no! Se acabaron las vidas</span>
+                <div v-if="!game && lost" class="game-message">
+                    <vs-alert :active="true" color="danger" icon-pack="feather" icon="icon-x-circle" title="¡Oh no!">Se acabaron las vidas</vs-alert>
                 </div>
             </transition>
         </section>
@@ -303,6 +212,8 @@
                     </div>
                 </div>
 
+                <juego-acciones :previa="esPrevia" :guardada="calificacionGuardada" @guardar="modalCalificacion = true" @repetir="recargar()" />
+
                 <div class="results-footer">
                     <div class="summary-stats">
                         <div class="stat-circle">
@@ -323,10 +234,20 @@
 
 <script>
 import vSelect from 'vue-select'
+import JuegoFicha from './componentes/JuegoFicha.vue'
+import JuegoGuardar from './componentes/JuegoGuardar.vue'
+import JuegoBarra from './componentes/JuegoBarra.vue'
+import JuegoAcciones from './componentes/JuegoAcciones.vue'
 
 export default {
     components: {
         'v-select': vSelect,
+        JuegoFicha, JuegoGuardar, JuegoBarra, JuegoAcciones,
+    },
+    computed: {
+        esPrevia() {
+            return this.previsualizar === 'previsualizar';
+        },
     },
     data() {
         return {
@@ -367,6 +288,7 @@ export default {
             id_juego: '',
             juego_realizado: false,
             modalCalificacion: false,
+            calificacionGuardada: false,
             codigo_curso: '',
             previsualizar: '',
         }
@@ -382,7 +304,7 @@ export default {
         let me = this;
         me.id_juego = me.$route.params.id;
         me.previsualizar = me.$route.params.codigo;
-        me.codigo_curso = JSON.parse(localStorage.getItem('curso_juego'));
+        me.codigo_curso = JSON.parse(localStorage.getItem('curso_juego')) || { codigo: '_' };
         me.usuario = JSON.parse(localStorage.getItem('usuario'));
 
         let formData = new FormData();
@@ -407,11 +329,39 @@ export default {
             });
     },
     methods: {
-        getButtonClass(letra) {
+        // tecla acertada: verde; usada/errada: gris; sin usar: según su grupo (letra, vocal con tilde, número)
+        colorTecla(letra, grupo) {
             const index = this.letras.indexOf(letra);
-            if (this.color_botones[index]) return 'btn-success';
-            if (this.botones[index]) return 'btn-disabled';
-            return 'btn-default';
+            if (this.color_botones[index]) return 'success';
+            if (this.botones[index]) return 'dark';
+            return grupo === 'accented' ? 'warning' : (grupo === 'number' ? 'success' : 'primary');
+        },
+        tipoTecla(letra) {
+            const index = this.letras.indexOf(letra);
+            return (this.color_botones[index] || this.botones[index]) ? 'filled' : 'border';
+        },
+        // ficha técnica en secciones para <juego-ficha>
+        seccionesFicha(itemF) {
+            const temas = (itemF.temas || []).map(t => '• Unidad ' + t.unidad + ': ' + t.nombre_tema);
+            return [
+                { titulo: 'Información general', icono: 'InfoIcon', filas: [
+                    { etiqueta: 'Nombre', valor: itemF.nombre_juego },
+                    { etiqueta: 'Asignatura', valor: itemF.temas && itemF.temas[0] ? itemF.temas[0].nombreasignatura : '' },
+                    { etiqueta: 'Bloque curricular', valor: itemF.bloque_curricular },
+                    { etiqueta: 'Grado', valor: itemF.grado },
+                ] },
+                { titulo: 'Contenido académico', icono: 'BookOpenIcon', filas: [
+                    { etiqueta: 'Tema', valor: temas },
+                    { etiqueta: 'Destrezas', valor: itemF.destrezas },
+                    { etiqueta: 'Habilidades', valor: itemF.habilidades },
+                ] },
+                { titulo: 'Metodología', icono: 'TargetIcon', filas: [
+                    { etiqueta: 'Intención didáctica', valor: itemF.intencion_didactica },
+                    { etiqueta: 'Consigna', valor: itemF.consigna },
+                    { etiqueta: 'Consideraciones', valor: itemF.consideraciones },
+                    { etiqueta: 'Elaborado por', valor: itemF.elaborado_por },
+                ] },
+            ];
         },
 
         handleKeyPress(event) {
@@ -621,6 +571,7 @@ export default {
 
             this.$http.post(this.$server_url + 'j_guardar_calificacion', formData1)
                 .then(res => {
+                    me.calificacionGuardada = true;
                     me.$vs.notify({
                         text: 'Calificación enviada a su docente correctamente',
                         color: 'success',
@@ -740,21 +691,6 @@ export default {
 .timer-critical .timer-progress {
     stroke: #ff6b6b;
     animation: pulse 1s infinite;
-}
-
-.ficha-btn-moderno {
-    background: rgba(255, 255, 255, 0.2) !important;
-    color: white !important;
-    border: 2px solid rgba(255, 255, 255, 0.3) !important;
-    font-weight: 600;
-    padding: 10px 20px !important;
-    border-radius: 30px !important;
-    transition: all 0.3s ease;
-}
-
-.ficha-btn-moderno:hover {
-    background: rgba(255, 255, 255, 0.3) !important;
-    transform: translateY(-2px);
 }
 
 /* Barra de progreso */
@@ -974,74 +910,9 @@ export default {
 .keyboard-btn-moderno {
     width: 55px;
     height: 55px;
-    border: none;
-    border-radius: 12px;
+    padding: 0 !important;
     font-size: 1.2rem;
     font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: 0 5px 0 #4a4a4a, 0 8px 15px rgba(0, 0, 0, 0.3);
-    background: linear-gradient(145deg, #ffffff, #e8e8e8);
-    color: #333;
-    border: 1px solid #ddd;
-    position: relative;
-    top: 0;
-}
-
-.keyboard-btn-moderno.accented {
-    background: linear-gradient(145deg, #ffe66d, #f0c45a);
-    color: #333;
-    border: 1px solid #e0b84d;
-    box-shadow: 0 5px 0 #c29b3f, 0 8px 15px rgba(255, 230, 109, 0.2);
-}
-
-.keyboard-btn-moderno.number {
-    background: linear-gradient(145deg, #a8e6cf, #7cc4a8);
-    color: #1a3b2f;
-    border: 1px solid #6baa92;
-    box-shadow: 0 5px 0 #4f806e, 0 8px 15px rgba(168, 230, 207, 0.2);
-}
-
-.keyboard-btn-moderno:active:not(:disabled) {
-    top: 4px;
-    box-shadow: 0 1px 0 #666, 0 5px 10px rgba(0, 0, 0, 0.3);
-}
-
-.keyboard-btn-moderno.btn-default {
-    background: linear-gradient(145deg, #ffffff, #e8e8e8);
-    color: #333;
-    border: 1px solid #ddd;
-}
-
-.keyboard-btn-moderno.btn-success {
-    background: linear-gradient(145deg, #4caf50, #3d8b40);
-    color: white;
-    box-shadow: 0 5px 0 #2d6a2f, 0 8px 15px rgba(76, 175, 80, 0.4);
-    border: 1px solid #45a049;
-}
-
-.keyboard-btn-moderno.btn-disabled {
-    background: linear-gradient(145deg, #a0a0a0, #8a8a8a);
-    color: rgba(255, 255, 255, 0.3);
-    box-shadow: 0 5px 0 #666, 0 8px 15px rgba(0, 0, 0, 0.2);
-    border: 1px solid #999;
-    cursor: not-allowed;
-    top: 4px;
-    opacity: 0.7;
-}
-
-.keyboard-btn-moderno:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 7px 0 #666, 0 12px 20px rgba(0, 0, 0, 0.3);
-}
-
-.keyboard-btn-moderno:not(:disabled) {
-    animation: keyGlow 2s infinite;
-}
-
-@keyframes keyGlow {
-    0%, 100% { filter: brightness(1); }
-    50% { filter: brightness(1.05); }
 }
 
 /* Botón siguiente flotante */
@@ -1050,7 +921,6 @@ export default {
     bottom: 30px;
     right: 30px;
     z-index: 1000;
-    cursor: pointer;
     animation: floatIn 0.5s ease;
 }
 
@@ -1069,48 +939,11 @@ export default {
     }
 }
 
-.next-btn-content {
-    background: linear-gradient(135deg, #4caf50, #45a049);
-    padding: 15px 30px;
-    border-radius: 60px;
-    color: white;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    box-shadow: 0 10px 30px rgba(76, 175, 80, 0.4);
-    transition: all 0.3s ease;
-    border: 2px solid rgba(255, 255, 255, 0.2);
-    backdrop-filter: blur(10px);
-}
-
-.next-btn-content:hover {
-    transform: translateY(-5px) scale(1.05);
-    box-shadow: 0 20px 40px rgba(76, 175, 80, 0.6);
-}
-
-.next-text {
-    font-size: 1.2rem;
-    white-space: nowrap;
-}
-
 .next-hint {
+    margin-left: 8px;
     font-size: 0.8rem;
-    opacity: 0.8;
-    padding: 3px 8px;
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 20px;
+    opacity: 0.85;
     white-space: nowrap;
-}
-
-.next-btn-content i {
-    font-size: 1.5rem;
-    animation: arrowMove 1s ease infinite;
-}
-
-@keyframes arrowMove {
-    0%, 100% { transform: translateX(0); }
-    50% { transform: translateX(5px); }
 }
 
 .float-enter-active {
@@ -1142,13 +975,8 @@ export default {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    padding: 30px 50px;
-    border-radius: 20px;
-    font-size: 2rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 20px;
+    width: 420px;
+    max-width: 90vw;
     z-index: 1000;
 }
 
@@ -1173,18 +1001,6 @@ export default {
         transform: translate(-50%, -50%) scale(1);
         opacity: 1;
     }
-}
-
-.game-message.success {
-    background: linear-gradient(135deg, #4caf50, #45a049);
-    color: white;
-    box-shadow: 0 20px 40px rgba(76, 175, 80, 0.3);
-}
-
-.game-message.danger {
-    background: linear-gradient(135deg, #ff6b6b, #ff4757);
-    color: white;
-    box-shadow: 0 20px 40px rgba(255, 107, 107, 0.3);
 }
 
 /* Resultados estilo Kahoot */
@@ -1310,66 +1126,6 @@ export default {
 }
 
 /* Ficha técnica moderna */
-.ficha-popup-moderno :deep(.vs-popup) {
-    max-width: 1000px !important;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
-    border-radius: 30px !important;
-}
-
-.ficha-popup-moderno :deep(.vs-popup--header) {
-    background: transparent !important;
-    border-bottom: 2px solid rgba(255, 255, 255, 0.2) !important;
-}
-
-.ficha-popup-moderno :deep(.vs-popup--title) {
-    color: white !important;
-    font-size: 1.5rem !important;
-}
-
-.ficha-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 30px;
-    padding: 20px;
-}
-
-.ficha-seccion {
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 20px;
-    padding: 25px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-}
-
-.ficha-seccion-titulo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: #6b46c1;
-    font-size: 1.2rem;
-    margin: 0 0 20px 0;
-    padding-bottom: 10px;
-    border-bottom: 2px solid #e9ecef;
-}
-
-.ficha-item {
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 15px;
-    padding-bottom: 10px;
-    border-bottom: 1px dashed #e9ecef;
-}
-
-.ficha-label {
-    font-weight: 600;
-    color: #6b46c1;
-    font-size: 0.9rem;
-    margin-bottom: 5px;
-}
-
-.ficha-value {
-    color: #333;
-    line-height: 1.5;
-}
 
 .tema-item {
     margin-bottom: 5px;
@@ -1431,28 +1187,10 @@ export default {
         flex-direction: column;
     }
 
-    .game-message {
-        font-size: 1.2rem;
-        padding: 20px 30px;
-    }
-
-    .ficha-grid {
-        grid-template-columns: 1fr;
-    }
-
     .next-btn-flotante {
         bottom: 20px;
         right: 20px;
         left: 20px;
-    }
-
-    .next-btn-content {
-        padding: 12px 20px;
-        justify-content: center;
-    }
-
-    .next-text {
-        font-size: 1rem;
     }
 
     .next-hint {
