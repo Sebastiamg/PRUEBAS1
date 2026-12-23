@@ -9,12 +9,16 @@
       theirs = el archivo del real en la revision nueva (--theirs)
 
   Uso:
-    node tools/sync-con-real/sync.js --real <ruta-del-repo-real> --base <rev> --theirs <rev> [--aplicar] [--excluir .github,otra/ruta]
+    node tools/sync-con-real/sync.js --real <ruta-del-repo-real> --base <rev> --theirs <rev> [--aplicar] [--excluir .github,otra/ruta]   (por defecto excluye .github, vue.config.js, babel.config.js, postcss.config.js y public/index.html)
 
   Sin --aplicar solo informa (simulacion). Despues de aplicar:
     1. node tools/vite-compat-check/check.js          (detecta codigo solo de webpack que llego del real)
     2. node tools/vite-compat-check/barrido-dev.js    (con `npm run dev:vite` levantado: todos los modulos deben dar 200)
-    3. Resolver a mano los archivos que el informe marque como CONFLICTO (no se escribe nada en ellos).
+    3. Resolver a mano los archivos que el informe marque como CONFLICTO (no se escribe nada en ellos). Una forma rapida:
+       git merge-file -p --ours -L este -L base -L real <nuestro> <base> <real>  (toma nuestro lado en los conflictos y fusiona lo demas)
+       y despues repasar el hueco a mano; si el real rehizo el archivo entero, tomar su version y pasar check.js.
+    3b. Si el real cambio vue.config.js (por ejemplo productionSourceMap) o public/index.html, trasladar el efecto a vite.config.mjs o
+       a index.html a mano: esos archivos no se copian.
     4. Anotar la nueva revision sincronizada (--theirs) en MIGRACION-VITE.md, seccion "Sincronizacion con el real".
 
   Que hace con cada archivo que cambio en el real entre --base y --theirs:
@@ -35,7 +39,8 @@ const REAL = arg('real')
 const BASE = arg('base')
 const THEIRS = arg('theirs')
 const APLICAR = process.argv.includes('--aplicar')
-const EXCLUIR = (arg('excluir') || '.github').split(',').filter(Boolean)
+// Por defecto no se copia lo que es del despliegue del real (.github) ni lo propio de Vue CLI, que este clon ya no tiene desde E8.
+const EXCLUIR = (arg('excluir') || '.github,vue.config.js,babel.config.js,postcss.config.js,public/index.html').split(',').filter(Boolean)
 if (!REAL || !BASE || !THEIRS) { console.error('Faltan --real, --base y --theirs. Ver el encabezado del archivo.'); process.exit(2) }
 const raiz = process.cwd() + path.sep
 

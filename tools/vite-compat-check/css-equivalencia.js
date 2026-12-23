@@ -12,7 +12,10 @@
   Requiere puppeteer-core (no es dependencia del proyecto): instalarlo fuera, por ejemplo `npm i puppeteer-core` en una
   carpeta temporal, y exportar NODE_PATH=<esa carpeta>/node_modules. Chrome: variable CHROME_PATH (por defecto la ruta de Windows).
 
-  Resultado de referencia (22-dic-2026, 21 sondas): sin el archivo de compatibilidad, 17 distintas; con el, 0 distintas.
+  Resultado de referencia (22-dic-2026, 19 sondas): sin el archivo de compatibilidad, 15 distintas; con el, 0 distintas.
+  No hay sondas de .button-7 ni .disabled-link: css-global-vuecli.js no las incluye a proposito, porque solo las usa el
+  componente que las define.
+  El tercer argumento es la carpeta del build de Vite y el cuarto la del de Vue CLI (por defecto vite-1 y cli-0).
 */
 // chunk-common cargado) y el de Vite (con compat-vue-cli.css en el CSS inicial).
 const http=require('http'),fs=require('fs'),path=require('path');
@@ -22,11 +25,11 @@ function servir(dir,puerto){return new Promise(res=>{const s=http.createServer((
 const PROBES=[
  '<div class="alto"></div>','<div class="alto" style="all:revert"></div>','<table class="tabla"><tr><td>x</td></tr></table>','<table class="tabla1"><tr><td>x</td></tr></table>','<table class="tabla2"><tr><td>x</td></tr></table>',
  '<div class="borde-unidad">x</div>','<div class="asig-select">x</div>','<span class="label_inputs">x</span>','<div class="text">x</div>','<div class="letra2">x</div>',
- '<div class="loading-spinner">x</div>','<div class="informacionformhijo2">x</div>','<a class="enlace">x</a>','<a class="disabled-link">x</a>','<button class="button-7">x</button>',
+ '<div class="loading-spinner">x</div>','<div class="informacionformhijo2">x</div>','<a class="enlace">x</a>',
  '<div class="no-print">x</div>','<table class="mi-clase-de-tabla"><tr><td>x</td></tr></table>'];
 const PROPS=['display','height','width','margin-top','margin-bottom','margin-left','margin-right','padding-top','padding-left','padding-right','padding-bottom','font-size','color','background-color','border-top-width','border-top-style','border-top-color','border-bottom-width','border-bottom-color','border-collapse','border-radius','cursor','z-index','position','opacity','pointer-events','box-shadow','text-align','table-layout','word-wrap','transition-duration','line-height','font-weight','white-space','vertical-align','text-decoration-line'];
 (async()=>{
- const s1=await servir(B+'/cli-0',9101), s2=await servir(B+'/'+(process.argv[3]||'vite-1'),9102);
+ const s1=await servir(B+'/'+(process.argv[4]||'cli-0'),9101), s2=await servir(B+'/'+(process.argv[3]||'vite-1'),9102);
  const br=await puppeteer.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:'new',args:['--no-sandbox']});
  const medir=async(url,extra)=>{console.log('medir',url,extra?'(con chunk-common)':'');const p=await br.newPage();await p.setViewport({width:1366,height:768});
   await p.setRequestInterception(true);p.on('request',r=>{const u=r.url();if(u.startsWith('http://localhost:910')||u.startsWith('data:'))r.continue();else r.abort();});
@@ -36,8 +39,8 @@ const PROPS=['display','height','width','margin-top','margin-bottom','margin-lef
    probes.forEach((h,i)=>{const w=document.createElement('div');w.innerHTML=h;cont.appendChild(w);const els=[w.firstElementChild].concat([...w.querySelectorAll('td')]);
     els.forEach((el,j)=>{const cs=getComputedStyle(el);res[i+':'+(j?'td':el.className||el.tagName)]=props.map(p=>cs.getPropertyValue(p)).join('|');});});return res;},PROBES,PROPS);
   await p.close();return out;};
- const cliCSS=fs.readdirSync(B+'/cli-0/css').find(f=>/^chunk-common/.test(f));
- const cli=await medir('http://localhost:9101/',B+'/cli-0/css/'+cliCSS);
+ const cliCSS=fs.readdirSync(B+'/'+(process.argv[4]||'cli-0')+'/css').find(f=>/^chunk-common/.test(f));
+ const cli=await medir('http://localhost:9101/',B+'/'+(process.argv[4]||'cli-0')+'/css/'+cliCSS);
  const cliSin=await medir('http://localhost:9101/');
  const vite=await medir('http://localhost:9102/');
  let iguales=0;const dif=[];for(const k of Object.keys(cli)){if(cli[k]===vite[k])iguales++;else{const a=cli[k].split('|'),b=vite[k].split('|');dif.push(k+': '+PROPS.filter((p,i)=>a[i]!==b[i]).map(p=>p+' cli='+a[PROPS.indexOf(p)]+' vite='+b[PROPS.indexOf(p)]).join('; '));}}

@@ -12,7 +12,7 @@ Comandos (desde E7, 22-dic-2026, el proyecto usa Vite; ver MIGRACION-VITE.md)
 - npm run serve: servidor de desarrollo de Vite en el puerto 8080
 - npm run build: build de produccion con Vite, salida en dist/
 - npm run preview: sirve el build en el puerto 8080
-- npm run serve:vuecli y npm run build:vuecli: Vue CLI + webpack, de respaldo
+- Vue CLI y webpack se retiraron el 22-dic-2026 (E8); ver MIGRACION-VITE.md y GUIA-MIGRAR-REAL-A-VITE.md
 - Requiere Node ^20.19 o >=22.12 (Vite 7)
 
 #instalacion de ckeditor 2026-05-13

@@ -17,6 +17,29 @@ import Vuesax from 'vuesax'
 import 'material-icons/iconfont/material-icons.css' //Material Icons
 import 'vuesax/dist/vuesax.css' // Vuesax
 Vue.use(Vuesax)
+// Tablas de Vuesax: el aviso de «sin datos» viene en inglés ("No data Available")
+try {
+  const tablaVs = Vue.options.components['VsTable'] || Vue.options.components['vs-table']
+  if (tablaVs && tablaVs.options && tablaVs.options.props && tablaVs.options.props.noDataText) {
+    tablaVs.options.props.noDataText.default = 'No hay datos disponibles'
+  }
+} catch (e) { /* si Vuesax cambia, se deja el texto original */ }
+// Diálogos de Vuesax en español: por defecto traen los botones en inglés (Accept / Cancel)
+Vue.mixin({
+  beforeCreate() {
+    try {
+      const vs = this.$vs
+      if (vs && typeof vs.dialog === 'function' && !vs.dialog.__es) {
+        const original = vs.dialog
+        const envuelto = opciones => original.call(vs, Object.assign({ acceptText: 'Aceptar', cancelText: 'Cancelar' }, opciones))
+        envuelto.__es = true
+        vs.dialog = envuelto
+      }
+    } catch (e) { /* si Vuesax cambia, se deja el diálogo original */ }
+  }
+})
+import flechasTabs from '@/mixins/flechasTabs'
+Vue.use(flechasTabs) // flechas de scroll en las pestañas de Vuesax
 
 // Fix z-index CKEditor 4 sobre popups Vuesax
 import '@/assets/css/ckeditor-zindex-fix.css'
@@ -134,6 +157,8 @@ import './globalComponents.js'
 // VsPopupHistory - Componente con control automático del historial del navegador
 import VsPopupHistory from './components/VsPopupHistory.vue'
 Vue.component('vs-popup-history', VsPopupHistory)
+import FilaDesplazable from '@/components/FilaDesplazable.vue'
+Vue.component('FilaDesplazable', FilaDesplazable) // fila de filtros en una sola línea, con flechas si no caben
 
 
 // Styles: SCSS
@@ -164,6 +189,12 @@ import 'prismjs/themes/prism-tomorrow.css'
 // Feather font icon
 import './assets/css/iconfont.css'
 // Reglas globales de Vue CLI que Vite no carga junto con las pantallas (MIGRACION-VITE.md, E5). Va despues del resto de estilos.
+// CSS de librerias que Vue CLI deja en chunk-common (disponible en todas las pantallas) y que Vite solo cargaba con las
+// pantallas que lo importan: 23 pantallas usan flat-pickr sin importar flatpickr.css (el calendario salia sin estilo,
+// al final de la pagina) y renderLatex.js usa katex y mathlive sin importar su CSS (MIGRACION-VITE.md, E5, 22-dic-2026).
+import 'flatpickr/dist/flatpickr.css'
+import 'katex/dist/katex.min.css'
+import 'mathlive/mathlive-static.css'
 import './assets/css/compat-vue-cli.css'
 
 import VueApollo from 'vue-apollo'

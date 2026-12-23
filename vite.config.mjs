@@ -1,8 +1,8 @@
 /*=========================================================================================
-  Configuracion de Vite (Vue 2.7). Desde E7 (22-dic-2026) es la herramienta por defecto:
+  Configuracion de Vite (Vue 2.7). Desde E8 (22-dic-2026) es la unica herramienta de compilacion:
   `npm run serve`, `npm run build` y `npm run preview` (y sus alias `dev:vite`, `build:vite` y
-  `preview:vite`) usan este archivo. Vue CLI queda de respaldo con `npm run serve:vuecli` y
-  `npm run build:vuecli` (vue.config.js), y escribe tambien en dist/.
+  `preview:vite`) usan este archivo. Vue CLI y webpack se retiraron (vue.config.js, babel.config.js
+  y postcss.config.js ya no existen). Ver MIGRACION-VITE.md.
 ==========================================================================================*/
 import { defineConfig, loadEnv, normalizePath } from 'vite'
 import vue2 from '@vitejs/plugin-vue2'
@@ -97,8 +97,9 @@ export default defineConfig(({ mode }) => {
             outDir: 'dist',
             // Opcion B aprobada: Safari/iOS 14 como minimo (tablets de colegios)
             target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'],
-            // Vue CLI publica .map en produccion (productionSourceMap por defecto); se mantiene igual
-            sourcemap: true
+            // Sin .map en produccion, como el proyecto real desde el 22-dic-2026 (productionSourceMap: false en vue.config.js,
+            // 'Build: desactivar source maps para acortar el despliegue'). Para diagnosticar un build: npm run build -- --sourcemap
+            sourcemap: false
         }
     }
 })
